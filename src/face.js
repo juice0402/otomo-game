@@ -1,6 +1,6 @@
 // 表情：目と口のまわりだけの小さな絵を、呼吸する入れ物の中で差しかえる
 // look＝本から目を上げてこちらを見てほほえむ・talk＝その目で口を動かす。そのあいだ瞬きは休む
-// いつ・どれくらい見るか／話すかは未決定（仕様書 §19 の会話の頻度）なので、いまは設定の「ためし」からだけ
+// 自分から見るのは src/gaze.js（12/2 決まった）。話すのは未決定（仕様書 §19 の会話の頻度）なので、設定の「ためし」からだけ
 OT.Face = class {
   constructor(st, cfg, blink) {
     const holder = st.holders[cfg.on];
@@ -12,6 +12,7 @@ OT.Face = class {
   set(keys) {
     for (const [k, img] of Object.entries(this.parts)) img.style.display = keys.includes(k) ? "block" : "none";
   }
+  get busy() { return this.timers.length > 0; } // 表情の最中
   later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
   clear() { this.timers.forEach(clearTimeout); this.timers = []; }
   look(ms = 4200) {

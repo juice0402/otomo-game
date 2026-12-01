@@ -10,7 +10,7 @@ const P = (...a) => join(ROOT, ...a);
 const ASSETS = P("assets");
 
 // 読む順（core が最初・main が最後）
-const JS = ["src/core.js", "src/data/daylight.js", "src/bake.js", "src/stage.js", "src/fx.js", "src/blink.js", "src/face.js", "src/daylight.js", "src/clock.js", "src/panel.js"];
+const JS = ["src/core.js", "src/data/daylight.js", "src/bake.js", "src/stage.js", "src/fx.js", "src/blink.js", "src/face.js", "src/gaze.js", "src/daylight.js", "src/clock.js", "src/panel.js"];
 const SCENES = ["chars/ch01/scene.json"];
 
 mkdirSync(ASSETS, { recursive: true });

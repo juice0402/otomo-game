@@ -14,6 +14,7 @@ OT.start = () => {
 
   const face = scene.face ? new OT.Face(st, scene.face, blink) : null;
   if (face) OT.visHooks.push((hidden) => hidden && face.back());
+  let gaze = null; // 自分からこっちを見る（下で、色を決めてから作る）
 
   st.bake.load(); // 絵を読む（瞬き・表情の差分も足したあと）
   const daylight = new OT.Daylight(st);
@@ -29,7 +30,8 @@ OT.start = () => {
     const now = performance.now();
     if (now - since > 1000) {
       const mem = performance.memory ? ` ・ メモリ ${(performance.memory.usedJSHeapSize / 1048576).toFixed(0)}MB` : "";
-      panel.meter(`粒 ${OT.fxFps()}fps 目標 → ${(frames * 1000 / (now - since)).toFixed(0)}fps${mem}`);
+      const next = gaze ? ` ・ 次にこっちを見るまで 約${Math.ceil(gaze.minutesLeft())}分` : "";
+      panel.meter(`粒 ${OT.fxFps()}fps 目標 → ${(frames * 1000 / (now - since)).toFixed(0)}fps${mem}${next}`);
       frames = 0; since = now;
     }
   }, OT.fxFps);
@@ -40,7 +42,8 @@ OT.start = () => {
   daylight.start();
   clock.start();
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
-  OT.debug = { st, fx, blink, face, daylight, clock, panel };
+  if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
+  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel };
 };
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.start);
