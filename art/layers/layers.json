@@ -59,6 +59,60 @@
         1536,
         195
       ]
+    },
+    "BG01_ROOM_NIGHT": {
+      "file": "BG01_ROOM_NIGHT.png",
+      "anchor": [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    },
+    "BG01_DESK_FG_NIGHT": {
+      "file": "BG01_DESK_FG_NIGHT.png",
+      "anchor": [
+        0,
+        829,
+        1536,
+        195
+      ]
+    },
+    "BG01_WINDOW_NIGHT": {
+      "file": "BG01_WINDOW_NIGHT.png",
+      "anchor": [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    },
+    "CH01_READ_BASE_NIGHT": {
+      "file": "CH01_READ_BASE_NIGHT.png",
+      "anchor": [
+        553,
+        77,
+        656,
+        756
+      ]
+    },
+    "CH01_READ_BLINK_02": {
+      "file": "CH01_READ_BLINK_02.png",
+      "anchor": [
+        777,
+        245,
+        211,
+        120
+      ]
+    },
+    "CH01_READ_BLINK_03": {
+      "file": "CH01_READ_BLINK_03.png",
+      "anchor": [
+        777,
+        245,
+        211,
+        120
+      ]
     }
   }
 }

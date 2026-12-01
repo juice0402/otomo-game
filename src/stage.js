@@ -19,6 +19,7 @@ OT.buildStage = (root, scene) => {
 
   scene.layers.forEach((L) => {
     let parent = slots[L.slot];
+    if (L.in) parent = holders[L.in].el; // 呼吸する入れ物の中（夜の人など）
     if (L.group) {
       if (!groups[L.group]) {
         const g = scene.groups[L.group];
@@ -42,7 +43,7 @@ OT.buildStage = (root, scene) => {
       holders[L.id] = { el: box, anchor: L.anchor };
     }
     const img = OT.img(box, L.src);
-    if (L.breath) img.classList.add("fill");
+    if (L.breath || L.in) img.classList.add("fill");
     else place(img, L.anchor);
     if (L.phase === "night") img.classList.add("night-layer");
   });
@@ -66,7 +67,7 @@ OT.buildStage = (root, scene) => {
     if (OT.onFit) OT.onFit(view);
   };
 
-  return { el: stage, slots, holders, view, fit, place };
+  return { el: stage, slots, holders, groups, view, fit, place };
 };
 
 OT.img = (parent, src) => {

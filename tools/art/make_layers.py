@@ -148,18 +148,28 @@ def main():
     if (SRC / "bg01-window-night.png").exists():
         save("BG01_WINDOW_NIGHT", load("bg01-window-night"), np.ones(ra.shape, np.float32), layers, crop=False)
 
+    # 夜の人：昼の窓のうしろからの光で明るくなった髪のふちをおさえる（形と色はそのまま・Claude の加工）
+    inside = pa > 0.5
+    dist = ndimage.distance_transform_edt(inside)
+    lum = person_rgb.mean(2)
+    inner = inside & (dist > 8)
+    inner_lum = ndimage.gaussian_filter(np.where(inner, lum, 0), 10) / (ndimage.gaussian_filter(inner.astype(np.float32), 10) + 1e-3)
+    band = np.clip((9 - dist) / 9, 0, 1) * inside
+    k = 1 - np.clip(np.clip(lum - inner_lum - 6, 0, None) / (lum + 1), 0, 0.6) * band
+    save("CH01_READ_BASE_NIGHT", person_rgb * k[..., None], pa, layers)
+
     # 瞬き（届いていれば）：目のまわりだけを切り、色を KV に合わせ、ふちをぼかして重ねる
     blinks = [n for n in ("ch01-read-blink-02", "ch01-read-blink-03") if (SRC / f"{n}.png").exists()]
     if blinks:
         face = np.zeros(ra.shape, bool)
-        face[150:420, 720:1080] = True  # 顔のあたりだけを見る
+        face[255:355, 775:980] = True  # 目のまわりだけを見る（眉より下・鼻より上）
         changed = np.zeros(ra.shape, bool)
         imgs = {n: load(n) for n in blinks}
         for a in imgs.values():
             changed |= face & (np.abs(a - kv).mean(2) > 18)
         changed = ndimage.binary_opening(changed, iterations=1)
         ys, xs = np.nonzero(changed)
-        y0, y1, x0, x1 = ys.min() - 14, ys.max() + 15, xs.min() - 14, xs.max() + 15
+        y0, y1, x0, x1 = ys.min() - 10, ys.max() + 11, xs.min() - 10, xs.max() + 11
         box = np.zeros(ra.shape, bool)
         box[y0:y1, x0:x1] = True
         core = ndimage.binary_dilation(changed, iterations=8) & box

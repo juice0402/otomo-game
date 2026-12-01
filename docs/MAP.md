@@ -8,9 +8,10 @@
 | --- | --- |
 | `src/core.js` | 名前空間 OT・道具・設定（localStorage `otomo.settings.v1`）・ためしの時刻・fps を決めて回す loop・見えないときは全部止める |
 | `src/stage.js` | 舞台：層の重ね順（SLOTS）・データから img を置く・まとめて動かす group（マグ）・画面に cover で合わせる（safe を切らない・横は真ん中、縦は顔を優先） |
+| `src/blink.js` | 瞬き：目のまわりの小さな絵（半・閉）を呼吸する入れ物の中で差しかえ。2〜6秒ごと・ときどき2回 |
 | `src/fx.js` | 粒の canvas：`Petals`（窓の外・部屋の層のうしろなのでガラスからだけ見える）・`Steam`（マグの上）。置き時計モードで数と fps を下げる |
-| `src/daylight.js` | 時間帯：時刻 → 窓の外の色・部屋の色（ランプのまわりは暖かく）・ランプの光。30秒ごと・CSS の transition |
-| `src/data/daylight.js` | 時間帯の色の表（時ごと） |
+| `src/daylight.js` | 時間帯：時刻 → 窓の外の色・部屋の色（ランプのまわりは暖かく）・ランプの光・夜の絵の濃さ（night）。昼の光の人とマグには形どおりの色（mask の multiply・scene の night_tint）。30秒ごと・CSS の transition |
+| `src/data/daylight.js` | 時間帯の色の表（時ごと）と夜の絵の濃さ |
 | `src/clock.js` | 時計（1分に1回だけ書きかえ） |
 | `src/panel.js` | 右下の設定：置き時計モード・画面を消さない（Wake Lock）・時間のためし・fps とメモリの表示 |
 | `src/main.js` | はじまり：つなぐだけ |
@@ -19,7 +20,7 @@
 ## データ
 | 場所 | 役目 |
 | --- | --- |
-| `chars/ch01/scene.json` | しおり・春の午後の場面：層と重ね順・safe（切らない所）・focus・呼吸・マグの置き場所・粒の場所と数・ランプの位置。共通のコードはキャラの名前を知らない |
+| `chars/ch01/scene.json` | しおり・春の午後の場面：層と重ね順（phase: night＝夜の絵・in＝呼吸する入れ物の中・optional＝まだなくてもよい）・safe（切らない所）・focus・呼吸・瞬き・夜の色（night_tint）・マグの置き場所・粒・ランプの位置。共通のコードはキャラの名前を知らない |
 | `docs/asset-manifest.json` | 素材台帳（ID・分類 A/C・道具・依頼書・位置・点検の結果） |
 | `docs/art-direction.md` | Codex の固定文（仕様書 §11）と発注票（§12） |
 
@@ -37,5 +38,5 @@
 - `art/layers/`・`art/web/`（`tools/art/make_layers.py`）
 
 ## まだないもの
-- 瞬き・表情（目と口の差分を頼んでから。差しかえの入れ物は stage の char の上に足す）
-- 夜の窓の絵・生活・セリフ・タスク・ポモドーロ・音
+- 表情（こっちを見てほほえむ・話す口は依頼中）・生活・セリフ・タスク・ポモドーロ・音・天気
+- 試しのページは http で開く（file:// だと夜の色の mask が読めない）

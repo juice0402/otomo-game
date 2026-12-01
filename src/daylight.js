@@ -8,6 +8,17 @@ OT.Daylight = class {
     const { at, radius } = scene.lamp;
     this.lamp.style.background =
       `radial-gradient(circle at ${at[0]}px ${at[1]}px, rgba(255,190,120,0.9) 0, rgba(255,170,96,0.3) ${radius * 0.3}px, rgba(255,150,80,0) ${radius * 0.6}px)`;
+    // 夜は部屋と窓の外を夜の絵にする。昼の光で描かれた人と小物は、形のとおりに色を重ねて夜になじませる
+    this.tints = (scene.night_tint || []).map((t) => {
+      const L = scene.layers.find((x) => x.id === t.layer);
+      const parent = L.breath ? st.holders[L.id].el : L.group ? st.groups[L.group] : st.slots[L.slot];
+      const el = OT.el("div", "mask-tint", parent);
+      if (L.breath) el.classList.add("fill");
+      else st.place(el, L.anchor);
+      el.style.background = t.background;
+      el.style.webkitMaskImage = el.style.maskImage = `url("${L.src}")`;
+      return { el, strength: t.strength };
+    });
     this.timer = 0;
   }
   at(hour) {
@@ -36,6 +47,7 @@ OT.Daylight = class {
       `radial-gradient(circle at ${at[0]}px ${at[1]}px, rgb(${warm}) 0, rgb(${warm}) ${radius * 0.18}px, rgb(${r | 0},${g | 0},${b | 0}) ${radius}px)`;
     this.lamp.style.opacity = (v.lamp * 0.45).toFixed(3);
     document.querySelectorAll(".night-layer").forEach((el) => (el.style.opacity = v.night.toFixed(3)));
+    this.tints.forEach((t) => (t.el.style.opacity = (v.night * t.strength).toFixed(3)));
   }
   start() {
     this.apply(true);

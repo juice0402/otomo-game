@@ -28,6 +28,7 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .layer,.fx{position:absolute;display:block;max-width:none}
 .fill{left:0;top:0;width:100%;height:100%}
 .night-layer{opacity:0;transition:opacity 20s linear}
+.mask-tint{position:absolute;mix-blend-mode:multiply;opacity:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;transition:opacity 20s linear;pointer-events:none}
 .group{position:absolute;left:0;top:0;width:0;height:0}
 .breath{transform-origin:50% 100%;animation:breath var(--period) ease-in-out infinite alternate;will-change:transform}
 @keyframes breath{from{transform:scale(1,1)}to{transform:scale(var(--sx),var(--sy))}}
@@ -35,7 +36,7 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .is-hidden .breath{animation-play-state:paused}
 .tint{position:absolute;inset:0;mix-blend-mode:multiply;opacity:0;transition:opacity 20s linear,background-color 20s linear}
 .lamp{position:absolute;inset:0;mix-blend-mode:screen;opacity:0;transition:opacity 20s linear}
-.fast-light .tint,.fast-light .lamp,.fast-light .night-layer{transition-duration:.5s}
+.fast-light .tint,.fast-light .lamp,.fast-light .night-layer,.fast-light .mask-tint{transition-duration:.5s}
 .clock{position:fixed;left:calc(max(3vw,16px) + env(safe-area-inset-left,0px));top:calc(max(2.6vh,12px) + env(safe-area-inset-top,0px));text-shadow:0 1px 10px rgba(40,24,12,.6),0 0 2px rgba(40,24,12,.35);pointer-events:none}
 .clock-time{font-family:"OtomoDigits","Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(32px,7.5vh,64px);line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .clock-date{font-size:clamp(13px,2.5vh,18px);margin-top:.4em;letter-spacing:.04em;white-space:nowrap}
@@ -128,18 +129,18 @@ document.addEventListener("visibilitychange", () => {
 // 時間帯の色（時 → 窓の外の色・部屋の色・ランプの光）。色は multiply で重ねる [r, g, b, 強さ]
 // 昼の絵の上に色を重ねる。night は夜の絵（部屋・机の手前・窓の外）の濃さ 0〜1
 OT.DAYLIGHT = [
-  { h: 0, outside: [26, 34, 78, 0.86], room: [58, 62, 108, 0.68], lamp: 0.5, night: 1 },
-  { h: 4.5, outside: [26, 34, 78, 0.86], room: [58, 62, 108, 0.68], lamp: 0.5, night: 1 },
-  { h: 5.5, outside: [128, 120, 178, 0.55], room: [150, 140, 180, 0.38], lamp: 0.3, night: 0.6 },
+  { h: 0, outside: [40, 46, 90, 0.12], room: [70, 70, 110, 0.12], lamp: 0.25, night: 1 },
+  { h: 4.5, outside: [40, 46, 90, 0.12], room: [70, 70, 110, 0.12], lamp: 0.25, night: 1 },
+  { h: 5.5, outside: [128, 120, 178, 0.45], room: [150, 140, 180, 0.28], lamp: 0.2, night: 0.6 },
   { h: 6.5, outside: [236, 200, 190, 0.3], room: [232, 214, 220, 0.2], lamp: 0.05, night: 0 },
   { h: 8, outside: [236, 240, 255, 0.14], room: [240, 240, 255, 0.1], lamp: 0, night: 0 },
   { h: 10, outside: [255, 255, 255, 0], room: [255, 255, 255, 0], lamp: 0, night: 0 },
   { h: 15, outside: [255, 255, 255, 0], room: [255, 255, 255, 0], lamp: 0, night: 0 },
   { h: 16.5, outside: [255, 178, 120, 0.4], room: [255, 200, 150, 0.26], lamp: 0.05, night: 0 },
   { h: 17.6, outside: [236, 126, 96, 0.55], room: [214, 150, 140, 0.38], lamp: 0.2, night: 0.15 },
-  { h: 18.6, outside: [70, 66, 130, 0.75], room: [104, 92, 140, 0.5], lamp: 0.42, night: 0.75 },
-  { h: 20, outside: [26, 34, 78, 0.86], room: [58, 62, 108, 0.68], lamp: 0.5, night: 1 },
-  { h: 24, outside: [26, 34, 78, 0.86], room: [58, 62, 108, 0.68], lamp: 0.5, night: 1 },
+  { h: 18.6, outside: [70, 66, 130, 0.4], room: [104, 92, 140, 0.28], lamp: 0.3, night: 0.75 },
+  { h: 20, outside: [40, 46, 90, 0.12], room: [70, 70, 110, 0.12], lamp: 0.25, night: 1 },
+  { h: 24, outside: [40, 46, 90, 0.12], room: [70, 70, 110, 0.12], lamp: 0.25, night: 1 },
 ];
 
 // ---- src/stage.js
@@ -164,6 +165,7 @@ OT.buildStage = (root, scene) => {
 
   scene.layers.forEach((L) => {
     let parent = slots[L.slot];
+    if (L.in) parent = holders[L.in].el; // 呼吸する入れ物の中（夜の人など）
     if (L.group) {
       if (!groups[L.group]) {
         const g = scene.groups[L.group];
@@ -187,7 +189,7 @@ OT.buildStage = (root, scene) => {
       holders[L.id] = { el: box, anchor: L.anchor };
     }
     const img = OT.img(box, L.src);
-    if (L.breath) img.classList.add("fill");
+    if (L.breath || L.in) img.classList.add("fill");
     else place(img, L.anchor);
     if (L.phase === "night") img.classList.add("night-layer");
   });
@@ -211,7 +213,7 @@ OT.buildStage = (root, scene) => {
     if (OT.onFit) OT.onFit(view);
   };
 
-  return { el: stage, slots, holders, view, fit, place };
+  return { el: stage, slots, holders, groups, view, fit, place };
 };
 
 OT.img = (parent, src) => {
@@ -412,6 +414,17 @@ OT.Daylight = class {
     const { at, radius } = scene.lamp;
     this.lamp.style.background =
       `radial-gradient(circle at ${at[0]}px ${at[1]}px, rgba(255,190,120,0.9) 0, rgba(255,170,96,0.3) ${radius * 0.3}px, rgba(255,150,80,0) ${radius * 0.6}px)`;
+    // 夜は部屋と窓の外を夜の絵にする。昼の光で描かれた人と小物は、形のとおりに色を重ねて夜になじませる
+    this.tints = (scene.night_tint || []).map((t) => {
+      const L = scene.layers.find((x) => x.id === t.layer);
+      const parent = L.breath ? st.holders[L.id].el : L.group ? st.groups[L.group] : st.slots[L.slot];
+      const el = OT.el("div", "mask-tint", parent);
+      if (L.breath) el.classList.add("fill");
+      else st.place(el, L.anchor);
+      el.style.background = t.background;
+      el.style.webkitMaskImage = el.style.maskImage = `url("${L.src}")`;
+      return { el, strength: t.strength };
+    });
     this.timer = 0;
   }
   at(hour) {
@@ -440,6 +453,7 @@ OT.Daylight = class {
       `radial-gradient(circle at ${at[0]}px ${at[1]}px, rgb(${warm}) 0, rgb(${warm}) ${radius * 0.18}px, rgb(${r | 0},${g | 0},${b | 0}) ${radius}px)`;
     this.lamp.style.opacity = (v.lamp * 0.45).toFixed(3);
     document.querySelectorAll(".night-layer").forEach((el) => (el.style.opacity = v.night.toFixed(3)));
+    this.tints.forEach((t) => (t.el.style.opacity = (v.night * t.strength).toFixed(3)));
   }
   start() {
     this.apply(true);
@@ -548,7 +562,7 @@ OT.Panel = class {
 };
 
 // ---- chars（データ）
-OT.SCENE = {"id":"ch01-spring-afternoon","character":"CH01","season":"spring","base":[1536,1024],"safe":[115,175,1421,876],"focus":[800,500],"layers":[{"id":"BG01_WINDOW_SPRING_DAY","slot":"window","anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_SPRING_DAY.349ea035b6.webp"},{"id":"BG01_ROOM_DAY","slot":"room","anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_DAY.a254650da4.webp"},{"id":"CH01_READ_BASE","slot":"char","breath":{"period":4.6,"scaleX":1.002,"scaleY":1.006},"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE.30684bb946.webp"},{"id":"BG01_DESK_FG","slot":"desk","anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG.1acb839c56.webp"},{"id":"BG01_PROP_MUG_SHADOW","slot":"prop","group":"mug","anchor":[1068,898,235,87],"src":"assets/BG01_PROP_MUG_SHADOW.c2b23c7bf7.webp"},{"id":"BG01_PROP_MUG","slot":"prop","group":"mug","anchor":[1092,769,184,169],"src":"assets/BG01_PROP_MUG.e2c9f7a456.webp"}],"groups":{"mug":{"origin_from":"BG01_PROP_MUG","bottom_center":[1300,872],"scale":0.92}},"fx":{"petals":{"slot":"outside","rect":[900,0,636,560],"count":18,"calm":8},"steam":{"slot":"near","rect":[1196,560,180,190],"origin":[1286,726],"count":9,"calm":5}},"lamp":{"at":[430,640],"radius":1150}};
+OT.SCENE = {"id":"ch01-spring-afternoon","character":"CH01","season":"spring","base":[1536,1024],"safe":[115,175,1421,876],"focus":[800,500],"layers":[{"id":"BG01_WINDOW_SPRING_DAY","slot":"window","anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_SPRING_DAY.349ea035b6.webp"},{"id":"BG01_WINDOW_NIGHT","slot":"window","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_NIGHT.0208c38770.webp"},{"id":"BG01_ROOM_DAY","slot":"room","anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_DAY.a254650da4.webp"},{"id":"BG01_ROOM_NIGHT","slot":"room","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_NIGHT.a5ad3abefe.webp"},{"id":"CH01_READ_BASE","slot":"char","breath":{"period":4.6,"scaleX":1.002,"scaleY":1.006},"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE.30684bb946.webp"},{"id":"CH01_READ_BASE_NIGHT","slot":"char","in":"CH01_READ_BASE","phase":"night","optional":true,"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE_NIGHT.3f4d7d2f1f.webp"},{"id":"BG01_DESK_FG","slot":"desk","anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG.1acb839c56.webp"},{"id":"BG01_DESK_FG_NIGHT","slot":"desk","phase":"night","optional":true,"anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG_NIGHT.b7f8a20eca.webp"},{"id":"BG01_PROP_MUG_SHADOW","slot":"prop","group":"mug","anchor":[1068,898,235,87],"src":"assets/BG01_PROP_MUG_SHADOW.c2b23c7bf7.webp"},{"id":"BG01_PROP_MUG","slot":"prop","group":"mug","anchor":[1092,769,184,169],"src":"assets/BG01_PROP_MUG.e2c9f7a456.webp"}],"groups":{"mug":{"origin_from":"BG01_PROP_MUG","bottom_center":[1300,872],"scale":0.92}},"fx":{"petals":{"slot":"outside","rect":[900,0,636,560],"count":18,"calm":8},"steam":{"slot":"near","rect":[1196,560,180,190],"origin":[1286,726],"count":9,"calm":5}},"lamp":{"at":[430,640],"radius":1150},"blink":{"on":"CH01_READ_BASE","frames":[{"id":"CH01_READ_BLINK_02","optional":true,"anchor":[777,245,211,120],"src":"assets/CH01_READ_BLINK_02.415b16a44e.webp"},{"id":"CH01_READ_BLINK_03","optional":true,"anchor":[777,245,211,120],"src":"assets/CH01_READ_BLINK_03.813953e527.webp"}]},"night_tint":[{"layer":"CH01_READ_BASE","background":"linear-gradient(90deg, rgb(255,214,172) 0%, rgb(186,152,150) 45%, rgb(92,86,118) 100%)","strength":0.85},{"layer":"BG01_PROP_MUG","background":"rgb(108,92,112)","strength":0.9}]};
 // ---- src/main.js
 // はじまり：舞台・粒・時間帯・時計・設定をつなぐ（中身はデータ OT.SCENE から）
 OT.start = () => {
