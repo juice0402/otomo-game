@@ -17,7 +17,7 @@ OT.Daylight = class {
     const a = K[i], b = K[i + 1];
     const t = OT.clamp((hour - a.h) / (b.h - a.h || 1), 0, 1);
     const mix = (p, q) => p.map((v, j) => OT.lerp(v, q[j], t));
-    return { outside: mix(a.outside, b.outside), room: mix(a.room, b.room), lamp: OT.lerp(a.lamp, b.lamp, t) };
+    return { outside: mix(a.outside, b.outside), room: mix(a.room, b.room), lamp: OT.lerp(a.lamp, b.lamp, t), night: OT.lerp(a.night, b.night, t) };
   }
   apply(fast) {
     const v = this.at(OT.nowHours() % 24);
@@ -35,6 +35,7 @@ OT.Daylight = class {
     this.room.style.backgroundImage =
       `radial-gradient(circle at ${at[0]}px ${at[1]}px, rgb(${warm}) 0, rgb(${warm}) ${radius * 0.18}px, rgb(${r | 0},${g | 0},${b | 0}) ${radius}px)`;
     this.lamp.style.opacity = (v.lamp * 0.45).toFixed(3);
+    document.querySelectorAll(".night-layer").forEach((el) => (el.style.opacity = v.night.toFixed(3)));
   }
   start() {
     this.apply(true);

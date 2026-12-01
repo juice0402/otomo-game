@@ -11,6 +11,7 @@ OT.buildStage = (root, scene) => {
   OT.SLOTS.forEach((name) => (slots[name] = OT.el("div", "slot slot-" + name, stage)));
 
   const groups = {};
+  const holders = {};
   const place = (e, [x, y, w, h]) => {
     e.style.left = x + "px"; e.style.top = y + "px";
     e.style.width = w + "px"; e.style.height = h + "px";
@@ -30,18 +31,20 @@ OT.buildStage = (root, scene) => {
       }
       parent = groups[L.group];
     }
-    const img = OT.el("img", "layer", parent);
-    img.alt = "";
-    img.decoding = "async";
-    img.draggable = false;
-    img.src = L.src;
-    place(img, L.anchor);
+    // 呼吸する層は入れ物（div）ごと動かす：瞬きなどの差分も中に入れていっしょに動く
+    let box = parent;
     if (L.breath) {
-      img.classList.add("breath");
-      img.style.setProperty("--period", L.breath.period + "s");
-      img.style.setProperty("--sx", L.breath.scaleX);
-      img.style.setProperty("--sy", L.breath.scaleY);
+      box = OT.el("div", "layer breath", parent);
+      place(box, L.anchor);
+      box.style.setProperty("--period", L.breath.period + "s");
+      box.style.setProperty("--sx", L.breath.scaleX);
+      box.style.setProperty("--sy", L.breath.scaleY);
+      holders[L.id] = { el: box, anchor: L.anchor };
     }
+    const img = OT.img(box, L.src);
+    if (L.breath) img.classList.add("fill");
+    else place(img, L.anchor);
+    if (L.phase === "night") img.classList.add("night-layer");
   });
 
   // 画面に合わせる：いっぱいに広げて、safe が入るように位置を決める
@@ -63,5 +66,14 @@ OT.buildStage = (root, scene) => {
     if (OT.onFit) OT.onFit(view);
   };
 
-  return { el: stage, slots, view, fit, place };
+  return { el: stage, slots, holders, view, fit, place };
+};
+
+OT.img = (parent, src) => {
+  const img = OT.el("img", "layer", parent);
+  img.alt = "";
+  img.decoding = "async";
+  img.draggable = false;
+  img.src = src;
+  return img;
 };

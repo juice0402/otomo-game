@@ -26,6 +26,8 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .stage{position:absolute;left:0;top:0;transform-origin:0 0}
 .slot{position:absolute;inset:0;pointer-events:none}
 .layer,.fx{position:absolute;display:block;max-width:none}
+.fill{left:0;top:0;width:100%;height:100%}
+.night-layer{opacity:0;transition:opacity 20s linear}
 .group{position:absolute;left:0;top:0;width:0;height:0}
 .breath{transform-origin:50% 100%;animation:breath var(--period) ease-in-out infinite alternate;will-change:transform}
 @keyframes breath{from{transform:scale(1,1)}to{transform:scale(var(--sx),var(--sy))}}
@@ -33,7 +35,7 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .is-hidden .breath{animation-play-state:paused}
 .tint{position:absolute;inset:0;mix-blend-mode:multiply;opacity:0;transition:opacity 20s linear,background-color 20s linear}
 .lamp{position:absolute;inset:0;mix-blend-mode:screen;opacity:0;transition:opacity 20s linear}
-.fast-light .tint,.fast-light .lamp{transition-duration:.5s}
+.fast-light .tint,.fast-light .lamp,.fast-light .night-layer{transition-duration:.5s}
 .clock{position:fixed;left:calc(max(3vw,16px) + env(safe-area-inset-left,0px));top:calc(max(2.6vh,12px) + env(safe-area-inset-top,0px));text-shadow:0 1px 10px rgba(40,24,12,.6),0 0 2px rgba(40,24,12,.35);pointer-events:none}
 .clock-time{font-family:"OtomoDigits","Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(32px,7.5vh,64px);line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .clock-date{font-size:clamp(13px,2.5vh,18px);margin-top:.4em;letter-spacing:.04em;white-space:nowrap}
@@ -112,31 +114,32 @@ OT.loop = (fn, getFps) => {
   return l;
 };
 
+OT.visHooks = [];
 OT.fxFps = () => (OT.settings.calm ? 12 : 24);
 
 document.addEventListener("visibilitychange", () => {
   const hidden = document.hidden;
   document.documentElement.classList.toggle("is-hidden", hidden);
   OT.loops.forEach((l) => (hidden ? l.stop() : l.start()));
-  if (!hidden && OT.onVisible) OT.onVisible();
+  OT.visHooks.forEach((f) => f(hidden));
 });
 
 // ---- src/data/daylight.js
 // 時間帯の色（時 → 窓の外の色・部屋の色・ランプの光）。色は multiply で重ねる [r, g, b, 強さ]
-// 昼の絵の上に色を重ねるだけ。夜の窓の絵が届いたら、夜は窓の絵を差しかえる
+// 昼の絵の上に色を重ねる。night は夜の絵（部屋・机の手前・窓の外）の濃さ 0〜1
 OT.DAYLIGHT = [
-  { h: 0, outside: [26, 34, 78, 0.86], room: [58, 62, 108, 0.68], lamp: 0.5 },
-  { h: 4.5, outside: [26, 34, 78, 0.86], room: [58, 62, 108, 0.68], lamp: 0.5 },
-  { h: 5.5, outside: [128, 120, 178, 0.55], room: [150, 140, 180, 0.38], lamp: 0.3 },
-  { h: 6.5, outside: [236, 200, 190, 0.3], room: [232, 214, 220, 0.2], lamp: 0.05 },
-  { h: 8, outside: [236, 240, 255, 0.14], room: [240, 240, 255, 0.1], lamp: 0 },
-  { h: 10, outside: [255, 255, 255, 0], room: [255, 255, 255, 0], lamp: 0 },
-  { h: 15, outside: [255, 255, 255, 0], room: [255, 255, 255, 0], lamp: 0 },
-  { h: 16.5, outside: [255, 178, 120, 0.4], room: [255, 200, 150, 0.26], lamp: 0.05 },
-  { h: 17.6, outside: [236, 126, 96, 0.55], room: [214, 150, 140, 0.38], lamp: 0.2 },
-  { h: 18.6, outside: [70, 66, 130, 0.75], room: [104, 92, 140, 0.5], lamp: 0.42 },
-  { h: 20, outside: [26, 34, 78, 0.86], room: [58, 62, 108, 0.68], lamp: 0.5 },
-  { h: 24, outside: [26, 34, 78, 0.86], room: [58, 62, 108, 0.68], lamp: 0.5 },
+  { h: 0, outside: [26, 34, 78, 0.86], room: [58, 62, 108, 0.68], lamp: 0.5, night: 1 },
+  { h: 4.5, outside: [26, 34, 78, 0.86], room: [58, 62, 108, 0.68], lamp: 0.5, night: 1 },
+  { h: 5.5, outside: [128, 120, 178, 0.55], room: [150, 140, 180, 0.38], lamp: 0.3, night: 0.6 },
+  { h: 6.5, outside: [236, 200, 190, 0.3], room: [232, 214, 220, 0.2], lamp: 0.05, night: 0 },
+  { h: 8, outside: [236, 240, 255, 0.14], room: [240, 240, 255, 0.1], lamp: 0, night: 0 },
+  { h: 10, outside: [255, 255, 255, 0], room: [255, 255, 255, 0], lamp: 0, night: 0 },
+  { h: 15, outside: [255, 255, 255, 0], room: [255, 255, 255, 0], lamp: 0, night: 0 },
+  { h: 16.5, outside: [255, 178, 120, 0.4], room: [255, 200, 150, 0.26], lamp: 0.05, night: 0 },
+  { h: 17.6, outside: [236, 126, 96, 0.55], room: [214, 150, 140, 0.38], lamp: 0.2, night: 0.15 },
+  { h: 18.6, outside: [70, 66, 130, 0.75], room: [104, 92, 140, 0.5], lamp: 0.42, night: 0.75 },
+  { h: 20, outside: [26, 34, 78, 0.86], room: [58, 62, 108, 0.68], lamp: 0.5, night: 1 },
+  { h: 24, outside: [26, 34, 78, 0.86], room: [58, 62, 108, 0.68], lamp: 0.5, night: 1 },
 ];
 
 // ---- src/stage.js
@@ -153,6 +156,7 @@ OT.buildStage = (root, scene) => {
   OT.SLOTS.forEach((name) => (slots[name] = OT.el("div", "slot slot-" + name, stage)));
 
   const groups = {};
+  const holders = {};
   const place = (e, [x, y, w, h]) => {
     e.style.left = x + "px"; e.style.top = y + "px";
     e.style.width = w + "px"; e.style.height = h + "px";
@@ -172,18 +176,20 @@ OT.buildStage = (root, scene) => {
       }
       parent = groups[L.group];
     }
-    const img = OT.el("img", "layer", parent);
-    img.alt = "";
-    img.decoding = "async";
-    img.draggable = false;
-    img.src = L.src;
-    place(img, L.anchor);
+    // 呼吸する層は入れ物（div）ごと動かす：瞬きなどの差分も中に入れていっしょに動く
+    let box = parent;
     if (L.breath) {
-      img.classList.add("breath");
-      img.style.setProperty("--period", L.breath.period + "s");
-      img.style.setProperty("--sx", L.breath.scaleX);
-      img.style.setProperty("--sy", L.breath.scaleY);
+      box = OT.el("div", "layer breath", parent);
+      place(box, L.anchor);
+      box.style.setProperty("--period", L.breath.period + "s");
+      box.style.setProperty("--sx", L.breath.scaleX);
+      box.style.setProperty("--sy", L.breath.scaleY);
+      holders[L.id] = { el: box, anchor: L.anchor };
     }
+    const img = OT.img(box, L.src);
+    if (L.breath) img.classList.add("fill");
+    else place(img, L.anchor);
+    if (L.phase === "night") img.classList.add("night-layer");
   });
 
   // 画面に合わせる：いっぱいに広げて、safe が入るように位置を決める
@@ -205,7 +211,16 @@ OT.buildStage = (root, scene) => {
     if (OT.onFit) OT.onFit(view);
   };
 
-  return { el: stage, slots, view, fit, place };
+  return { el: stage, slots, holders, view, fit, place };
+};
+
+OT.img = (parent, src) => {
+  const img = OT.el("img", "layer", parent);
+  img.alt = "";
+  img.decoding = "async";
+  img.draggable = false;
+  img.src = src;
+  return img;
 };
 
 // ---- src/fx.js
@@ -339,6 +354,53 @@ OT.Steam = class extends OT.FxCanvas {
   }
 };
 
+// ---- src/blink.js
+// 瞬き：目のまわりだけの小さな絵（半・閉）を、呼吸する入れ物の中で差しかえる
+// 開 → 半 → 閉 → 半 → 開。2〜6秒ごと、ときどき2回。見えないときは止める
+OT.Blink = class {
+  constructor(st, cfg) {
+    const holder = st.holders[cfg.on];
+    this.frames = cfg.frames.map((f) => {
+      const img = OT.img(holder.el, f.src);
+      const [x, y, w, h] = f.anchor;
+      st.place(img, [x - holder.anchor[0], y - holder.anchor[1], w, h]);
+      img.style.display = "none";
+      return img;
+    });
+    this.timer = 0;
+  }
+  show(i) {
+    this.frames.forEach((f, j) => (f.style.display = j === i ? "block" : "none"));
+  }
+  once(done) {
+    const [half, shut] = [0, this.frames.length - 1];
+    const steps = [[half, 55], [shut, 85], [half, 55], [-1, 0]];
+    let k = 0;
+    const next = () => {
+      const [i, ms] = steps[k++];
+      this.show(i);
+      if (i >= 0) this.timer = setTimeout(next, ms);
+      else done();
+    };
+    next();
+  }
+  schedule() {
+    clearTimeout(this.timer);
+    if (document.hidden) return;
+    const wait = 2000 + Math.random() * 4000;
+    this.timer = setTimeout(() => {
+      this.once(() => {
+        if (Math.random() < 0.18) this.timer = setTimeout(() => this.once(() => this.schedule()), 160);
+        else this.schedule();
+      });
+    }, wait);
+  }
+  stop() {
+    clearTimeout(this.timer);
+    this.show(-1);
+  }
+};
+
 // ---- src/daylight.js
 // 時間帯：端末の時刻から色を決めて、ゆっくり切りかえる（30秒ごと。動きは CSS の transition）
 OT.Daylight = class {
@@ -359,7 +421,7 @@ OT.Daylight = class {
     const a = K[i], b = K[i + 1];
     const t = OT.clamp((hour - a.h) / (b.h - a.h || 1), 0, 1);
     const mix = (p, q) => p.map((v, j) => OT.lerp(v, q[j], t));
-    return { outside: mix(a.outside, b.outside), room: mix(a.room, b.room), lamp: OT.lerp(a.lamp, b.lamp, t) };
+    return { outside: mix(a.outside, b.outside), room: mix(a.room, b.room), lamp: OT.lerp(a.lamp, b.lamp, t), night: OT.lerp(a.night, b.night, t) };
   }
   apply(fast) {
     const v = this.at(OT.nowHours() % 24);
@@ -377,6 +439,7 @@ OT.Daylight = class {
     this.room.style.backgroundImage =
       `radial-gradient(circle at ${at[0]}px ${at[1]}px, rgb(${warm}) 0, rgb(${warm}) ${radius * 0.18}px, rgb(${r | 0},${g | 0},${b | 0}) ${radius}px)`;
     this.lamp.style.opacity = (v.lamp * 0.45).toFixed(3);
+    document.querySelectorAll(".night-layer").forEach((el) => (el.style.opacity = v.night.toFixed(3)));
   }
   start() {
     this.apply(true);
@@ -447,7 +510,7 @@ OT.Panel = class {
     wake.addEventListener("change", () => { OT.settings.wake = wake.checked; OT.saveSettings(); this.applyWake(); });
     if (!("wakeLock" in navigator)) { wake.disabled = true; this.q("[data-wake-note]").textContent = "この端末では使えません"; }
     this.applyWake();
-    OT.onVisible = () => this.applyWake();
+    OT.visHooks.push((hidden) => !hidden && this.applyWake());
 
     const hour = this.q('[data-k="hour"]');
     hour.addEventListener("input", () => { OT.timeOverride = +hour.value; this.showHour(); this.daylight.apply(true); this.clock.render(); });
@@ -497,6 +560,9 @@ OT.start = () => {
   if (scene.fx.petals) fx.push(new OT.Petals(st.slots[scene.fx.petals.slot], scene.fx.petals));
   if (scene.fx.steam) fx.push(new OT.Steam(st.slots[scene.fx.steam.slot], scene.fx.steam));
 
+  const blink = scene.blink ? new OT.Blink(st, scene.blink) : null;
+  if (blink) OT.visHooks.push((hidden) => (hidden ? blink.stop() : blink.schedule()));
+
   const daylight = new OT.Daylight(st, scene);
   const clock = new OT.Clock(root);
   const panel = new OT.Panel(root, daylight, clock);
@@ -519,8 +585,8 @@ OT.start = () => {
   window.addEventListener("resize", () => st.fit());
   daylight.start();
   clock.start();
-  if (!document.hidden) loop.start();
-  OT.debug = { st, fx, daylight, clock, panel };
+  if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
+  OT.debug = { st, fx, blink, daylight, clock, panel };
 };
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.start);

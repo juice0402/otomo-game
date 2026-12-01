@@ -47,11 +47,12 @@ OT.loop = (fn, getFps) => {
   return l;
 };
 
+OT.visHooks = [];
 OT.fxFps = () => (OT.settings.calm ? 12 : 24);
 
 document.addEventListener("visibilitychange", () => {
   const hidden = document.hidden;
   document.documentElement.classList.toggle("is-hidden", hidden);
   OT.loops.forEach((l) => (hidden ? l.stop() : l.start()));
-  if (!hidden && OT.onVisible) OT.onVisible();
+  OT.visHooks.forEach((f) => f(hidden));
 });

@@ -30,7 +30,7 @@ OT.Panel = class {
     wake.addEventListener("change", () => { OT.settings.wake = wake.checked; OT.saveSettings(); this.applyWake(); });
     if (!("wakeLock" in navigator)) { wake.disabled = true; this.q("[data-wake-note]").textContent = "この端末では使えません"; }
     this.applyWake();
-    OT.onVisible = () => this.applyWake();
+    OT.visHooks.push((hidden) => !hidden && this.applyWake());
 
     const hour = this.q('[data-k="hour"]');
     hour.addEventListener("input", () => { OT.timeOverride = +hour.value; this.showHour(); this.daylight.apply(true); this.clock.render(); });

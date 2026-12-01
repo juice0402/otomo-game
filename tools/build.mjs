@@ -10,7 +10,7 @@ const P = (...a) => join(ROOT, ...a);
 const ASSETS = P("assets");
 
 // 読む順（core が最初・main が最後）
-const JS = ["src/core.js", "src/data/daylight.js", "src/stage.js", "src/fx.js", "src/daylight.js", "src/clock.js", "src/panel.js"];
+const JS = ["src/core.js", "src/data/daylight.js", "src/stage.js", "src/fx.js", "src/blink.js", "src/daylight.js", "src/clock.js", "src/panel.js"];
 const SCENES = ["chars/ch01/scene.json"];
 
 mkdirSync(ASSETS, { recursive: true });
@@ -27,11 +27,19 @@ const asset = (file) => {
 const layers = JSON.parse(readFileSync(P("art/layers/layers.json"), "utf8")).layers;
 const scenes = SCENES.map((f) => {
   const s = JSON.parse(readFileSync(P(f), "utf8"));
-  s.layers = s.layers.map((L) => {
+  const resolve = (L) => {
     const meta = layers[L.id];
-    if (!meta) throw new Error(`layers.json に ${L.id} がない（tools/art/make_layers.py を先に）`);
+    if (!meta) {
+      if (L.optional) return null; // まだ届いていない絵（夜・瞬き）はとばす
+      throw new Error(`layers.json に ${L.id} がない（tools/art/make_layers.py を先に）`);
+    }
     return { ...L, anchor: meta.anchor, src: asset(`art/web/${L.id}.webp`) };
-  });
+  };
+  s.layers = s.layers.map(resolve).filter(Boolean);
+  if (s.blink) {
+    s.blink.frames = s.blink.frames.map((id) => resolve({ id, optional: true })).filter(Boolean);
+    if (!s.blink.frames.length) delete s.blink;
+  }
   return s;
 });
 

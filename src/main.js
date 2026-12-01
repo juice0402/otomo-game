@@ -8,6 +8,9 @@ OT.start = () => {
   if (scene.fx.petals) fx.push(new OT.Petals(st.slots[scene.fx.petals.slot], scene.fx.petals));
   if (scene.fx.steam) fx.push(new OT.Steam(st.slots[scene.fx.steam.slot], scene.fx.steam));
 
+  const blink = scene.blink ? new OT.Blink(st, scene.blink) : null;
+  if (blink) OT.visHooks.push((hidden) => (hidden ? blink.stop() : blink.schedule()));
+
   const daylight = new OT.Daylight(st, scene);
   const clock = new OT.Clock(root);
   const panel = new OT.Panel(root, daylight, clock);
@@ -30,8 +33,8 @@ OT.start = () => {
   window.addEventListener("resize", () => st.fit());
   daylight.start();
   clock.start();
-  if (!document.hidden) loop.start();
-  OT.debug = { st, fx, daylight, clock, panel };
+  if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
+  OT.debug = { st, fx, blink, daylight, clock, panel };
 };
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.start);

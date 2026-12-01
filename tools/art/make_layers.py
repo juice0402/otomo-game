@@ -138,7 +138,38 @@ def main():
     da[desk_y:] = 1.0
     save("BG01_DESK_FG", room_c, da, layers)
 
-    meta = {"base_size": [1536, 1024], "from": "art/source（Codex の絵）・色は ch01-spring-kv", "desk_y": desk_y, "layers": layers}
+    # 夜（届いていれば）：部屋・机の手前・窓の外
+    if (SRC / "bg01-room-night.png").exists():
+        rn = load("bg01-room-night")
+        rna = soften(matte(rn), grow=0, blur=0.6)
+        rn_c = despill(rn)
+        save("BG01_ROOM_NIGHT", rn_c, rna, layers, crop=False)
+        save("BG01_DESK_FG_NIGHT", rn_c, da, layers)
+    if (SRC / "bg01-window-night.png").exists():
+        save("BG01_WINDOW_NIGHT", load("bg01-window-night"), np.ones(ra.shape, np.float32), layers, crop=False)
+
+    # 瞬き（届いていれば）：目のまわりだけを切り、色を KV に合わせ、ふちをぼかして重ねる
+    blinks = [n for n in ("ch01-read-blink-02", "ch01-read-blink-03") if (SRC / f"{n}.png").exists()]
+    if blinks:
+        face = np.zeros(ra.shape, bool)
+        face[150:420, 720:1080] = True  # 顔のあたりだけを見る
+        changed = np.zeros(ra.shape, bool)
+        imgs = {n: load(n) for n in blinks}
+        for a in imgs.values():
+            changed |= face & (np.abs(a - kv).mean(2) > 18)
+        changed = ndimage.binary_opening(changed, iterations=1)
+        ys, xs = np.nonzero(changed)
+        y0, y1, x0, x1 = ys.min() - 14, ys.max() + 15, xs.min() - 14, xs.max() + 15
+        box = np.zeros(ra.shape, bool)
+        box[y0:y1, x0:x1] = True
+        core = ndimage.binary_dilation(changed, iterations=8) & box
+        alpha = np.clip(ndimage.gaussian_filter(core.astype(np.float32), 4) * 1.6, 0, 1) * box
+        for n, a in imgs.items():
+            ring = box & ~ndimage.binary_dilation(changed, iterations=4)
+            a_fit = fit_color(a, kv, ring)
+            save(n.upper().replace("-", "_"), a_fit, alpha, layers)
+
+    meta ={"base_size": [1536, 1024], "from": "art/source（Codex の絵）・色は ch01-spring-kv", "desk_y": desk_y, "layers": layers}
     (OUT / "layers.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     # ゲームで読む形（試し）：WebP。最終の形式と画質は未決定（仕様書 §19）なので、計測のあとで決める
