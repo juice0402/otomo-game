@@ -1,26 +1,39 @@
-// 設定：右下の小さなボタンから。置き時計モード・画面を消さない・時間のためし（試しの版だけ）
+// 設定：右下の小さなボタンから。4つのタブ：生活（関係性・生活リズム・休みの曜日）・話す・音・画面（置き時計モード・画面を消さない）・ためし
+// 生活と話す・音の中身は src/panel-life.js
 OT.Panel = class {
-  constructor(root, daylight, clock, face) {
+  constructor(root, daylight, clock, face, more) {
     this.daylight = daylight;
     this.clock = clock;
+    this.more = more || {};
     this.btn = OT.el("button", "panel-btn", root);
     this.btn.setAttribute("aria-label", "設定");
     this.box = OT.el("div", "panel", root);
     this.box.hidden = true;
     this.box.innerHTML = `
-      <label class="row"><span>置き時計モード</span><input type="checkbox" data-k="calm"></label>
-      <p class="note">粒を減らして、動きをゆっくりにします（電池にやさしい）</p>
-      <label class="row"><span>画面を消さない</span><input type="checkbox" data-k="wake"></label>
-      <p class="note" data-wake-note></p>
-      <div class="row col"><span>時間のためし <b data-hour></b></span>
-        <input type="range" min="0" max="24" step="0.25" data-k="hour">
-        <button type="button" data-now>いまの時刻にもどす</button></div>
-      <div class="row col" data-face><span>表情のためし</span>
-        <div class="btns"><button type="button" data-look>こっちを見る</button><button type="button" data-talk>話す</button></div></div>
-      <p class="meter" data-meter></p>`;
+      <div class="tabs" role="tablist"><button type="button" data-tab="life">生活</button><button type="button" data-tab="talk">話す・音</button><button type="button" data-tab="view">画面</button><button type="button" data-tab="test">ためし</button></div>
+      <div class="pane" data-pane="life"></div>
+      <div class="pane" data-pane="talk"></div>
+      <div class="pane" data-pane="view">
+        <label class="row"><span>置き時計モード</span><input type="checkbox" data-k="calm"></label>
+        <p class="note">粒を減らして、動きをゆっくりにします（電池にやさしい）</p>
+        <label class="row"><span>画面を消さない</span><input type="checkbox" data-k="wake"></label>
+        <p class="note" data-wake-note></p>
+      </div>
+      <div class="pane" data-pane="test">
+        <div class="row col"><span>時間のためし <b data-hour></b></span>
+          <input type="range" min="0" max="24" step="0.25" data-k="hour">
+          <button type="button" data-now>いまの時刻にもどす</button></div>
+        <p class="note">生活も、この時刻で動きます</p>
+        <div class="row col" data-face><span>表情のためし</span>
+          <div class="btns"><button type="button" data-look>こっちを見る</button><button type="button" data-talk>話す</button></div></div>
+        <p class="meter" data-meter></p>
+      </div>`;
     this.q = (s) => this.box.querySelector(s);
     this.btn.addEventListener("click", (e) => { e.stopPropagation(); this.toggle(); });
-    root.addEventListener("click", (e) => { if (!this.box.hidden && !this.box.contains(e.target)) this.toggle(false); });
+    root.addEventListener("click", (e) => { if (!this.box.hidden && !e.composedPath().includes(this.box) && e.target !== this.btn) this.toggle(false); });
+    if (OT.sheets) OT.sheets.push(this);
+    this.box.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => this.tab(b.dataset.tab)));
+    this.tab("life");
 
     const calm = this.q('[data-k="calm"]');
     calm.checked = !!OT.settings.calm;
@@ -35,18 +48,28 @@ OT.Panel = class {
     OT.visHooks.push((hidden) => !hidden && this.applyWake());
 
     const hour = this.q('[data-k="hour"]');
-    hour.addEventListener("input", () => { OT.timeOverride = +hour.value; this.showHour(); this.daylight.apply(true); this.clock.render(); });
-    this.q("[data-now]").addEventListener("click", () => { OT.timeOverride = null; this.showHour(); this.daylight.apply(true); this.clock.render(); });
+    const moved = () => { this.showHour(); this.daylight.apply(true); this.clock.render(); if (this.more.presence) this.more.presence.update(false); if (this.onChange) this.onChange(); };
+    hour.addEventListener("input", () => { OT.timeOverride = +hour.value; moved(); });
+    this.q("[data-now]").addEventListener("click", () => { OT.timeOverride = null; moved(); });
     this.showHour();
 
     if (face) {
       this.q("[data-look]").addEventListener("click", () => { this.toggle(false); face.look(); });
       this.q("[data-talk]").addEventListener("click", () => { this.toggle(false); face.talk(); });
     } else this.q("[data-face]").hidden = true;
+    if (OT.lifePanel) OT.lifePanel(this, this.q('[data-pane="life"]'), this.q('[data-pane="talk"]'));
+  }
+  tab(name) {
+    this.box.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+    this.box.querySelectorAll("[data-pane]").forEach((p) => (p.hidden = p.dataset.pane !== name));
+    if (this.onChange) this.onChange();
   }
   toggle(force) {
-    this.box.hidden = force == null ? !this.box.hidden : !force;
-    if (!this.box.hidden) { this.q('[data-k="hour"]').value = OT.nowHours().toFixed(2); this.showHour(); }
+    const show = force == null ? this.box.hidden : !!force;
+    if (show && OT.openSheet) OT.openSheet(this);
+    this.box.hidden = !show;
+    this.btn.classList.toggle("is-open", show);
+    if (show) { this.q('[data-k="hour"]').value = OT.nowHours().toFixed(2); this.showHour(); if (this.onChange) this.onChange(); }
   }
   showHour() {
     const h = OT.nowHours();

@@ -17,8 +17,10 @@ OT.Daylight = class {
     const v = this.at(OT.nowHours() % 24);
     OT.night = v.night; // 粒（花びら・湯気）が夜の色にするときに見る
     // ランプの近くは暗くしすぎない：部屋の色を、ランプのまわりだけ暖かく明るい色にする（multiply なので白に近いほど暗くならない）
-    const warm = [255, 222, 182].map((c, i) => OT.lerp(v.room[i], c, OT.clamp(v.lamp * 1.6, 0, 1)) | 0);
-    this.bake.set({ out: v.outside, sky: v.sky, room: v.room, warm, lamp: v.lamp * 0.45, night: v.night });
+    // 寝ているあいだはランプを弱く（src/presence.js の OT.lampScale）
+    const k = OT.lampScale == null ? 1 : OT.lampScale;
+    const warm = [255, 222, 182].map((c, i) => OT.lerp(v.room[i], c, OT.clamp(v.lamp * 1.6 * k, 0, 1)) | 0);
+    this.bake.set({ out: v.outside, sky: v.sky, room: v.room, warm, lamp: v.lamp * 0.45 * k, night: v.night });
   }
   start() {
     this.apply();

@@ -40,7 +40,7 @@ SETUP = """async (h) => {
   OT.timeOverride = h; d.daylight.apply(true);
   if (OT.bake && OT.bake.idle) await OT.bake.idle(); // 時間の色を焼き終わるまで待つ
 }"""
-HIDE = ".clock,.panel-btn,.panel{display:none!important}"
+HIDE = ".clock,.panel-btn,.panel,.board-btn,.sound-btn,.say,.setup{display:none!important}"
 
 
 def serve(folder):
@@ -52,7 +52,7 @@ def serve(folder):
     h = functools.partial(Quiet, directory=str(folder))
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    return f"http://127.0.0.1:{srv.server_address[1]}/index.html"
+    return f"http://127.0.0.1:{srv.server_address[1]}/index.html?check"  # ?check＝はじめの設定・生活・セリフ・音を止めて、いつもいる（src/core.js の OT.CHECK）
 
 
 def browser(p):

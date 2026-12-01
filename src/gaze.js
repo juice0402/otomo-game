@@ -2,7 +2,7 @@
 // 数字はキャラごとのデータ（scene の gaze）。12/2 しょーくんが決めた：
 // ・ときどき：every 分のあいだでばらつかせる（しおり 10〜20 分＝15分に1回くらい）。見るのは look 秒
 // ・戻ってきたとき：away 分より長くはなれてから画面に戻る（開く）と、絵が焼けてから delay 秒して顔を上げる
-// 話しかける回数は仕様書の未決定（会話の頻度）なので、ここでは決めない。生活（寝る・画面の外）ができたら、いないときは見ない
+// 話すのは src/talk.js。画面の外・寝ているあいだは見ない（OT.presence）。戻ってきたときにひとこと言うときは、その表情にまかせる（OT.onGreet）
 const SEEN_KEY = "otomo.seen.v1"; // 最後に画面を見ていた時刻（端末の中だけ）
 
 OT.Gaze = class {
@@ -34,18 +34,20 @@ OT.Gaze = class {
   }
   // ときどき見る。ためしの表情などの最中なら、少しあとに
   fire() {
+    if (OT.presence && !OT.presence.present) return this.arm(this.pick());
     if (this.face.busy) return this.arm(30000);
     this.face.look(this.lookMs());
     this.arm(this.pick());
   }
   // 戻ってきたとき：絵がいまの色で書けてから delay 秒（読めない絵があっても 5 秒で先へ）
-  greet() {
+  greet(away) {
     const wait = new Promise((ok) => setTimeout(ok, 5000));
     Promise.race([this.bake.idle(), wait]).then(() => {
       clearTimeout(this.greetTimer);
       this.greetTimer = setTimeout(() => {
         if (document.hidden || this.face.busy) return;
-        this.face.look(this.lookMs());
+        if (OT.presence && !OT.presence.present) return;
+        if (!(OT.onGreet && OT.onGreet(away))) this.face.look(this.lookMs()); // ひとこと言えたら、それが目線
         this.arm(this.pick()); // 見たばかりなので、ときどきの方は数えなおす
       }, this.cfg.delay * 1000);
     });
@@ -62,7 +64,7 @@ OT.Gaze = class {
     const away = since ? Date.now() - since : Infinity;
     if (away >= this.cfg.away * 60000) {
       this.arm(this.pick());
-      this.greet();
+      this.greet(away);
     } else {
       this.arm(this.left || this.pick()); // 少しのあいだなら、残りの時間から続ける
     }

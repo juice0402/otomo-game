@@ -87,6 +87,9 @@ OT.Petals = class extends OT.FxCanvas {
     return p;
   }
   step(dt) {
+    this.fade = OT.clamp(this.fade + (this.want ? dt : -dt) / 3, 0, 1);
+    if (!this.fade) { if (this.canvas.style.display !== "none") { this.clear(); this.canvas.style.display = "none"; } return; }
+    this.canvas.style.display = "";
     this.tone();
     const want = OT.settings.calm ? this.cfg.calm : this.cfg.count;
     while (this.list.length < want) this.list.push(this.spawn({}, true));
@@ -119,6 +122,8 @@ OT.Steam = class extends OT.FxCanvas {
     this.oy = cfg.origin[1] - cfg.rect[1];
     this.list = [];
     this.t = 0;
+    this.want = 1; // いないあいだは湯気を消す（src/presence.js）。3秒かけて
+    this.fade = 1;
   }
   paint(color) {
     const [r, g, b] = color([255, 255, 255], this.cfg.origin[0], this.cfg.origin[1] - 50, false).map((v) => v | 0);
@@ -140,6 +145,9 @@ OT.Steam = class extends OT.FxCanvas {
     return p;
   }
   step(dt) {
+    this.fade = OT.clamp(this.fade + (this.want ? dt : -dt) / 3, 0, 1);
+    if (!this.fade) { if (this.canvas.style.display !== "none") { this.clear(); this.canvas.style.display = "none"; } return; }
+    this.canvas.style.display = "";
     this.tone();
     const want = OT.settings.calm ? this.cfg.calm : this.cfg.count;
     while (this.list.length < want) { const p = this.spawn({}); p.age = Math.random() * p.life; this.list.push(p); }
@@ -154,7 +162,7 @@ OT.Steam = class extends OT.FxCanvas {
       const y = p.y + p.vy * p.age;
       const x = p.x + Math.sin(this.t * 0.7 + p.seed + a * 3) * (4 + a * 10);
       const s = 10 + a * 30;
-      g.globalAlpha = Math.sin(Math.PI * a) * 0.085;
+      g.globalAlpha = Math.sin(Math.PI * a) * 0.085 * this.fade;
       g.drawImage(this.img, x - s, y - s, s * 2, s * 2);
     }
     g.globalAlpha = 1;

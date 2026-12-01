@@ -1,0 +1,669 @@
+{
+ "_note": "仮の台本（Claude が仕様書のセリフの例から作った）。ChatGPT の台本に入れかえる。形は docs/lines.md",
+ "character": "ch01",
+ "recent_hours": 6,
+ "lines": [
+  {
+   "id": "ch01_greet_001",
+   "when": "greet",
+   "text": "おはようございます。今日もよろしくお願いします。",
+   "rel": [
+    "work"
+   ],
+   "time": [
+    "morning"
+   ]
+  },
+  {
+   "id": "ch01_greet_002",
+   "when": "greet",
+   "text": "おはよう。今日もいっしょにがんばろうね。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "time": [
+    "morning"
+   ]
+  },
+  {
+   "id": "ch01_greet_003",
+   "when": "greet",
+   "text": "おかえりなさい。私はこっちで校正を進めてました。",
+   "rel": [
+    "work"
+   ],
+   "time": [
+    "day"
+   ]
+  },
+  {
+   "id": "ch01_greet_004",
+   "when": "greet",
+   "text": "おかえり。ちょうどひと区切りついたところだよ。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "time": [
+    "day"
+   ]
+  },
+  {
+   "id": "ch01_greet_005",
+   "when": "greet",
+   "text": "おかえりなさい。もう夕方ですね。",
+   "rel": [
+    "work"
+   ],
+   "time": [
+    "evening"
+   ]
+  },
+  {
+   "id": "ch01_greet_006",
+   "when": "greet",
+   "text": "おかえり。外、すっかり夕方だね。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "time": [
+    "evening"
+   ]
+  },
+  {
+   "id": "ch01_greet_007",
+   "when": "greet",
+   "text": "こんばんは。夜も少しだけ、ごいっしょしますね。",
+   "rel": [
+    "work"
+   ],
+   "time": [
+    "night"
+   ]
+  },
+  {
+   "id": "ch01_greet_008",
+   "when": "greet",
+   "text": "こんばんは。夜はゆっくりいこうね。",
+   "rel": [
+    "friend"
+   ],
+   "time": [
+    "night"
+   ]
+  },
+  {
+   "id": "ch01_greet_009",
+   "when": "greet",
+   "text": "おかえり。待ってたよ。",
+   "rel": [
+    "lover"
+   ],
+   "time": [
+    "day",
+    "evening",
+    "night"
+   ]
+  },
+  {
+   "id": "ch01_idle_001",
+   "when": "idle",
+   "text": "お仕事、順調ですか？ 少し休憩しますか？",
+   "rel": [
+    "work"
+   ],
+   "kind": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch01_idle_002",
+   "when": "idle",
+   "text": "そっちは順調？ むりしてない？",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "kind": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch01_idle_003",
+   "when": "idle",
+   "text": "この原稿、きれいすぎて…逆に気になります。",
+   "rel": [
+    "work"
+   ],
+   "act": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch01_idle_004",
+   "when": "idle",
+   "text": "この原稿、きれいすぎて逆に気になるなぁ。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "act": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch01_idle_005",
+   "when": "idle",
+   "text": "赤ペンのインク、もうすぐ切れそう。",
+   "act": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch01_idle_006",
+   "when": "idle",
+   "text": "この章、すごくいいところなんです。",
+   "rel": [
+    "work"
+   ],
+   "act": [
+    "read"
+   ]
+  },
+  {
+   "id": "ch01_idle_007",
+   "when": "idle",
+   "text": "この本、いいところなんだ。あとで話したいな。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "act": [
+    "read"
+   ]
+  },
+  {
+   "id": "ch01_idle_008",
+   "when": "idle",
+   "text": "古本屋さんで見つけた本、当たりだったみたいです。",
+   "rel": [
+    "work"
+   ],
+   "act": [
+    "read"
+   ]
+  },
+  {
+   "id": "ch01_idle_009",
+   "when": "idle",
+   "text": "古本屋さんで見つけた本、当たりだったみたい。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "act": [
+    "read"
+   ]
+  },
+  {
+   "id": "ch01_idle_010",
+   "when": "idle",
+   "text": "ミルクティー、ちょうどいい温度です。",
+   "rel": [
+    "work"
+   ],
+   "act": [
+    "tea"
+   ]
+  },
+  {
+   "id": "ch01_idle_011",
+   "when": "idle",
+   "text": "ミルクティー、いい感じに冷めてきた。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "act": [
+    "tea"
+   ]
+  },
+  {
+   "id": "ch01_idle_012",
+   "when": "idle",
+   "text": "ちょっとだけ、ぼーっとしてました。",
+   "rel": [
+    "work"
+   ],
+   "act": [
+    "rest"
+   ]
+  },
+  {
+   "id": "ch01_idle_013",
+   "when": "idle",
+   "text": "ふふ、ちょっとぼーっとしてた。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "act": [
+    "rest"
+   ]
+  },
+  {
+   "id": "ch01_idle_014",
+   "when": "idle",
+   "text": "夜って、ページをめくる音がよく聞こえますね。",
+   "rel": [
+    "work"
+   ],
+   "time": [
+    "night"
+   ]
+  },
+  {
+   "id": "ch01_idle_015",
+   "when": "idle",
+   "text": "夜は静かで、ページの音がよく聞こえるね。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "time": [
+    "night"
+   ]
+  },
+  {
+   "id": "ch01_idle_016",
+   "when": "idle",
+   "text": "朝は少し苦手で…まだ頭が起きてないかもしれません。",
+   "rel": [
+    "work"
+   ],
+   "time": [
+    "morning"
+   ]
+  },
+  {
+   "id": "ch01_idle_017",
+   "when": "idle",
+   "text": "朝はちょっと苦手…まだ半分寝てるかも。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "time": [
+    "morning"
+   ]
+  },
+  {
+   "id": "ch01_idle_018",
+   "when": "idle",
+   "text": "窓の外、花びらがたくさん舞ってますね。",
+   "rel": [
+    "work"
+   ],
+   "season": [
+    "spring"
+   ],
+   "time": [
+    "morning",
+    "day",
+    "evening"
+   ]
+  },
+  {
+   "id": "ch01_idle_019",
+   "when": "idle",
+   "text": "窓の外、花びらがたくさん。きれいだね。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "season": [
+    "spring"
+   ],
+   "time": [
+    "morning",
+    "day",
+    "evening"
+   ]
+  },
+  {
+   "id": "ch01_idle_020",
+   "when": "idle",
+   "text": "ふふっ、今日も頑張り屋さんだね。紅茶にしよっか。",
+   "rel": [
+    "lover"
+   ],
+   "bond": [
+    50,
+    100
+   ]
+  },
+  {
+   "id": "ch01_leave_001",
+   "when": "leave",
+   "text": "ちょっとごはんにしてきますね。",
+   "rel": [
+    "work"
+   ],
+   "away": [
+    "breakfast",
+    "lunch",
+    "dinner"
+   ]
+  },
+  {
+   "id": "ch01_leave_002",
+   "when": "leave",
+   "text": "ちょっとごはん食べてくるね。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "away": [
+    "breakfast",
+    "lunch",
+    "dinner"
+   ]
+  },
+  {
+   "id": "ch01_leave_003",
+   "when": "leave",
+   "text": "お茶をいれてきますね。",
+   "rel": [
+    "work"
+   ],
+   "away": [
+    "tea"
+   ]
+  },
+  {
+   "id": "ch01_leave_004",
+   "when": "leave",
+   "text": "お茶いれてくるね。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "away": [
+    "tea"
+   ]
+  },
+  {
+   "id": "ch01_leave_005",
+   "when": "leave",
+   "text": "お風呂に入ってきます。",
+   "rel": [
+    "work"
+   ],
+   "away": [
+    "bath"
+   ]
+  },
+  {
+   "id": "ch01_leave_006",
+   "when": "leave",
+   "text": "お風呂いってくるね。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "away": [
+    "bath"
+   ]
+  },
+  {
+   "id": "ch01_leave_007",
+   "when": "leave",
+   "text": "そろそろ休みますね。おやすみなさい。",
+   "rel": [
+    "work"
+   ],
+   "away": [
+    "sleep"
+   ]
+  },
+  {
+   "id": "ch01_leave_008",
+   "when": "leave",
+   "text": "そろそろ寝るね。おやすみ。",
+   "rel": [
+    "friend"
+   ],
+   "away": [
+    "sleep"
+   ]
+  },
+  {
+   "id": "ch01_leave_009",
+   "when": "leave",
+   "text": "おやすみ。あんまり夜ふかししないでね。",
+   "rel": [
+    "lover"
+   ],
+   "away": [
+    "sleep"
+   ]
+  },
+  {
+   "id": "ch01_leave_010",
+   "when": "leave",
+   "text": "少しお散歩してきますね。",
+   "rel": [
+    "work"
+   ],
+   "away": [
+    "walk"
+   ]
+  },
+  {
+   "id": "ch01_leave_011",
+   "when": "leave",
+   "text": "ちょっと散歩してくる。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "away": [
+    "walk"
+   ]
+  },
+  {
+   "id": "ch01_leave_012",
+   "when": "leave",
+   "text": "古本屋さんをのぞいてきます。",
+   "rel": [
+    "work"
+   ],
+   "away": [
+    "shop"
+   ]
+  },
+  {
+   "id": "ch01_leave_013",
+   "when": "leave",
+   "text": "古本屋さん、ちょっとのぞいてくるね。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "away": [
+    "shop"
+   ]
+  },
+  {
+   "id": "ch01_return_001",
+   "when": "return",
+   "text": "ただいま戻りました。",
+   "rel": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch01_return_002",
+   "when": "return",
+   "text": "ただいま。",
+   "rel": [
+    "friend",
+    "lover"
+   ]
+  },
+  {
+   "id": "ch01_return_003",
+   "when": "return",
+   "text": "ミルクティー、いれてきました。",
+   "rel": [
+    "work"
+   ],
+   "away": [
+    "tea"
+   ],
+   "weight": 2
+  },
+  {
+   "id": "ch01_return_004",
+   "when": "return",
+   "text": "ミルクティーいれてきた。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "away": [
+    "tea"
+   ],
+   "weight": 2
+  },
+  {
+   "id": "ch01_return_005",
+   "when": "return",
+   "text": "いい本、見つけちゃいました。",
+   "rel": [
+    "work"
+   ],
+   "away": [
+    "shop"
+   ],
+   "weight": 2
+  },
+  {
+   "id": "ch01_return_006",
+   "when": "return",
+   "text": "いい本見つけちゃった。",
+   "rel": [
+    "friend",
+    "lover"
+   ],
+   "away": [
+    "shop"
+   ],
+   "weight": 2
+  },
+  {
+   "id": "ch01_focus_start_001",
+   "when": "focus_start",
+   "text": "はい、いっしょにがんばりましょう。",
+   "rel": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch01_focus_start_002",
+   "when": "focus_start",
+   "text": "うん、いっしょにがんばろ。",
+   "rel": [
+    "friend",
+    "lover"
+   ]
+  },
+  {
+   "id": "ch01_focus_end_001",
+   "when": "focus_end",
+   "text": "おつかれさまです。少し休憩しませんか？",
+   "rel": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch01_focus_end_002",
+   "when": "focus_end",
+   "text": "そろそろ休憩にしない？",
+   "rel": [
+    "friend",
+    "lover"
+   ]
+  },
+  {
+   "id": "ch01_break_end_001",
+   "when": "break_end",
+   "text": "そろそろ再開しましょうか。",
+   "rel": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch01_break_end_002",
+   "when": "break_end",
+   "text": "よし、もうひとがんばりしよっか。",
+   "rel": [
+    "friend",
+    "lover"
+   ]
+  },
+  {
+   "id": "ch01_task_soon_001",
+   "when": "task_soon",
+   "text": "そろそろ{task}の時間ですよ。準備はできましたか？",
+   "rel": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch01_task_soon_002",
+   "when": "task_soon",
+   "text": "そろそろ{task}の時間だよ。準備できた？",
+   "rel": [
+    "friend",
+    "lover"
+   ]
+  },
+  {
+   "id": "ch01_task_done_001",
+   "when": "task_done",
+   "text": "おつかれさまです。ひとつ終わりましたね。",
+   "rel": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch01_task_done_002",
+   "when": "task_done",
+   "text": "お疲れさま。ひとつ終わったね。",
+   "rel": [
+    "friend",
+    "lover"
+   ]
+  },
+  {
+   "id": "ch01_all_done_001",
+   "when": "all_done",
+   "text": "今日のこと、ぜんぶ終わりましたね。すごいです。",
+   "rel": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch01_all_done_002",
+   "when": "all_done",
+   "text": "今日のぶん、ぜんぶ終わったね。えらい！",
+   "rel": [
+    "friend",
+    "lover"
+   ]
+  }
+ ]
+}

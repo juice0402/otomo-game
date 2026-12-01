@@ -1,0 +1,29 @@
+{
+  "_note": "しおりの生活（キャラごと）。使う人の時刻は src/data/rhythm.js と設定。分は [短い, 長い] で日ごとの種でばらつく。label は画面の外のあいだ時計の下に出す字",
+  "name": "しおり",
+  "on": "CH01_READ_BASE",
+  "jitter": 6,
+  "fade": 1.8,
+  "away": {
+    "prep": { "label": "身じたく中", "len": [20, 30] },
+    "breakfast": { "label": "朝ごはん中", "len": [25, 35] },
+    "lunch": { "label": "お昼ごはん中", "len": [40, 50] },
+    "dinner": { "label": "夕ごはん中", "len": [40, 55] },
+    "bath": { "label": "お風呂中", "len": [30, 40] },
+    "sleep": { "label": "おやすみ中" },
+    "tea": { "label": "お茶をいれに", "len": [4, 7] },
+    "walk": { "label": "お散歩中", "len": [30, 50] },
+    "shop": { "label": "古本屋さんへ", "len": [40, 70] }
+  },
+  "before_sleep": 20,
+  "tea_breaks": [2, 3],
+  "outing": { "chance": 0.6, "kinds": { "walk": 2, "shop": 3 } },
+  "acts": {
+    "work": { "work": 7, "tea": 2, "read": 1 },
+    "free": { "read": 6, "tea": 3, "rest": 2, "work": 1 },
+    "night": { "read": 1 }
+  },
+  "act_len": [20, 45],
+  "act_label": { "work": "校正のお仕事", "read": "読書", "tea": "ミルクティーでひと息", "rest": "ひと休み" },
+  "pages": { "work": [50, 110], "read": [35, 80] }
+}

@@ -55,9 +55,32 @@ OT.loop = (fn, getFps) => {
 OT.visHooks = [];
 OT.fxFps = () => (OT.settings.calm ? 12 : 24);
 
+// ゆっくり変える（いる・いないの消え方など）。画面のこまの loop の中で進める（CSS のアニメは使わない）。見えないときはすぐ終わりへ
+OT.tweens = [];
+OT.tween = (sec, fn, done) => {
+  const tw = { t: 0, d: Math.max(0.001, sec), fn, done };
+  OT.tweens.push(tw);
+  if (document.hidden) OT.stepTweens(1e9);
+  return tw;
+};
+OT.stepTweens = (dt) => {
+  if (!OT.tweens.length) return;
+  const list = OT.tweens;
+  OT.tweens = [];
+  for (const tw of list) {
+    tw.t = Math.min(tw.d, tw.t + dt);
+    const k = tw.t / tw.d;
+    tw.fn(k * k * (3 - 2 * k));
+    if (tw.t < tw.d) OT.tweens.push(tw);
+    else if (tw.done) tw.done();
+  }
+};
+OT.CHECK = /[?&]check\b/.test(location.search); // 点検（tools/check）：はじめの設定・生活・セリフ・音を止めて、いつもいる
+
 document.addEventListener("visibilitychange", () => {
   const hidden = document.hidden;
   document.documentElement.classList.toggle("is-hidden", hidden);
+  if (hidden) OT.stepTweens(1e9);
   OT.loops.forEach((l) => (hidden ? l.stop() : l.start()));
   OT.visHooks.forEach((f) => f(hidden));
 });
