@@ -37,10 +37,7 @@ OT.buildStage = (root, scene) => {
     if (L.breath) {
       box = OT.el("div", "layer breath", parent);
       place(box, L.anchor);
-      box.style.setProperty("--period", L.breath.period + "s");
-      box.style.setProperty("--sx", L.breath.scaleX);
-      box.style.setProperty("--sy", L.breath.scaleY);
-      holders[L.id] = { el: box, anchor: L.anchor };
+      holders[L.id] = { el: box, anchor: L.anchor, breath: L.breath, phase: 0 };
     }
     const img = OT.img(box, L.src);
     if (L.breath || L.in) img.classList.add("fill");
@@ -67,7 +64,20 @@ OT.buildStage = (root, scene) => {
     if (OT.onFit) OT.onFit(view);
   };
 
-  return { el: stage, slots, holders, groups, view, fit, place };
+  // 呼吸：粒と同じこまで、入れ物を下を中心に少しだけ伸び縮み（CSS のアニメは毎こま画面を作るので使わない）
+  // 0 → 1 → 0 を period の2倍で。置き時計モードはゆっくり。動きを減らす設定の端末は止める
+  const still = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+  const breathers = Object.values(holders).filter((h) => h.breath);
+  const breathe = (dt) => {
+    for (const h of breathers) {
+      const b = h.breath;
+      h.phase = (h.phase + dt / (b.period * (OT.settings.calm ? 1.35 : 1))) % 2;
+      const k = still.matches ? 0 : (1 - Math.cos(Math.PI * h.phase)) / 2;
+      h.el.style.transform = `scale(${(1 + (b.scaleX - 1) * k).toFixed(5)},${(1 + (b.scaleY - 1) * k).toFixed(5)})`;
+    }
+  };
+
+  return { el: stage, slots, holders, groups, view, fit, place, breathe };
 };
 
 OT.img = (parent, src) => {

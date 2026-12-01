@@ -21,6 +21,7 @@ OT.start = () => {
   // ようすを見る（設定を開いているときだけ表示）
   let frames = 0, since = performance.now();
   const loop = OT.loop((dt) => {
+    st.breathe(dt);
     for (const f of fx) f.step(dt);
     frames++;
     const now = performance.now();
