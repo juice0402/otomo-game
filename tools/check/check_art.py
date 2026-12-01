@@ -207,14 +207,14 @@ def perf(b, url, sec=8):
     print("  目安：ふつう 24・置き時計 12 こま/秒（docs/MAP.md の「軽さ」とくらべる）")
 
 
-def compare(b, url, ref, out):
+def compare(b, url, ref, out, hours=(14, 17.33, 21)):
     tmp = Path(tempfile.mkdtemp(prefix="otomo-ref-"))
-    subprocess.run(["git", "-C", str(ROOT), "worktree", "add", "-q", str(tmp / "w"), ref], check=True)
+    subprocess.run(["git", "-C", str(ROOT), "worktree", "add", "-q", "--detach", str(tmp / "w"), ref], check=True)
     try:
         old = serve(tmp / "w")
         rows = []
         print(f"{ref} とくらべる（粒・時計はかくす）  時刻  いちばん大きい差  ちがう点の数")
-        for h in (14, 17.33, 21):
+        for h in hours:
             got = {}
             for tag, u in (("前", old), ("いま", url)):
                 ctx, pg = open_page(b, u, h, dsf=1)
@@ -237,6 +237,7 @@ def main():
     ap.add_argument("--ref", help="くらべる前の版（git の枝・コミット）")
     ap.add_argument("--art", default=str(ROOT / "chars" / "ch01" / "art.json"))
     ap.add_argument("--hours", default="14,21", help="faces を撮る時刻（カンマ区切り）")
+    ap.add_argument("--compare-hours", default="14,17.33,21", help="compare でくらべる時刻（カンマ区切り）")
     ap.add_argument("--out", default=str(Path(tempfile.gettempdir()) / "otomo-check"))
     a = ap.parse_args()
     from playwright.sync_api import sync_playwright
@@ -256,7 +257,7 @@ def main():
         if a.what == "compare" or (a.what == "all" and a.ref):
             if not a.ref:
                 sys.exit("compare には --ref がいる（例：--ref main）")
-            compare(b, url, a.ref, out)
+            compare(b, url, a.ref, out, [float(x) for x in a.compare_hours.split(",")])
         b.close()
     print("できた画像:", out)
 
