@@ -113,6 +113,16 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .setup-go{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--accent);background:rgba(201,162,126,.3);color:inherit;cursor:pointer}
 @media (max-height:520px){.setup-card{padding:12px 16px 14px}.setup .note{margin:2px 0 8px}}
 .board .btns button{padding:8px 4px;white-space:nowrap}
+.bond-card{background:rgba(30,22,18,.12);align-items:flex-end;padding-bottom:calc(max(4vh,16px) + env(safe-area-inset-bottom,0px))}
+.bond-card .setup-card{width:min(400px,100%)}
+.setup-card input[type=text]{display:block;width:100%;font:inherit;font-size:16px;min-height:42px;padding:6px 10px;margin:4px 0 10px;border-radius:10px;border:1px solid var(--edge);background:#3a2e27;color:inherit}
+.card-btns{display:flex;gap:8px}
+.card-btns button{flex:1;font:inherit;font-size:15px;min-height:44px;border-radius:12px;border:1px solid var(--edge);background:transparent;color:inherit;cursor:pointer}
+.card-btns .setup-go{display:block;width:auto}
+.card-btns.col{flex-direction:column}
+.bond-card .note{margin:10px 0 0}
+.panel .tell:not([hidden]){display:block;width:100%;margin:4px 0 8px}
+.panel input[type=text]:disabled{opacity:.6}
 </style>
 </head>
 <body>
@@ -998,7 +1008,7 @@ const LIFE_KEY = "otomo.life.v1"; // 端末の中だけ（同期は未決定）
 
 OT.lifeSettings = (() => {
   const R = OT.RHYTHM;
-  const s = { setup: false, rel: "friend", weekday: { ...R.weekday }, holiday: { ...R.holiday }, off_days: [...R.off_days] };
+  const s = { setup: false, weekday: { ...R.weekday }, holiday: { ...R.holiday }, off_days: [...R.off_days] };
   try {
     const v = JSON.parse(localStorage.getItem(LIFE_KEY) || "{}");
     Object.assign(s, v);
@@ -1255,14 +1265,10 @@ OT.Presence = class {
 // ・きっかけ（作業の区切り・休憩・タスク完了・出かける・戻る・おかえり）では、話さない以外は話す
 // ・集中中（ポモドーロ）は話さない。同じセリフはしばらく出さない。返事はいらない
 // ・話すときだけ口の絵を少し動かす（src/face.js の talk）
-// 台本の形は docs/lines.md（ChatGPT が書く）
+// ・関係（段）と呼び名と親密度は src/bond.js。段の出来事・記念日のセリフは、話さないの設定でも言う（force）
+// 台本の形は docs/lines.md（12/2〜 Claude が書く）
 const LINES_KEY = "otomo.lines.v1"; // 最近出したセリフ（端末の中だけ）
-const BOND_KEY = "otomo.bond.v1"; // 親密度の入れ物（増え方は未決定＝仕様書 §19。いまは 0 のまま）
 const FOCUS_OK = ["focus_start"]; // 集中中でも言うもの（始めた直後のひとことだけ）
-
-OT.bond = (() => {
-  try { return Object.assign({ value: 0 }, JSON.parse(localStorage.getItem(BOND_KEY) || "{}")); } catch (e) { return { value: 0 }; }
-})();
 
 OT.timeBand = (h = OT.nowHours()) => (h >= 5 && h < 10 ? "morning" : h >= 10 && h < 17 ? "day" : h >= 17 && h < 20 ? "evening" : "night");
 
@@ -1286,7 +1292,8 @@ OT.Talk = class {
       if (how === "return") return this.say("return", { away: prev && prev.away });
       return 0;
     });
-    OT.onGreet = (away) => away >= 60 * 60000 && this.say("greet") > 0; // 1時間より長くはなれて戻ったとき
+    // 1時間より長くはなれて戻ったとき。1日半より長いと「久しぶり」（喜んで迎えるだけ・責めない＝12/2 しょーくん）
+    OT.onGreet = (away) => away >= 60 * 60000 && (away >= 36 * 3600000 && this.say("greet_long") > 0 || this.say("greet") > 0);
     OT.visHooks.push((hidden) => (hidden ? this.pause() : this.resume()));
     if (!document.hidden) this.resume();
   }
@@ -1294,18 +1301,20 @@ OT.Talk = class {
   ctx(extra) {
     const s = this.presence.cur || {};
     return {
-      rel: OT.lifeSettings.rel,
+      rel: OT.bond ? OT.bond.stage : "work", // 関係の段（work＝作業仲間・friend＝友だち・lover＝恋人）
+      name: OT.bond ? OT.bond.name : "",
       time: OT.timeBand(),
       season: this.scene.season, // 季節の絵ができるまでは、場面の季節（いまは春）
       weather: "clear", // 天気はまだない
       kind: s.kind, act: s.act,
-      bond: OT.bond.value,
+      bond: OT.bond ? OT.bond.value : 0,
       ...extra,
     };
   }
   match(L, when, c) {
     if (L.when !== when) return false;
-    for (const k of ["rel", "time", "season", "weather", "kind", "act", "away"]) {
+    if (!c.name && L.text.includes("{name}")) return false; // 呼び名を聞くまでは、名前を呼ぶ行は出さない
+    for (const k of ["rel", "time", "season", "weather", "kind", "act", "away", "anniv"]) {
       if (Array.isArray(L[k]) && L[k].length && !L[k].includes(c[k])) return false;
     }
     if (Array.isArray(L.bond) && (c.bond < L.bond[0] || c.bond > L.bond[1])) return false;
@@ -1322,13 +1331,15 @@ OT.Talk = class {
     return fresh[+OT.pickWeighted(r, Object.fromEntries(fresh.map((L, i) => [i, L.weight || 1])))];
   }
   // 言う。言えたら字幕を出しておく ms を返す（言わなかったら 0）
-  say(when, extra = {}) {
-    if (OT.CHECK || document.hidden || this.level()[0] === "off" || !OT.lifeSettings.setup) return 0; // はじめの設定が終わるまでは話さない
+  say(when, extra = {}, force) {
+    if (OT.CHECK || document.hidden || !OT.lifeSettings.setup) return 0; // はじめの設定が終わるまでは話さない
+    if (!force && this.level()[0] === "off") return 0;
     if (!this.presence.present) return 0;
     if (OT.pomo && OT.pomo.focusing() && !FOCUS_OK.includes(when)) return 0;
     const L = this.choose(when, extra);
     if (!L) return 0;
-    const text = L.text.replace(/\{(\w+)\}/g, (m, k) => (extra[k] != null ? extra[k] : ""));
+    const c = this.ctx(extra);
+    const text = L.text.replace(/\{(\w+)\}/g, (m, k) => (c[k] != null ? c[k] : ""));
     this.seen[L.id] = Date.now();
     const cut = Date.now() - 7 * 86400000;
     for (const k of Object.keys(this.seen)) if (this.seen[k] < cut) delete this.seen[k];
@@ -1742,6 +1753,167 @@ OT.Tasks = class {
   emit(how, t) { for (const f of this.hooks) f(how, t); }
 };
 
+// ---- src/bond.js
+// 関係が育つ：いっしょに過ごした日・時間・終えた集中・終えたタスクで親密度が少しずつふえ、段が進む（キャラの名前は知らない）
+// 12/2 しょーくん：はじめに関係は選ばない（敬語の作業仲間から）。友だちまで約2週間・特別な一歩まで約1〜2か月。
+// 1日にふえる上限つき・下がらない。友だちになったら呼び名を聞く。恋人になるかは、その時にしょーくんが選ぶ（選ばなくても下がらない）。
+// 親密度の数やゲージは画面に出さない（仕様書 §6）。数字はキャラごとのデータ（chars/<キャラ>/life.json の bond）
+const BOND_KEY = "otomo.bond.v1"; // 端末の中だけ
+
+OT.Bond = class {
+  constructor(cfg, root) {
+    this.cfg = cfg;
+    this.root = root;
+    this.s = this.fresh();
+    try { Object.assign(this.s, JSON.parse(localStorage.getItem(BOND_KEY) || "{}")); } catch (e) { /* そのまま */ }
+    this.queue = [];
+    this.timer = 0;
+    this.card = null;
+    this.hooks = []; // (how) how＝"change"
+    OT.bond = this;
+  }
+  fresh() { return { value: 0, stage: "work", name: "", asked: false, offer: null, met: OT.isoDay(), day: "", got: {}, min: 0, said: {} }; }
+  get stage() { return this.s.stage; }
+  get value() { return this.s.value; }
+  get name() { return this.s.name; }
+  // つなぐ（セリフ・いる／いない）。見えているあいだ 1 分ごとに数える
+  attach(talk, presence) {
+    this.talk = talk;
+    this.presence = presence;
+    OT.visHooks.push((hidden) => (hidden ? clearInterval(this.timer) : this.start()));
+    presence.hooks.push((cur, prev, how) => { if (how === "return" || how === "set") setTimeout(() => this.tryEvent(), 9000); return 0; });
+  }
+  start() {
+    clearInterval(this.timer);
+    if (OT.CHECK || !OT.lifeSettings.setup) return;
+    this.gain("open");
+    this.anniversary();
+    this.check();
+    this.timer = setInterval(() => this.minute(), 60000);
+  }
+  save() {
+    try { localStorage.setItem(BOND_KEY, JSON.stringify(this.s)); } catch (e) { /* 何もしない */ }
+    for (const f of this.hooks) f("change");
+  }
+  newDay() {
+    const d = OT.isoDay();
+    if (this.s.day !== d) { this.s.day = d; this.s.got = {}; this.s.min = 0; }
+  }
+  // 親密度をふやす。kind＝open（その日はじめて）・time（いっしょにいた時間）・focus（集中を終えた）・task（タスクを終えた）
+  gain(kind, force) {
+    if (OT.CHECK) return;
+    this.newDay();
+    const g = this.cfg.gain[kind];
+    if (!g) return;
+    const got = this.s.got, total = Object.values(got).reduce((a, b) => a + b, 0);
+    const add = force ? g[0] : Math.min(g[0], g[1] - (got[kind] || 0), this.cfg.day_cap - total);
+    if (add <= 0) return;
+    got[kind] = (got[kind] || 0) + add;
+    this.s.value += add;
+    this.save();
+    this.check();
+  }
+  minute() {
+    if (document.hidden) return;
+    if (this.presence.present && !(this.presence.cur && this.presence.cur.away)) {
+      this.newDay();
+      this.s.min++;
+      if (this.s.min % this.cfg.time_every === 0) this.gain("time"); else this.save();
+    }
+    this.tryEvent();
+  }
+  // 段の出来事をならべる（順番に1つずつ）
+  check() {
+    const s = this.s, T = this.cfg.at;
+    const want = (e) => { if (!this.queue.includes(e)) this.queue.push(e); };
+    if (s.stage === "work" && s.value >= T.friend) want("friend");
+    if (s.stage !== "work" && !s.asked && s.value >= T.name) want("ask");
+    if (s.stage === "friend" && s.offer == null && s.value >= T.special) want("confess");
+    this.tryEvent();
+  }
+  // 記念日（出会った日から N 日目・キャラの誕生日）。その日に1回
+  anniversary() {
+    const today = new Date(), met = new Date(this.s.met + "T00:00:00");
+    const days = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - met) / 86400000);
+    const keys = [];
+    if (this.cfg.anniv.includes(days)) keys.push(String(days));
+    if (`${today.getMonth() + 1}-${today.getDate()}` === this.cfg.birthday) keys.push("birthday");
+    for (const k of keys) if (this.s.said[k] !== OT.isoDay()) this.queue.push("anniv:" + k);
+  }
+  // いて・集中していなくて・話していないときだけ
+  ready() {
+    const p = this.presence, t = this.talk;
+    return !document.hidden && p && p.present && !(p.cur && p.cur.away) && !(OT.pomo && OT.pomo.focusing())
+      && !(t.face && t.face.busy) && t.box.hidden && !this.card && OT.lifeSettings.setup && !OT.CHECK;
+  }
+  tryEvent() {
+    if (!this.queue.length || !this.ready()) return;
+    const e = this.queue.shift();
+    if (e.startsWith("anniv:")) {
+      const k = e.slice(6);
+      this.s.said[k] = OT.isoDay();
+      this.save();
+      this.talk.say("anniv", { anniv: k }, true);
+    } else this[e]();
+  }
+  // 友だちに（言い方がくだけた形に）
+  friend() {
+    this.s.stage = "friend";
+    this.save();
+    this.talk.say("stage_friend", {}, true);
+  }
+  // 呼び名を聞く
+  ask() {
+    const ms = this.talk.say("ask_name", {}, true) || 0;
+    setTimeout(() => this.ask_card(), ms);
+  }
+  ask_card() {
+    const c = this.open(`<p class="setup-lead">${this.cfg.who}に、なんて呼んでもらう？</p>
+      <input type="text" maxlength="12" name="name" placeholder="呼び名" aria-label="呼び名" autocomplete="nickname">
+      <div class="card-btns"><button type="button" data-skip>いまはいい</button><button type="submit" class="setup-go">これで</button></div>`);
+    c.querySelector("[data-skip]").addEventListener("click", () => { this.close(); this.s.asked = true; this.save(); this.talk.say("name_skip", {}, true); });
+    c.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const v = c.name.value.trim().slice(0, 12);
+      if (!v) return;
+      this.close();
+      this.setName(v);
+      this.talk.say("name_set", { name: v }, true);
+    });
+    setTimeout(() => c.name.focus(), 50);
+  }
+  setName(v) { this.s.name = v; this.s.asked = true; this.save(); }
+  // 特別な一歩：キャラの気持ちが伝わる → しょーくんが選ぶ
+  confess() {
+    const ms = this.talk.say("confess", {}, true) || 0;
+    setTimeout(() => {
+      const c = this.open(`<p class="setup-lead">${this.cfg.who}の気持ちに、どう答える？</p>
+        <div class="card-btns col"><button type="button" class="setup-go" data-yes>うれしい。恋人になろう</button><button type="button" data-stay>いまは、このままで</button></div>
+        <p class="note">どちらを選んでも、${this.cfg.who}はそばにいます。あとで設定から伝えることもできます</p>`);
+      c.querySelector("[data-yes]").addEventListener("click", () => { this.close(); this.become("confess_yes"); });
+      c.querySelector("[data-stay]").addEventListener("click", () => { this.close(); this.s.offer = "stay"; this.save(); this.talk.say("confess_stay", {}, true); });
+    }, ms + 400);
+  }
+  // 恋人に（設定から伝えたときも）
+  become(when) {
+    this.s.stage = "lover";
+    this.s.offer = "yes";
+    this.save();
+    this.talk.say(when, {}, true);
+  }
+  open(html) {
+    const box = OT.el("div", "setup bond-card", this.root);
+    box.innerHTML = `<form class="setup-card">${html}</form>`;
+    this.card = box;
+    return box.querySelector("form");
+  }
+  close() { if (this.card) this.card.remove(); this.card = null; setTimeout(() => this.tryEvent(), 15000); }
+  // ためし（設定の「ためし」から）：1日分ふやす・はじめにもどす
+  testDay() { this.s.value += this.cfg.day_cap; this.save(); this.check(); }
+  testReset() { this.s = this.fresh(); this.queue = []; this.save(); }
+  label() { return (OT.RELATIONS.find((r) => r[0] === this.s.stage) || [, ""])[1]; }
+};
+
 // ---- src/board.js
 // 作業の板：ポモドーロと「今日のこと」（タスク）。右下の小さなボタンから。ふだんは閉じたまま（仕様書 §7：通常画面を圧迫しない）
 OT.sheets = []; // 右下から開く板（設定・作業の板）。1つ開いたら、ほかは閉じる
@@ -1860,16 +2032,18 @@ OT.Board = class {
 
 // ---- src/panel-life.js
 // 設定の「生活」と「話す・音」のタブ（src/panel.js から呼ぶ）
-// 生活：いまのようす・関係性（仕様書 §6・あとで変えられる）・平日と休日の7つの時刻（§4）・休みの曜日
+// 生活：いまのようす・関係（育つもの＝src/bond.js。段と呼び名だけ見せる・親密度の数は見せない）・平日と休日の7つの時刻（§4）・休みの曜日
 // 話す・音：自分から話す頻度（12/2 しょーくん：最初は控えめ）・音を出す・3つの音量
 OT.lifePanel = (panel, lifePane, talkPane) => {
-  const { presence, talk, sound } = panel.more;
+  const { presence, talk, sound, bond } = panel.more;
   const S = OT.lifeSettings;
   const name = (presence && presence.cfg.name) || "";
   const opts = (list, cur) => list.map(([k, label]) => `<option value="${k}"${k === cur ? " selected" : ""}>${label}</option>`).join("");
   lifePane.innerHTML = `
     <p class="now"><span>いまの${name}</span><b data-now></b></p>
-    <label class="row"><span>${name}との関係</span><select data-rel>${opts(OT.RELATIONS, S.rel)}</select></label>
+    <p class="now"><span>${name}との関係</span><b data-rel></b></p>
+    <label class="row" data-name-row><span>呼び名</span><input type="text" maxlength="12" data-name placeholder="まだ聞かれていません" aria-label="呼び名"></label>
+    <button type="button" class="tell" data-tell hidden>${name}に気持ちを伝える</button>
     <div class="seg" role="tablist"><button type="button" data-day="weekday">平日</button><button type="button" data-day="holiday">休日</button></div>
     <div class="times">${OT.RHYTHM_KEYS.map(([k, label]) => `<label class="row"><span>${label}</span><input type="time" data-t="${k}"></label>`).join("")}</div>
     <p class="note" data-hnote></p>
@@ -1887,7 +2061,30 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
     });
     q("[data-hnote]").textContent = day === "holiday" ? "作業開始・作業終了を空にすると、その日はお休みです" : "";
   };
-  q("[data-rel]").addEventListener("change", (e) => { S.rel = e.target.value; changed(); });
+  // 関係：段と呼び名。呼び名は聞かれたあとなら変えられる。「このまま」を選んだあとは、ここから気持ちを伝えられる
+  const showBond = () => {
+    if (!bond) return;
+    q("[data-rel]").textContent = bond.label();
+    const nameIn = q("[data-name]");
+    nameIn.disabled = !bond.s.asked;
+    if (document.activeElement !== nameIn) nameIn.value = bond.name;
+    q("[data-tell]").hidden = bond.s.offer !== "stay" || bond.stage === "lover";
+  };
+  q("[data-name]").addEventListener("change", (e) => { const v = e.target.value.trim().slice(0, 12); if (v && bond) bond.setName(v); else showBond(); });
+  q("[data-tell]").addEventListener("click", () => { panel.toggle(false); if (bond) bond.become("tell_yes"); });
+  if (bond) bond.hooks.push(showBond);
+  showBond();
+  // ためし（設定の「ためし」）：関係を1日分ずつ進める・はじめにもどす
+  const test = panel.q('[data-pane="test"]');
+  if (bond && test) {
+    const row = OT.el("div", "row col", test);
+    row.innerHTML = `<span>関係のためし <b data-bt></b></span><div class="btns"><button type="button" data-bday>1日分ふやす</button><button type="button" data-breset>はじめにもどす</button></div>`;
+    const bt = () => (row.querySelector("[data-bt]").textContent = `${bond.label()}・${bond.value}${bond.name ? "・" + bond.name : ""}`);
+    row.querySelector("[data-bday]").addEventListener("click", () => { panel.toggle(false); bond.testDay(); });
+    row.querySelector("[data-breset]").addEventListener("click", () => { bond.testReset(); bt(); });
+    bond.hooks.push(bt);
+    bt();
+  }
   lifePane.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => { day = b.dataset.day; showDay(); }));
   lifePane.querySelectorAll("[data-t]").forEach((inp) => inp.addEventListener("change", () => {
     const k = inp.dataset.t, need = k === "wake" || k === "sleep";
@@ -2027,18 +2224,17 @@ OT.Panel = class {
 };
 
 // ---- src/setup.js
-// はじめて開いたとき：関係性と、いつもの起きる・寝る時刻だけ聞く（12/2 しょーくん。ほかの時刻はあとで設定から）
+// はじめて開いたとき：いつもの起きる・寝る時刻だけ聞く（12/2 しょーくん。ほかの時刻はあとで設定から）
+// 関係は聞かない（12/2 8:10 しょーくん：使うほどに関係が育つ＝src/bond.js。最初は敬語の作業仲間）
 // 部屋はうしろに見えたまま。終わったら閉じて、生活を始める
 OT.setup = (root, cfg, done) => {
   const S = OT.lifeSettings;
   if (S.setup || OT.CHECK) return done();
   const name = cfg.name || "";
   const box = OT.el("div", "setup", root);
-  const opts = OT.RELATIONS.map(([k, label]) => `<label class="pick"><input type="radio" name="rel" value="${k}"${k === S.rel ? " checked" : ""}><span>${label}</span></label>`).join("");
   box.innerHTML = `
     <form class="setup-card">
       <p class="setup-lead">${name}と、いっしょに過ごす前に</p>
-      <fieldset><legend>${name}とは、どんな関係？</legend><div class="picks">${opts}</div></fieldset>
       <fieldset class="setup-times"><legend>いつもの時刻</legend>
         <label><span>起きる</span><input type="time" name="wake" required></label>
         <label><span>寝る</span><input type="time" name="sleep" required></label>
@@ -2052,7 +2248,6 @@ OT.setup = (root, cfg, done) => {
   f.addEventListener("submit", (e) => {
     e.preventDefault();
     const fix = (v) => v.replace(/^0(\d):/, "$1:");
-    S.rel = (f.querySelector("input[name=rel]:checked") || {}).value || "friend";
     // 起きる・寝る時刻は平日と休日の両方に。休日はいつもより1時間ゆっくり起きる
     const [h, m] = f.wake.value.split(":").map(Number);
     S.weekday.wake = fix(f.wake.value);
@@ -2071,8 +2266,8 @@ OT.setup = (root, cfg, done) => {
 
 // ---- chars（データ）
 OT.SCENE = {"id":"ch01-spring-afternoon","character":"CH01","season":"spring","base":[1536,1024],"safe":[115,175,1421,876],"focus":[800,500],"layers":[{"id":"BG01_WINDOW_SPRING_DAY","slot":"window","anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_SPRING_DAY.349ea035b6.webp"},{"id":"BG01_WINDOW_NIGHT","slot":"window","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_NIGHT.0208c38770.webp"},{"id":"BG01_ROOM_DAY","slot":"room","anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_DAY.a254650da4.webp"},{"id":"BG01_ROOM_NIGHT","slot":"room","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_NIGHT.a5ad3abefe.webp"},{"id":"CH01_READ_BASE","slot":"char","breath":{"period":4.6,"scaleX":1.002,"scaleY":1.006},"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE.30684bb946.webp"},{"id":"CH01_READ_BASE_NIGHT","slot":"char","in":"CH01_READ_BASE","phase":"night","optional":true,"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE_NIGHT.29a3a490c7.webp"},{"id":"BG01_DESK_FG","slot":"desk","anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG.1acb839c56.webp"},{"id":"BG01_DESK_FG_NIGHT","slot":"desk","phase":"night","optional":true,"anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG_NIGHT.b7f8a20eca.webp"},{"id":"BG01_PROP_MUG_SHADOW","slot":"prop","group":"mug","anchor":[1068,898,235,87],"src":"assets/BG01_PROP_MUG_SHADOW.c2b23c7bf7.webp"},{"id":"BG01_PROP_MUG","slot":"prop","group":"mug","anchor":[1092,769,184,169],"src":"assets/BG01_PROP_MUG.e2c9f7a456.webp"},{"id":"BG01_PROP_MUG_NIGHT","slot":"prop","group":"mug","phase":"night","optional":true,"anchor":[1092,769,184,169],"src":"assets/BG01_PROP_MUG_NIGHT.5922d69da4.webp"}],"groups":{"mug":{"origin_from":"BG01_PROP_MUG","bottom_center":[1300,872],"scale":0.92}},"fx":{"petals":{"slot":"outside","rect":[900,0,636,560],"count":18,"calm":8,"night":[0.47,0.47,0.53],"res":1.5},"steam":{"slot":"near","rect":[1196,560,180,190],"origin":[1286,726],"count":9,"calm":5,"night":[0.36,0.29,0.24],"res":0.6}},"lamp":{"at":[430,640],"radius":1150},"blink":{"on":"CH01_READ_BASE","frames":[{"id":"CH01_READ_BLINK_02","optional":true,"anchor":[794,280,162,55],"src":"assets/CH01_READ_BLINK_02.6e6769d6df.webp","night":{"src":"assets/CH01_READ_BLINK_02_NIGHT.e101bb188b.webp","anchor":[794,280,162,55]}},{"id":"CH01_READ_BLINK_03","optional":true,"anchor":[794,280,162,55],"src":"assets/CH01_READ_BLINK_03.fb8b1f1ea4.webp","night":{"src":"assets/CH01_READ_BLINK_03_NIGHT.628e9fa99b.webp","anchor":[794,280,162,55]}}]},"face":{"on":"CH01_READ_BASE","parts":{"lookEyes":{"id":"CH01_READ_LOOK_EYES","optional":true,"anchor":[794,273,162,61],"src":"assets/CH01_READ_LOOK_EYES.6c45b6b784.webp","night":{"src":"assets/CH01_READ_LOOK_EYES_NIGHT.66ff76034a.webp","anchor":[794,273,162,61]}},"lookMouth":{"id":"CH01_READ_LOOK_MOUTH","optional":true,"anchor":[868,367,58,31],"src":"assets/CH01_READ_LOOK_MOUTH.85fe1d981f.webp","night":{"src":"assets/CH01_READ_LOOK_MOUTH_NIGHT.3c47236764.webp","anchor":[868,367,58,31]}},"talkMouth":{"id":"CH01_READ_TALK_MOUTH","optional":true,"anchor":[868,367,58,31],"src":"assets/CH01_READ_TALK_MOUTH.883007220e.webp","night":{"src":"assets/CH01_READ_TALK_MOUTH_NIGHT.9d46618668.webp","anchor":[868,367,58,31]}}}},"gaze":{"every":[10,20],"look":[2,3],"away":5,"delay":1},"glass":[908,0,628,538]};
-OT.LIFE = {"_note":"しおりの生活（キャラごと）。使う人の時刻は src/data/rhythm.js と設定。分は [短い, 長い] で日ごとの種でばらつく。label は画面の外のあいだ時計の下に出す字","name":"しおり","on":"CH01_READ_BASE","jitter":6,"fade":1.8,"away":{"prep":{"label":"身じたく中","len":[20,30]},"breakfast":{"label":"朝ごはん中","len":[25,35]},"lunch":{"label":"お昼ごはん中","len":[40,50]},"dinner":{"label":"夕ごはん中","len":[40,55]},"bath":{"label":"お風呂中","len":[30,40]},"sleep":{"label":"おやすみ中"},"tea":{"label":"お茶をいれに","len":[4,7]},"walk":{"label":"お散歩中","len":[30,50]},"shop":{"label":"古本屋さんへ","len":[40,70]}},"before_sleep":20,"tea_breaks":[2,3],"outing":{"chance":0.6,"kinds":{"walk":2,"shop":3}},"acts":{"work":{"work":7,"tea":2,"read":1},"free":{"read":6,"tea":3,"rest":2,"work":1},"night":{"read":1}},"act_len":[20,45],"act_label":{"work":"校正のお仕事","read":"読書","tea":"ミルクティーでひと息","rest":"ひと休み"},"pages":{"work":[50,110],"read":[35,80]}};
-OT.LINES = {"recent_hours":6,"lines":[{"id":"ch01_greet_001","when":"greet","text":"おはようございます。今日もよろしくお願いします。","rel":["work"],"time":["morning"]},{"id":"ch01_greet_002","when":"greet","text":"おはよう。今日もいっしょにがんばろうね。","rel":["friend","lover"],"time":["morning"]},{"id":"ch01_greet_003","when":"greet","text":"おかえりなさい。私はこっちで校正を進めてました。","rel":["work"],"time":["day"]},{"id":"ch01_greet_004","when":"greet","text":"おかえり。ちょうどひと区切りついたところだよ。","rel":["friend","lover"],"time":["day"]},{"id":"ch01_greet_005","when":"greet","text":"おかえりなさい。もう夕方ですね。","rel":["work"],"time":["evening"]},{"id":"ch01_greet_006","when":"greet","text":"おかえり。外、すっかり夕方だね。","rel":["friend","lover"],"time":["evening"]},{"id":"ch01_greet_007","when":"greet","text":"こんばんは。夜も少しだけ、ごいっしょしますね。","rel":["work"],"time":["night"]},{"id":"ch01_greet_008","when":"greet","text":"こんばんは。夜はゆっくりいこうね。","rel":["friend"],"time":["night"]},{"id":"ch01_greet_009","when":"greet","text":"おかえり。待ってたよ。","rel":["lover"],"time":["day","evening","night"]},{"id":"ch01_idle_001","when":"idle","text":"お仕事、順調ですか？ 少し休憩しますか？","rel":["work"],"kind":["work"]},{"id":"ch01_idle_002","when":"idle","text":"そっちは順調？ むりしてない？","rel":["friend","lover"],"kind":["work"]},{"id":"ch01_idle_003","when":"idle","text":"この原稿、きれいすぎて…逆に気になります。","rel":["work"],"act":["work"]},{"id":"ch01_idle_004","when":"idle","text":"この原稿、きれいすぎて逆に気になるなぁ。","rel":["friend","lover"],"act":["work"]},{"id":"ch01_idle_005","when":"idle","text":"赤ペンのインク、もうすぐ切れそう。","act":["work"]},{"id":"ch01_idle_006","when":"idle","text":"この章、すごくいいところなんです。","rel":["work"],"act":["read"]},{"id":"ch01_idle_007","when":"idle","text":"この本、いいところなんだ。あとで話したいな。","rel":["friend","lover"],"act":["read"]},{"id":"ch01_idle_008","when":"idle","text":"古本屋さんで見つけた本、当たりだったみたいです。","rel":["work"],"act":["read"]},{"id":"ch01_idle_009","when":"idle","text":"古本屋さんで見つけた本、当たりだったみたい。","rel":["friend","lover"],"act":["read"]},{"id":"ch01_idle_010","when":"idle","text":"ミルクティー、ちょうどいい温度です。","rel":["work"],"act":["tea"]},{"id":"ch01_idle_011","when":"idle","text":"ミルクティー、いい感じに冷めてきた。","rel":["friend","lover"],"act":["tea"]},{"id":"ch01_idle_012","when":"idle","text":"ちょっとだけ、ぼーっとしてました。","rel":["work"],"act":["rest"]},{"id":"ch01_idle_013","when":"idle","text":"ふふ、ちょっとぼーっとしてた。","rel":["friend","lover"],"act":["rest"]},{"id":"ch01_idle_014","when":"idle","text":"夜って、ページをめくる音がよく聞こえますね。","rel":["work"],"time":["night"]},{"id":"ch01_idle_015","when":"idle","text":"夜は静かで、ページの音がよく聞こえるね。","rel":["friend","lover"],"time":["night"]},{"id":"ch01_idle_016","when":"idle","text":"朝は少し苦手で…まだ頭が起きてないかもしれません。","rel":["work"],"time":["morning"]},{"id":"ch01_idle_017","when":"idle","text":"朝はちょっと苦手…まだ半分寝てるかも。","rel":["friend","lover"],"time":["morning"]},{"id":"ch01_idle_018","when":"idle","text":"窓の外、花びらがたくさん舞ってますね。","rel":["work"],"season":["spring"],"time":["morning","day","evening"]},{"id":"ch01_idle_019","when":"idle","text":"窓の外、花びらがたくさん。きれいだね。","rel":["friend","lover"],"season":["spring"],"time":["morning","day","evening"]},{"id":"ch01_idle_020","when":"idle","text":"ふふっ、今日も頑張り屋さんだね。紅茶にしよっか。","rel":["lover"],"bond":[50,100]},{"id":"ch01_leave_001","when":"leave","text":"ちょっとごはんにしてきますね。","rel":["work"],"away":["breakfast","lunch","dinner"]},{"id":"ch01_leave_002","when":"leave","text":"ちょっとごはん食べてくるね。","rel":["friend","lover"],"away":["breakfast","lunch","dinner"]},{"id":"ch01_leave_003","when":"leave","text":"お茶をいれてきますね。","rel":["work"],"away":["tea"]},{"id":"ch01_leave_004","when":"leave","text":"お茶いれてくるね。","rel":["friend","lover"],"away":["tea"]},{"id":"ch01_leave_005","when":"leave","text":"お風呂に入ってきます。","rel":["work"],"away":["bath"]},{"id":"ch01_leave_006","when":"leave","text":"お風呂いってくるね。","rel":["friend","lover"],"away":["bath"]},{"id":"ch01_leave_007","when":"leave","text":"そろそろ休みますね。おやすみなさい。","rel":["work"],"away":["sleep"]},{"id":"ch01_leave_008","when":"leave","text":"そろそろ寝るね。おやすみ。","rel":["friend"],"away":["sleep"]},{"id":"ch01_leave_009","when":"leave","text":"おやすみ。あんまり夜ふかししないでね。","rel":["lover"],"away":["sleep"]},{"id":"ch01_leave_010","when":"leave","text":"少しお散歩してきますね。","rel":["work"],"away":["walk"]},{"id":"ch01_leave_011","when":"leave","text":"ちょっと散歩してくる。","rel":["friend","lover"],"away":["walk"]},{"id":"ch01_leave_012","when":"leave","text":"古本屋さんをのぞいてきます。","rel":["work"],"away":["shop"]},{"id":"ch01_leave_013","when":"leave","text":"古本屋さん、ちょっとのぞいてくるね。","rel":["friend","lover"],"away":["shop"]},{"id":"ch01_return_001","when":"return","text":"ただいま戻りました。","rel":["work"]},{"id":"ch01_return_002","when":"return","text":"ただいま。","rel":["friend","lover"]},{"id":"ch01_return_003","when":"return","text":"ミルクティー、いれてきました。","rel":["work"],"away":["tea"],"weight":2},{"id":"ch01_return_004","when":"return","text":"ミルクティーいれてきた。","rel":["friend","lover"],"away":["tea"],"weight":2},{"id":"ch01_return_005","when":"return","text":"いい本、見つけちゃいました。","rel":["work"],"away":["shop"],"weight":2},{"id":"ch01_return_006","when":"return","text":"いい本見つけちゃった。","rel":["friend","lover"],"away":["shop"],"weight":2},{"id":"ch01_focus_start_001","when":"focus_start","text":"はい、いっしょにがんばりましょう。","rel":["work"]},{"id":"ch01_focus_start_002","when":"focus_start","text":"うん、いっしょにがんばろ。","rel":["friend","lover"]},{"id":"ch01_focus_end_001","when":"focus_end","text":"おつかれさまです。少し休憩しませんか？","rel":["work"]},{"id":"ch01_focus_end_002","when":"focus_end","text":"そろそろ休憩にしない？","rel":["friend","lover"]},{"id":"ch01_break_end_001","when":"break_end","text":"そろそろ再開しましょうか。","rel":["work"]},{"id":"ch01_break_end_002","when":"break_end","text":"よし、もうひとがんばりしよっか。","rel":["friend","lover"]},{"id":"ch01_task_soon_001","when":"task_soon","text":"そろそろ{task}の時間ですよ。準備はできましたか？","rel":["work"]},{"id":"ch01_task_soon_002","when":"task_soon","text":"そろそろ{task}の時間だよ。準備できた？","rel":["friend","lover"]},{"id":"ch01_task_done_001","when":"task_done","text":"おつかれさまです。ひとつ終わりましたね。","rel":["work"]},{"id":"ch01_task_done_002","when":"task_done","text":"お疲れさま。ひとつ終わったね。","rel":["friend","lover"]},{"id":"ch01_all_done_001","when":"all_done","text":"今日のこと、ぜんぶ終わりましたね。すごいです。","rel":["work"]},{"id":"ch01_all_done_002","when":"all_done","text":"今日のぶん、ぜんぶ終わったね。えらい！","rel":["friend","lover"]}]};
+OT.LIFE = {"_note":"しおりの生活（キャラごと）。使う人の時刻は src/data/rhythm.js と設定。分は [短い, 長い] で日ごとの種でばらつく。label は画面の外のあいだ時計の下に出す字","name":"しおり","on":"CH01_READ_BASE","jitter":6,"fade":1.8,"away":{"prep":{"label":"身じたく中","len":[20,30]},"breakfast":{"label":"朝ごはん中","len":[25,35]},"lunch":{"label":"お昼ごはん中","len":[40,50]},"dinner":{"label":"夕ごはん中","len":[40,55]},"bath":{"label":"お風呂中","len":[30,40]},"sleep":{"label":"おやすみ中"},"tea":{"label":"お茶をいれに","len":[4,7]},"walk":{"label":"お散歩中","len":[30,50]},"shop":{"label":"古本屋さんへ","len":[40,70]}},"before_sleep":20,"tea_breaks":[2,3],"outing":{"chance":0.6,"kinds":{"walk":2,"shop":3}},"acts":{"work":{"work":7,"tea":2,"read":1},"free":{"read":6,"tea":3,"rest":2,"work":1},"night":{"read":1}},"act_len":[20,45],"act_label":{"work":"校正のお仕事","read":"読書","tea":"ミルクティーでひと息","rest":"ひと休み"},"pages":{"work":[50,110],"read":[35,80]},"bond":{"_note":"関係が育つ（src/bond.js）。gain＝[1回の点, 1日の上限]・day_cap＝1日の上限・time_every＝いっしょにいた何分ごとに time・at＝段の点（friend＝友だち・name＝呼び名を聞く・special＝特別な一歩）・anniv＝出会ってから何日目を祝うか・birthday＝キャラの誕生日","gain":{"open":[2,2],"time":[1,6],"focus":[1,4],"task":[1,3]},"day_cap":12,"time_every":15,"at":{"friend":60,"name":80,"special":360},"anniv":[7,30,100,365],"birthday":"4-12"}};
+OT.LINES = {"recent_hours":6,"lines":[{"id":"ch01_greet_001","when":"greet","text":"おはようございます。今日もよろしくお願いしますね。","rel":["work"],"time":["morning"]},{"id":"ch01_greet_002","when":"greet","text":"おはようございます。…朝は、ちょっと苦手で。","rel":["work"],"time":["morning"]},{"id":"ch01_greet_003","when":"greet","text":"おかえりなさい。私はこっちで、原稿を進めてました。","rel":["work"],"time":["day"]},{"id":"ch01_greet_004","when":"greet","text":"あ、おかえりなさい。ちょうど一章ぶん終わったところです。","rel":["work"],"time":["day"]},{"id":"ch01_greet_005","when":"greet","text":"おかえりなさい。外、もう夕方の色ですね。","rel":["work"],"time":["evening"]},{"id":"ch01_greet_006","when":"greet","text":"こんばんは。夜も少しだけ、ごいっしょさせてくださいね。","rel":["work"],"time":["night"]},{"id":"ch01_greet_007","when":"greet","text":"おはよう。今日もいっしょにがんばろうね。","rel":["friend"],"time":["morning"]},{"id":"ch01_greet_008","when":"greet","text":"おはよう、{name}。…まだちょっと眠いや。","rel":["friend"],"time":["morning"]},{"id":"ch01_greet_009","when":"greet","text":"おかえり。ちょうどひと区切りついたところだよ。","rel":["friend"],"time":["day"]},{"id":"ch01_greet_010","when":"greet","text":"あ、おかえり、{name}。","rel":["friend"],"time":["day"]},{"id":"ch01_greet_011","when":"greet","text":"おかえり。外、すっかり夕方だね。","rel":["friend"],"time":["evening"]},{"id":"ch01_greet_012","when":"greet","text":"こんばんは。夜はゆっくりいこうね。","rel":["friend"],"time":["night"]},{"id":"ch01_greet_013","when":"greet","text":"おはよう、{name}。今日も会えてうれしいな。","rel":["lover"],"time":["morning"]},{"id":"ch01_greet_014","when":"greet","text":"おはよう。ミルクティー、ふたりぶんいれたい気分。","rel":["lover"],"time":["morning"]},{"id":"ch01_greet_015","when":"greet","text":"おかえり。顔を見たら、ほっとしちゃった。","rel":["lover"],"time":["day"]},{"id":"ch01_greet_016","when":"greet","text":"おかえり。夕方の光、いっしょに見られてよかった。","rel":["lover"],"time":["evening"]},{"id":"ch01_greet_017","when":"greet","text":"おかえり、{name}。今日もおつかれさま。","rel":["lover"],"time":["evening","night"]},{"id":"ch01_greet_018","when":"greet","text":"こんばんは。夜の静かな時間、ふたりじめだね。","rel":["lover"],"time":["night"]},{"id":"ch01_greet_long_001","when":"greet_long","text":"あ…お久しぶりです。また会えて、うれしいです。","rel":["work"]},{"id":"ch01_greet_long_002","when":"greet_long","text":"おかえりなさい。またこうして過ごせて、よかった。","rel":["work"]},{"id":"ch01_greet_long_003","when":"greet_long","text":"わぁ、久しぶり！ また会えてうれしい。","rel":["friend"]},{"id":"ch01_greet_long_004","when":"greet_long","text":"おかえり、{name}。話したいこと、たまってたんだ。","rel":["friend"]},{"id":"ch01_greet_long_005","when":"greet_long","text":"おかえり！ …ふふ、会えてうれしい。元気そうでよかった。","rel":["lover"]},{"id":"ch01_greet_long_006","when":"greet_long","text":"{name}、おかえり。また、いっしょの時間だね。","rel":["lover"]},{"id":"ch01_idle_001","when":"idle","text":"お仕事、順調ですか？ 少し休憩しますか？","rel":["work"],"kind":["work"]},{"id":"ch01_idle_002","when":"idle","text":"お互い、無理しない程度にいきましょうね。","rel":["work"],"kind":["work"]},{"id":"ch01_idle_003","when":"idle","text":"この原稿、きれいすぎて…逆に気になります。","rel":["work"],"act":["work"]},{"id":"ch01_idle_004","when":"idle","text":"赤ペンのインク、そろそろ替えどきかも。","rel":["work"],"act":["work"]},{"id":"ch01_idle_005","when":"idle","text":"同じ字をずっと見ていると、だんだん形がわからなくなりますよね。","rel":["work"],"act":["work"]},{"id":"ch01_idle_006","when":"idle","text":"この章、すごくいいところなんです。","rel":["work"],"act":["read"]},{"id":"ch01_idle_007","when":"idle","text":"古本屋さんで見つけた本、当たりだったみたいです。","rel":["work"],"act":["read"]},{"id":"ch01_idle_008","when":"idle","text":"ミルクティー、ちょうどいい温度です。","rel":["work"],"act":["tea"]},{"id":"ch01_idle_009","when":"idle","text":"ちょっとだけ、ぼーっとしてました。","rel":["work"],"act":["rest"]},{"id":"ch01_idle_010","when":"idle","text":"朝は少し苦手で…まだ頭が起きてないかもしれません。","rel":["work"],"time":["morning"]},{"id":"ch01_idle_011","when":"idle","text":"夜って、ページをめくる音がよく聞こえますね。","rel":["work"],"time":["night"]},{"id":"ch01_idle_012","when":"idle","text":"寝る前に、もう少しだけ読みたくて。","rel":["work"],"kind":["night"]},{"id":"ch01_idle_013","when":"idle","text":"窓の外、花びらがたくさん舞ってますね。","rel":["work"],"season":["spring"],"time":["morning","day","evening"]},{"id":"ch01_idle_014","when":"idle","text":"静かな時間って、いいですね。","rel":["work"]},{"id":"ch01_idle_015","when":"idle","text":"誰かが向かいにいると、なんだか集中できるんです。不思議ですね。","rel":["work"],"bond":[30,1000]},{"id":"ch01_idle_016","when":"idle","text":"…あ、つい頬杖ついちゃってました。考えごとのくせで。","rel":["work"],"bond":[30,1000]},{"id":"ch01_idle_017","when":"idle","text":"そっちは順調？ むりしてない？","rel":["friend"],"kind":["work"]},{"id":"ch01_idle_018","when":"idle","text":"この原稿、きれいすぎて逆に気になるなぁ。","rel":["friend"],"act":["work"]},{"id":"ch01_idle_019","when":"idle","text":"赤ペンのインク、もうすぐ切れそう。","rel":["friend"],"act":["work"]},{"id":"ch01_idle_020","when":"idle","text":"ずっと同じ字を見てると、字の形がわからなくなってくるね。","rel":["friend"],"act":["work"]},{"id":"ch01_idle_021","when":"idle","text":"この本、いいところなんだ。あとで話したいな。","rel":["friend"],"act":["read"]},{"id":"ch01_idle_022","when":"idle","text":"古い本って、前の持ち主のメモが残ってたりするの。それが好きなんだ。","rel":["friend"],"act":["read"]},{"id":"ch01_idle_023","when":"idle","text":"ミルクティー、いい感じに冷めてきた。","rel":["friend"],"act":["tea"]},{"id":"ch01_idle_024","when":"idle","text":"プリン、冷蔵庫にあったはず…あとで食べよう。","rel":["friend"],"act":["tea","rest"]},{"id":"ch01_idle_025","when":"idle","text":"ふふ、ちょっとぼーっとしてた。","rel":["friend"],"act":["rest"]},{"id":"ch01_idle_026","when":"idle","text":"朝はちょっと苦手…まだ半分寝てるかも。","rel":["friend"],"time":["morning"]},{"id":"ch01_idle_027","when":"idle","text":"夜は静かで、ページの音がよく聞こえるね。","rel":["friend"],"time":["night"]},{"id":"ch01_idle_028","when":"idle","text":"{name}も、そろそろ目を休めてね。","rel":["friend"],"time":["night"]},{"id":"ch01_idle_029","when":"idle","text":"窓の外、花びらがたくさん。きれいだね。","rel":["friend"],"season":["spring"],"time":["morning","day","evening"]},{"id":"ch01_idle_030","when":"idle","text":"雷だけは、どうしても苦手なんだよね…今日は晴れててよかった。","rel":["friend"],"weather":["clear"]},{"id":"ch01_idle_031","when":"idle","text":"パズルとか得意？ …わたし、こう見えて負けず嫌いなんだ。","rel":["friend"]},{"id":"ch01_idle_032","when":"idle","text":"{name}がいると、時間があっという間だね。","rel":["friend"]},{"id":"ch01_idle_033","when":"idle","text":"いつかね、小さな本屋さんを開きたいんだ。…まだ、ないしょだよ？","rel":["friend"],"bond":[150,1000]},{"id":"ch01_idle_034","when":"idle","text":"お店の名前、ずっと考えてるんだけど、なかなか決まらないの。","rel":["friend"],"bond":[200,1000]},{"id":"ch01_idle_035","when":"idle","text":"{name}、むりしてない？ わたしはここにいるからね。","rel":["lover"],"kind":["work"]},{"id":"ch01_idle_036","when":"idle","text":"原稿、あと少し。終わったら、いっしょにひと息つこうね。","rel":["lover"],"act":["work"]},{"id":"ch01_idle_037","when":"idle","text":"この本、{name}にも読んでほしいな。きっと好きだと思う。","rel":["lover"],"act":["read"]},{"id":"ch01_idle_038","when":"idle","text":"ふふっ、今日も頑張り屋さんだね。紅茶にしよっか。","rel":["lover"],"act":["tea"]},{"id":"ch01_idle_039","when":"idle","text":"ミルクティー、{name}のぶんもいれたらよかったな。","rel":["lover"],"act":["tea"]},{"id":"ch01_idle_040","when":"idle","text":"…ちょっとだけ、{name}のこと考えてた。","rel":["lover"],"act":["rest"]},{"id":"ch01_idle_041","when":"idle","text":"朝は苦手だけど、{name}に会えるなら起きられる気がする。","rel":["lover"],"time":["morning"]},{"id":"ch01_idle_042","when":"idle","text":"夜の静かな時間、ふたりじめだね。","rel":["lover"],"time":["night"]},{"id":"ch01_idle_043","when":"idle","text":"寝る前の読書、今日は{name}と同じ時間だね。","rel":["lover"],"kind":["night"]},{"id":"ch01_idle_044","when":"idle","text":"桜、きれいだね。今度、いっしょに歩けたらいいな。","rel":["lover"],"season":["spring"],"time":["morning","day","evening"]},{"id":"ch01_idle_045","when":"idle","text":"となりで同じ時間を過ごせるの、すごく好き。","rel":["lover"]},{"id":"ch01_idle_046","when":"idle","text":"いつかの本屋さんに、{name}の好きな本の棚を作るね。","rel":["lover"]},{"id":"ch01_idle_047","when":"idle","text":"パズル、今度勝負しよ。手加減はしないよ？","rel":["lover"]},{"id":"ch01_leave_001","when":"leave","text":"ちょっとごはんにしてきますね。","rel":["work"],"away":["breakfast","lunch","dinner"]},{"id":"ch01_leave_002","when":"leave","text":"ちょっとごはん食べてくるね。","rel":["friend"],"away":["breakfast","lunch","dinner"]},{"id":"ch01_leave_003","when":"leave","text":"ごはん食べてくるね。{name}もちゃんと食べてね。","rel":["lover"],"away":["breakfast","lunch","dinner"]},{"id":"ch01_leave_004","when":"leave","text":"ごはん食べてくるね。ちゃんと食べてね？","rel":["lover"],"away":["breakfast","lunch","dinner"]},{"id":"ch01_leave_005","when":"leave","text":"お茶をいれてきますね。","rel":["work"],"away":["tea"]},{"id":"ch01_leave_006","when":"leave","text":"お茶いれてくるね。","rel":["friend"],"away":["tea"]},{"id":"ch01_leave_007","when":"leave","text":"ミルクティーいれてくるね。すぐ戻るよ。","rel":["lover"],"away":["tea"]},{"id":"ch01_leave_008","when":"leave","text":"お風呂に入ってきます。","rel":["work"],"away":["bath"]},{"id":"ch01_leave_009","when":"leave","text":"お風呂いってくるね。","rel":["friend"],"away":["bath"]},{"id":"ch01_leave_010","when":"leave","text":"お風呂いってくるね。待っててね。","rel":["lover"],"away":["bath"]},{"id":"ch01_leave_011","when":"leave","text":"そろそろ休みますね。おやすみなさい。","rel":["work"],"away":["sleep"]},{"id":"ch01_leave_012","when":"leave","text":"そろそろ寝るね。おやすみ。","rel":["friend"],"away":["sleep"]},{"id":"ch01_leave_013","when":"leave","text":"おやすみ、{name}。また明日ね。","rel":["friend"],"away":["sleep"]},{"id":"ch01_leave_014","when":"leave","text":"おやすみ。あんまり夜ふかししないでね。","rel":["lover"],"away":["sleep"]},{"id":"ch01_leave_015","when":"leave","text":"おやすみ、{name}。いい夢を。","rel":["lover"],"away":["sleep"]},{"id":"ch01_leave_016","when":"leave","text":"少しお散歩してきますね。","rel":["work"],"away":["walk"]},{"id":"ch01_leave_017","when":"leave","text":"ちょっと散歩してくる。","rel":["friend"],"away":["walk"]},{"id":"ch01_leave_018","when":"leave","text":"ちょっと散歩してくるね。桜、見てくる。","rel":["lover"],"away":["walk"]},{"id":"ch01_leave_019","when":"leave","text":"古本屋さんをのぞいてきます。","rel":["work"],"away":["shop"]},{"id":"ch01_leave_020","when":"leave","text":"古本屋さん、ちょっとのぞいてくるね。","rel":["friend"],"away":["shop"]},{"id":"ch01_leave_021","when":"leave","text":"古本屋さん行ってくるね。いい本あったら教えるね。","rel":["lover"],"away":["shop"]},{"id":"ch01_return_001","when":"return","text":"ただいま戻りました。","rel":["work"]},{"id":"ch01_return_002","when":"return","text":"ただいま。","rel":["friend"]},{"id":"ch01_return_003","when":"return","text":"ただいま。…やっぱりここが落ち着くな。","rel":["lover"]},{"id":"ch01_return_004","when":"return","text":"ただいま、{name}。","rel":["lover"]},{"id":"ch01_return_005","when":"return","text":"おはようございます。身じたく、できました。","rel":["work"],"away":["prep"],"weight":3},{"id":"ch01_return_006","when":"return","text":"おはよう。準備できたよ。","rel":["friend"],"away":["prep"],"weight":3},{"id":"ch01_return_007","when":"return","text":"おはよう、{name}。今日もいっしょだね。","rel":["lover"],"away":["prep"],"weight":3},{"id":"ch01_return_008","when":"return","text":"ミルクティー、いれてきました。","rel":["work"],"away":["tea"],"weight":2},{"id":"ch01_return_009","when":"return","text":"ミルクティーいれてきた。","rel":["friend"],"away":["tea"],"weight":2},{"id":"ch01_return_010","when":"return","text":"ミルクティーいれてきたよ。いい香り。","rel":["lover"],"away":["tea"],"weight":2},{"id":"ch01_return_011","when":"return","text":"ごちそうさまでした。…お腹いっぱいです。","rel":["work"],"away":["breakfast","lunch","dinner"],"weight":2},{"id":"ch01_return_012","when":"return","text":"ごはんおいしかった。さ、続きしよ。","rel":["friend"],"away":["breakfast","lunch","dinner"],"weight":2},{"id":"ch01_return_013","when":"return","text":"ただいま。{name}は、ちゃんと食べた？","rel":["lover"],"away":["breakfast","lunch","dinner"],"weight":2},{"id":"ch01_return_014","when":"return","text":"さっぱりしました。","rel":["work"],"away":["bath"],"weight":2},{"id":"ch01_return_015","when":"return","text":"さっぱりした〜。","rel":["friend"],"away":["bath"],"weight":2},{"id":"ch01_return_016","when":"return","text":"さっぱりした。…髪、まだちょっと湿ってるかも。","rel":["lover"],"away":["bath"],"weight":2},{"id":"ch01_return_017","when":"return","text":"外の空気、気持ちよかったです。","rel":["work"],"away":["walk"],"weight":2},{"id":"ch01_return_018","when":"return","text":"外、気持ちよかったよ。","rel":["friend"],"away":["walk"],"weight":2},{"id":"ch01_return_019","when":"return","text":"ただいま。花びら、髪についてない？","rel":["lover"],"away":["walk"],"weight":2},{"id":"ch01_return_020","when":"return","text":"いい本、見つけちゃいました。","rel":["work"],"away":["shop"],"weight":2},{"id":"ch01_return_021","when":"return","text":"いい本見つけちゃった。","rel":["friend"],"away":["shop"],"weight":2},{"id":"ch01_return_022","when":"return","text":"いい本あったよ。あとで見せるね。","rel":["lover"],"away":["shop"],"weight":2},{"id":"ch01_focus_start_001","when":"focus_start","text":"はい、いっしょにがんばりましょう。","rel":["work"]},{"id":"ch01_focus_start_002","when":"focus_start","text":"では、わたしも集中しますね。","rel":["work"]},{"id":"ch01_focus_start_003","when":"focus_start","text":"うん、いっしょにがんばろ。","rel":["friend"]},{"id":"ch01_focus_start_004","when":"focus_start","text":"よーし、わたしも集中する。","rel":["friend"]},{"id":"ch01_focus_start_005","when":"focus_start","text":"いっしょにがんばろうね。応援してる。","rel":["lover"]},{"id":"ch01_focus_start_006","when":"focus_start","text":"うん、{name}ならできるよ。","rel":["lover"]},{"id":"ch01_focus_end_001","when":"focus_end","text":"おつかれさまです。少し休憩しませんか？","rel":["work"]},{"id":"ch01_focus_end_002","when":"focus_end","text":"ひと区切りですね。目を休めてください。","rel":["work"]},{"id":"ch01_focus_end_003","when":"focus_end","text":"そろそろ休憩にしない？","rel":["friend"]},{"id":"ch01_focus_end_004","when":"focus_end","text":"おつかれ。ちょっと伸びしよっか。","rel":["friend"]},{"id":"ch01_focus_end_005","when":"focus_end","text":"おつかれさま。ちょっと休もう？","rel":["lover"]},{"id":"ch01_focus_end_006","when":"focus_end","text":"がんばったね、{name}。ひと息つこ。","rel":["lover"]},{"id":"ch01_break_end_001","when":"break_end","text":"そろそろ再開しましょうか。","rel":["work"]},{"id":"ch01_break_end_002","when":"break_end","text":"よし、もうひとがんばりしよっか。","rel":["friend"]},{"id":"ch01_break_end_003","when":"break_end","text":"休憩おしまい。いけそう？","rel":["friend"]},{"id":"ch01_break_end_004","when":"break_end","text":"もうひとがんばり、いっしょにね。","rel":["lover"]},{"id":"ch01_break_end_005","when":"break_end","text":"続きも、ちゃんととなりにいるよ。","rel":["lover"]},{"id":"ch01_task_soon_001","when":"task_soon","text":"そろそろ{task}の時間ですよ。準備はできましたか？","rel":["work"]},{"id":"ch01_task_soon_002","when":"task_soon","text":"そろそろ{task}の時間だよ。準備できた？","rel":["friend"]},{"id":"ch01_task_soon_003","when":"task_soon","text":"そろそろ{task}の時間だよ。いっしょにがんばろうね。","rel":["lover"]},{"id":"ch01_task_done_001","when":"task_done","text":"おつかれさまです。ひとつ終わりましたね。","rel":["work"]},{"id":"ch01_task_done_002","when":"task_done","text":"ひとつ片づきましたね。","rel":["work"]},{"id":"ch01_task_done_003","when":"task_done","text":"お疲れさま。ひとつ終わったね。","rel":["friend"]},{"id":"ch01_task_done_004","when":"task_done","text":"やったね。ひとつ終わり。","rel":["friend"]},{"id":"ch01_task_done_005","when":"task_done","text":"ひとつ終わったね。えらいえらい。","rel":["lover"]},{"id":"ch01_task_done_006","when":"task_done","text":"おつかれさま、{name}。","rel":["lover"]},{"id":"ch01_all_done_001","when":"all_done","text":"今日のこと、ぜんぶ終わりましたね。すごいです。","rel":["work"]},{"id":"ch01_all_done_002","when":"all_done","text":"今日のぶん、ぜんぶ終わったね。えらい！","rel":["friend"]},{"id":"ch01_all_done_003","when":"all_done","text":"ぜんぶ終わったね。今日は、ゆっくりしよ？","rel":["lover"]},{"id":"ch01_stage_friend_001","when":"stage_friend","text":"あの…そろそろ、敬語やめてもいいかな？ …えへへ、なんだか照れるね。","rel":["friend"]},{"id":"ch01_stage_friend_002","when":"stage_friend","text":"ね、これからはふつうに話してもいい？ そのほうが、落ち着くから。","rel":["friend"]},{"id":"ch01_ask_name_001","when":"ask_name","text":"そういえば…なんて呼んだらいいかな？ ずっと聞きそびれてて。","rel":["friend"]},{"id":"ch01_name_set_001","when":"name_set","text":"{name}、だね。…うん、覚えた。これからもよろしくね、{name}。","rel":["friend"]},{"id":"ch01_name_skip_001","when":"name_skip","text":"そっか。じゃあ、また今度教えてね。","rel":["friend"]},{"id":"ch01_confess_001","when":"confess","text":"あのね、{name}。この時間が、毎日いちばんの楽しみなの。…これからも、もっと近くにいてもいい？","rel":["friend"]},{"id":"ch01_confess_002","when":"confess","text":"あのね…この時間が、毎日いちばんの楽しみなの。…これからも、もっと近くにいてもいい？","rel":["friend"]},{"id":"ch01_confess_yes_001","when":"confess_yes","text":"…ほんと？ うれしい。これからも、よろしくね。","rel":["lover"]},{"id":"ch01_confess_yes_002","when":"confess_yes","text":"ありがとう、{name}。…なんだか、世界がちょっとだけ明るく見える。","rel":["lover"]},{"id":"ch01_confess_stay_001","when":"confess_stay","text":"うん、わかった。いまのままでも、すごくうれしいよ。これからもよろしくね。","rel":["friend"]},{"id":"ch01_tell_yes_001","when":"tell_yes","text":"え…わたしに？ …うん、わたしも同じ気持ち。ありがとう。","rel":["lover"]},{"id":"ch01_tell_yes_002","when":"tell_yes","text":"{name}…ありがとう。ずっと、そう言ってほしかったのかも。","rel":["lover"]},{"id":"ch01_anniv_001","when":"anniv","text":"いっしょに作業を始めて、もう一週間なんですね。","rel":["work"],"anniv":["7"]},{"id":"ch01_anniv_002","when":"anniv","text":"いっしょに過ごして、もう一週間だね。","rel":["friend"],"anniv":["7"]},{"id":"ch01_anniv_003","when":"anniv","text":"ひと月、いっしょに過ごしましたね。ありがとうございます。","rel":["work"],"anniv":["30"]},{"id":"ch01_anniv_004","when":"anniv","text":"いっしょに過ごして、もうひと月だね。早いなぁ。","rel":["friend"],"anniv":["30"]},{"id":"ch01_anniv_005","when":"anniv","text":"ひと月だね。これからもいっしょにいようね。","rel":["lover"],"anniv":["30"]},{"id":"ch01_anniv_006","when":"anniv","text":"今日で100日目なんです。…数えてたの、ないしょですよ。","rel":["work"],"anniv":["100"]},{"id":"ch01_anniv_007","when":"anniv","text":"ねえ、今日でちょうど100日なんだよ。…数えてたの、ないしょね。","rel":["friend"],"anniv":["100"]},{"id":"ch01_anniv_008","when":"anniv","text":"100日目だね。いつもとなりにいてくれて、ありがとう。","rel":["lover"],"anniv":["100"]},{"id":"ch01_anniv_009","when":"anniv","text":"今日で一年です。この部屋で過ごしてくれて、ありがとうございます。","rel":["work"],"anniv":["365"]},{"id":"ch01_anniv_010","when":"anniv","text":"今日で一年。…この部屋で、いっしょに過ごしてくれてありがとう。","rel":["friend"],"anniv":["365"]},{"id":"ch01_anniv_011","when":"anniv","text":"一年、だね。{name}と過ごした毎日、ぜんぶ覚えてるよ。","rel":["lover"],"anniv":["365"]},{"id":"ch01_anniv_012","when":"anniv","text":"一年、だね。いっしょに過ごした毎日、ぜんぶ覚えてるよ。","rel":["lover"],"anniv":["365"]},{"id":"ch01_anniv_013","when":"anniv","text":"実は、今日わたしの誕生日なんです。…プリン、ひとつだけ食べちゃおうかな。","rel":["work"],"anniv":["birthday"]},{"id":"ch01_anniv_014","when":"anniv","text":"今日ね、わたしの誕生日なの。いっしょにいてくれて、うれしいな。","rel":["friend"],"anniv":["birthday"]},{"id":"ch01_anniv_015","when":"anniv","text":"誕生日に{name}といられるの、いちばんのプレゼントだよ。","rel":["lover"],"anniv":["birthday"]},{"id":"ch01_anniv_016","when":"anniv","text":"誕生日にいっしょにいられるの、いちばんのプレゼントだよ。","rel":["lover"],"anniv":["birthday"]}]};
 // ---- src/main.js
 // はじまり：舞台・粒・時間帯・時計・生活・セリフ・音・ポモドーロ・タスク・設定をつなぐ（中身はデータ OT.SCENE・OT.LIFE・OT.LINES から）
 OT.start = () => {
@@ -2102,25 +2297,28 @@ OT.start = () => {
   const pomo = new OT.Pomodoro(clock); // presence より先（裏からもどったとき、区切りを先に進める）
   const steam = fx.find((f) => f instanceof OT.Steam);
   const presence = (OT.presence = new OT.Presence({ st, life, cfg: lifeCfg, clock, daylight, steam }));
+  const bond = new OT.Bond({ ...lifeCfg.bond, who: lifeCfg.name }, root); // 関係が育つ（段・呼び名・記念日）
   const talk = new OT.Talk(face, OT.LINES, presence, scene);
+  bond.attach(talk, presence);
   const sound = (OT.sound = new OT.Sound());
   sound.follow(presence, lifeCfg);
   const tasks = new OT.Tasks();
   const board = new OT.Board(root, pomo, tasks);
   let syncBtn = null;
-  const panel = new OT.Panel(root, daylight, clock, face, { presence, talk, sound, onSound: () => syncBtn && syncBtn() });
+  const panel = new OT.Panel(root, daylight, clock, face, { presence, talk, sound, bond, onSound: () => syncBtn && syncBtn() });
   syncBtn = sound.button(root, () => panel.syncSound && panel.syncSound());
   // ポモドーロ：区切りで鈴・ひとこと。集中が終わったら生活を見なおす（寝る時刻をすぎていたら、ここで寝る）
   pomo.hooks.push((how) => {
     if (how === "tick") return;
     if (how === "focus_end" || how === "break_end") sound.chime();
+    if (how === "focus_end") bond.gain("focus");
     presence.update(false);
     if (how === "start") talk.say("focus_start");
     if ((how === "focus_end" || how === "break_end") && presence.present && !(presence.cur && presence.cur.away)) talk.say(how); // 出かけるときは、そのひとことだけ
   });
   tasks.hooks.push((how, t) => {
     if (how === "soon" && !talk.say("task_soon", { task: t.name })) talk.notice(`${t.time} ・ ${t.name}`);
-    if (how === "done" || how === "all_done") talk.say(how);
+    if (how === "done" || how === "all_done") { talk.say(how); bond.gain("task"); }
   });
 
   // ようすを見る（設定を開いているときだけ表示）
@@ -2147,10 +2345,10 @@ OT.start = () => {
   clock.start();
   pomo.wake();
   tasks.start();
-  OT.setup(root, lifeCfg, () => presence.start(true)); // はじめて開いたときは、関係性と起きる・寝る時刻を聞いてから
+  OT.setup(root, lifeCfg, () => { presence.start(true); bond.start(); }); // はじめて開いたときは、関係性と起きる・寝る時刻を聞いてから
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
   if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
-  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, sound, pomo, tasks, board };
+  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, pomo, tasks, board };
 };
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.start);

@@ -26,25 +26,28 @@ OT.start = () => {
   const pomo = new OT.Pomodoro(clock); // presence より先（裏からもどったとき、区切りを先に進める）
   const steam = fx.find((f) => f instanceof OT.Steam);
   const presence = (OT.presence = new OT.Presence({ st, life, cfg: lifeCfg, clock, daylight, steam }));
+  const bond = new OT.Bond({ ...lifeCfg.bond, who: lifeCfg.name }, root); // 関係が育つ（段・呼び名・記念日）
   const talk = new OT.Talk(face, OT.LINES, presence, scene);
+  bond.attach(talk, presence);
   const sound = (OT.sound = new OT.Sound());
   sound.follow(presence, lifeCfg);
   const tasks = new OT.Tasks();
   const board = new OT.Board(root, pomo, tasks);
   let syncBtn = null;
-  const panel = new OT.Panel(root, daylight, clock, face, { presence, talk, sound, onSound: () => syncBtn && syncBtn() });
+  const panel = new OT.Panel(root, daylight, clock, face, { presence, talk, sound, bond, onSound: () => syncBtn && syncBtn() });
   syncBtn = sound.button(root, () => panel.syncSound && panel.syncSound());
   // ポモドーロ：区切りで鈴・ひとこと。集中が終わったら生活を見なおす（寝る時刻をすぎていたら、ここで寝る）
   pomo.hooks.push((how) => {
     if (how === "tick") return;
     if (how === "focus_end" || how === "break_end") sound.chime();
+    if (how === "focus_end") bond.gain("focus");
     presence.update(false);
     if (how === "start") talk.say("focus_start");
     if ((how === "focus_end" || how === "break_end") && presence.present && !(presence.cur && presence.cur.away)) talk.say(how); // 出かけるときは、そのひとことだけ
   });
   tasks.hooks.push((how, t) => {
     if (how === "soon" && !talk.say("task_soon", { task: t.name })) talk.notice(`${t.time} ・ ${t.name}`);
-    if (how === "done" || how === "all_done") talk.say(how);
+    if (how === "done" || how === "all_done") { talk.say(how); bond.gain("task"); }
   });
 
   // ようすを見る（設定を開いているときだけ表示）
@@ -71,10 +74,10 @@ OT.start = () => {
   clock.start();
   pomo.wake();
   tasks.start();
-  OT.setup(root, lifeCfg, () => presence.start(true)); // はじめて開いたときは、関係性と起きる・寝る時刻を聞いてから
+  OT.setup(root, lifeCfg, () => { presence.start(true); bond.start(); }); // はじめて開いたときは、関係性と起きる・寝る時刻を聞いてから
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
   if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
-  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, sound, pomo, tasks, board };
+  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, pomo, tasks, board };
 };
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.start);

@@ -3,14 +3,10 @@
 // ・きっかけ（作業の区切り・休憩・タスク完了・出かける・戻る・おかえり）では、話さない以外は話す
 // ・集中中（ポモドーロ）は話さない。同じセリフはしばらく出さない。返事はいらない
 // ・話すときだけ口の絵を少し動かす（src/face.js の talk）
-// 台本の形は docs/lines.md（ChatGPT が書く）
+// ・関係（段）と呼び名と親密度は src/bond.js。段の出来事・記念日のセリフは、話さないの設定でも言う（force）
+// 台本の形は docs/lines.md（12/2〜 Claude が書く）
 const LINES_KEY = "otomo.lines.v1"; // 最近出したセリフ（端末の中だけ）
-const BOND_KEY = "otomo.bond.v1"; // 親密度の入れ物（増え方は未決定＝仕様書 §19。いまは 0 のまま）
 const FOCUS_OK = ["focus_start"]; // 集中中でも言うもの（始めた直後のひとことだけ）
-
-OT.bond = (() => {
-  try { return Object.assign({ value: 0 }, JSON.parse(localStorage.getItem(BOND_KEY) || "{}")); } catch (e) { return { value: 0 }; }
-})();
 
 OT.timeBand = (h = OT.nowHours()) => (h >= 5 && h < 10 ? "morning" : h >= 10 && h < 17 ? "day" : h >= 17 && h < 20 ? "evening" : "night");
 
@@ -34,7 +30,8 @@ OT.Talk = class {
       if (how === "return") return this.say("return", { away: prev && prev.away });
       return 0;
     });
-    OT.onGreet = (away) => away >= 60 * 60000 && this.say("greet") > 0; // 1時間より長くはなれて戻ったとき
+    // 1時間より長くはなれて戻ったとき。1日半より長いと「久しぶり」（喜んで迎えるだけ・責めない＝12/2 しょーくん）
+    OT.onGreet = (away) => away >= 60 * 60000 && (away >= 36 * 3600000 && this.say("greet_long") > 0 || this.say("greet") > 0);
     OT.visHooks.push((hidden) => (hidden ? this.pause() : this.resume()));
     if (!document.hidden) this.resume();
   }
@@ -42,18 +39,20 @@ OT.Talk = class {
   ctx(extra) {
     const s = this.presence.cur || {};
     return {
-      rel: OT.lifeSettings.rel,
+      rel: OT.bond ? OT.bond.stage : "work", // 関係の段（work＝作業仲間・friend＝友だち・lover＝恋人）
+      name: OT.bond ? OT.bond.name : "",
       time: OT.timeBand(),
       season: this.scene.season, // 季節の絵ができるまでは、場面の季節（いまは春）
       weather: "clear", // 天気はまだない
       kind: s.kind, act: s.act,
-      bond: OT.bond.value,
+      bond: OT.bond ? OT.bond.value : 0,
       ...extra,
     };
   }
   match(L, when, c) {
     if (L.when !== when) return false;
-    for (const k of ["rel", "time", "season", "weather", "kind", "act", "away"]) {
+    if (!c.name && L.text.includes("{name}")) return false; // 呼び名を聞くまでは、名前を呼ぶ行は出さない
+    for (const k of ["rel", "time", "season", "weather", "kind", "act", "away", "anniv"]) {
       if (Array.isArray(L[k]) && L[k].length && !L[k].includes(c[k])) return false;
     }
     if (Array.isArray(L.bond) && (c.bond < L.bond[0] || c.bond > L.bond[1])) return false;
@@ -70,13 +69,15 @@ OT.Talk = class {
     return fresh[+OT.pickWeighted(r, Object.fromEntries(fresh.map((L, i) => [i, L.weight || 1])))];
   }
   // 言う。言えたら字幕を出しておく ms を返す（言わなかったら 0）
-  say(when, extra = {}) {
-    if (OT.CHECK || document.hidden || this.level()[0] === "off" || !OT.lifeSettings.setup) return 0; // はじめの設定が終わるまでは話さない
+  say(when, extra = {}, force) {
+    if (OT.CHECK || document.hidden || !OT.lifeSettings.setup) return 0; // はじめの設定が終わるまでは話さない
+    if (!force && this.level()[0] === "off") return 0;
     if (!this.presence.present) return 0;
     if (OT.pomo && OT.pomo.focusing() && !FOCUS_OK.includes(when)) return 0;
     const L = this.choose(when, extra);
     if (!L) return 0;
-    const text = L.text.replace(/\{(\w+)\}/g, (m, k) => (extra[k] != null ? extra[k] : ""));
+    const c = this.ctx(extra);
+    const text = L.text.replace(/\{(\w+)\}/g, (m, k) => (c[k] != null ? c[k] : ""));
     this.seen[L.id] = Date.now();
     const cut = Date.now() - 7 * 86400000;
     for (const k of Object.keys(this.seen)) if (this.seen[k] < cut) delete this.seen[k];

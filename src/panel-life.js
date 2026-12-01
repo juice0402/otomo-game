@@ -1,14 +1,16 @@
 // 設定の「生活」と「話す・音」のタブ（src/panel.js から呼ぶ）
-// 生活：いまのようす・関係性（仕様書 §6・あとで変えられる）・平日と休日の7つの時刻（§4）・休みの曜日
+// 生活：いまのようす・関係（育つもの＝src/bond.js。段と呼び名だけ見せる・親密度の数は見せない）・平日と休日の7つの時刻（§4）・休みの曜日
 // 話す・音：自分から話す頻度（12/2 しょーくん：最初は控えめ）・音を出す・3つの音量
 OT.lifePanel = (panel, lifePane, talkPane) => {
-  const { presence, talk, sound } = panel.more;
+  const { presence, talk, sound, bond } = panel.more;
   const S = OT.lifeSettings;
   const name = (presence && presence.cfg.name) || "";
   const opts = (list, cur) => list.map(([k, label]) => `<option value="${k}"${k === cur ? " selected" : ""}>${label}</option>`).join("");
   lifePane.innerHTML = `
     <p class="now"><span>いまの${name}</span><b data-now></b></p>
-    <label class="row"><span>${name}との関係</span><select data-rel>${opts(OT.RELATIONS, S.rel)}</select></label>
+    <p class="now"><span>${name}との関係</span><b data-rel></b></p>
+    <label class="row" data-name-row><span>呼び名</span><input type="text" maxlength="12" data-name placeholder="まだ聞かれていません" aria-label="呼び名"></label>
+    <button type="button" class="tell" data-tell hidden>${name}に気持ちを伝える</button>
     <div class="seg" role="tablist"><button type="button" data-day="weekday">平日</button><button type="button" data-day="holiday">休日</button></div>
     <div class="times">${OT.RHYTHM_KEYS.map(([k, label]) => `<label class="row"><span>${label}</span><input type="time" data-t="${k}"></label>`).join("")}</div>
     <p class="note" data-hnote></p>
@@ -26,7 +28,30 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
     });
     q("[data-hnote]").textContent = day === "holiday" ? "作業開始・作業終了を空にすると、その日はお休みです" : "";
   };
-  q("[data-rel]").addEventListener("change", (e) => { S.rel = e.target.value; changed(); });
+  // 関係：段と呼び名。呼び名は聞かれたあとなら変えられる。「このまま」を選んだあとは、ここから気持ちを伝えられる
+  const showBond = () => {
+    if (!bond) return;
+    q("[data-rel]").textContent = bond.label();
+    const nameIn = q("[data-name]");
+    nameIn.disabled = !bond.s.asked;
+    if (document.activeElement !== nameIn) nameIn.value = bond.name;
+    q("[data-tell]").hidden = bond.s.offer !== "stay" || bond.stage === "lover";
+  };
+  q("[data-name]").addEventListener("change", (e) => { const v = e.target.value.trim().slice(0, 12); if (v && bond) bond.setName(v); else showBond(); });
+  q("[data-tell]").addEventListener("click", () => { panel.toggle(false); if (bond) bond.become("tell_yes"); });
+  if (bond) bond.hooks.push(showBond);
+  showBond();
+  // ためし（設定の「ためし」）：関係を1日分ずつ進める・はじめにもどす
+  const test = panel.q('[data-pane="test"]');
+  if (bond && test) {
+    const row = OT.el("div", "row col", test);
+    row.innerHTML = `<span>関係のためし <b data-bt></b></span><div class="btns"><button type="button" data-bday>1日分ふやす</button><button type="button" data-breset>はじめにもどす</button></div>`;
+    const bt = () => (row.querySelector("[data-bt]").textContent = `${bond.label()}・${bond.value}${bond.name ? "・" + bond.name : ""}`);
+    row.querySelector("[data-bday]").addEventListener("click", () => { panel.toggle(false); bond.testDay(); });
+    row.querySelector("[data-breset]").addEventListener("click", () => { bond.testReset(); bt(); });
+    bond.hooks.push(bt);
+    bt();
+  }
   lifePane.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => { day = b.dataset.day; showDay(); }));
   lifePane.querySelectorAll("[data-t]").forEach((inp) => inp.addEventListener("change", () => {
     const k = inp.dataset.t, need = k === "wake" || k === "sleep";

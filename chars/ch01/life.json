@@ -17,13 +17,56 @@
   },
   "before_sleep": 20,
   "tea_breaks": [2, 3],
-  "outing": { "chance": 0.6, "kinds": { "walk": 2, "shop": 3 } },
+  "outing": {
+    "chance": 0.6,
+    "kinds": {
+      "walk": 2,
+      "shop": 3
+    }
+  },
   "acts": {
-    "work": { "work": 7, "tea": 2, "read": 1 },
-    "free": { "read": 6, "tea": 3, "rest": 2, "work": 1 },
-    "night": { "read": 1 }
+    "work": {
+      "work": 7,
+      "tea": 2,
+      "read": 1
+    },
+    "free": {
+      "read": 6,
+      "tea": 3,
+      "rest": 2,
+      "work": 1
+    },
+    "night": {
+      "read": 1
+    }
   },
   "act_len": [20, 45],
-  "act_label": { "work": "校正のお仕事", "read": "読書", "tea": "ミルクティーでひと息", "rest": "ひと休み" },
-  "pages": { "work": [50, 110], "read": [35, 80] }
+  "act_label": {
+    "work": "校正のお仕事",
+    "read": "読書",
+    "tea": "ミルクティーでひと息",
+    "rest": "ひと休み"
+  },
+  "pages": {
+    "work": [50, 110],
+    "read": [35, 80]
+  },
+  "bond": {
+    "_note": "関係が育つ（src/bond.js）。gain＝[1回の点, 1日の上限]・day_cap＝1日の上限・time_every＝いっしょにいた何分ごとに time・at＝段の点（friend＝友だち・name＝呼び名を聞く・special＝特別な一歩）・anniv＝出会ってから何日目を祝うか・birthday＝キャラの誕生日",
+    "gain": {
+      "open": [2, 2],
+      "time": [1, 6],
+      "focus": [1, 4],
+      "task": [1, 3]
+    },
+    "day_cap": 12,
+    "time_every": 15,
+    "at": {
+      "friend": 60,
+      "name": 80,
+      "special": 360
+    },
+    "anniv": [7, 30, 100, 365],
+    "birthday": "4-12"
+  }
 }
