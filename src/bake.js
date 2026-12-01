@@ -4,6 +4,14 @@
 // 1枚ずつ：昼と夜の絵をまぜる（夜の濃さ）→ 窓だけ 外の色（multiply）と空の色（color）→ どの層も 部屋の色（multiply・ランプのまわりは暖かい）とランプ（screen）
 // 部屋の色とランプは舞台の場所で決まるので、層ごとにかけても全部を重ねたあとにかけても同じになる
 // 色が変わったときだけ作りなおす（昼のあいだ・夜のあいだは何もしない）。1こま 8ms までに分けて、全部できてから一度に出す
+// 空らしさ 0〜1（昼の窓の絵の点の色から）：明るい青か、白い雲
+const skyness = (r, g, b) => {
+  const L = (r + g + b) / 3, hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+  const blue = OT.clamp((b - r + 5) / 35, 0, 1) * OT.clamp((L - 140) / 50, 0, 1);
+  const cloud = OT.clamp((L - 215) / 25, 0, 1) * OT.clamp(1 - (hi - lo) / 40, 0, 1);
+  return Math.max(blue, cloud);
+};
+
 OT.Bake = class {
   constructor(scene) {
     this.items = [];
@@ -106,7 +114,9 @@ OT.Bake = class {
     return {
       n: p.night,
       out: p.out.slice(0, 3).map((c) => 1 - p.out[3] * (1 - (c | 0) / 255)), // 窓の外の色（multiply）
-      skyA: p.sky[3], sky: p.sky.slice(0, 3).map((c) => (c | 0) / 255),   // 空の色（color）
+      skyA: p.sky[3], sky: p.sky.slice(0, 3).map((c) => (c | 0) / 255),   // 空の色（color）。上（空）ほど強く、下（道・家）は OT.SKY_LOW まで弱く
+      gy: this.glass ? this.glass[1] : 0, gh: this.glass ? this.glass[3] : 1, low: OT.SKY_LOW == null ? 1 : OT.SKY_LOW,
+      // 空の色は、昼の窓の絵の「空らしい所」（明るい青・白い雲。窓の上のほう）だけ強く、家や木には少しだけ
       ra: p.room[3], room: p.room.slice(0, 3).map((c) => c | 0), warm: p.warm, // 部屋の色：ランプから 0.18R までは暖かい色・R で部屋の色
       lo: p.lamp, lx: at[0], ly: at[1], r18: R * 0.18, R, r30: R * 0.3, r60: R * 0.6,
     };
@@ -117,6 +127,7 @@ OT.Bake = class {
     const D = it.day, N = it.night, O = it.out.data, w = it.w;
     const n = N ? P.n : 0, Y = it.Y0 + it.S * y, dy = Y - P.ly, dy2 = dy * dy;
     const tint = P.ra > 0.0005, lamp = P.lo > 0.0005, glass = it.glass;
+    const vert = OT.clamp((0.75 - (Y - P.gy) / P.gh) / 0.35, 0, 1); // 窓の上 4割は空・下 1/4 は道
     for (let x = 0, i = y * w * 4; x < w; x++, i += 4) {
       let a, r, g, b;
       if (n <= 0.001) { a = D[i + 3]; r = D[i]; g = D[i + 1]; b = D[i + 2]; }
@@ -130,7 +141,8 @@ OT.Bake = class {
       if (a <= 0) { O[i + 3] = 0; continue; }
       if (glass) {
         r *= P.out[0]; g *= P.out[1]; b *= P.out[2];
-        if (P.skyA > 0.0005) { // color：空の色に、いまの明るさをあわせる
+        const sky = P.skyA > 0.0005 ? P.skyA * (P.low + (1 - P.low) * skyness(D[i], D[i + 1], D[i + 2]) * vert) : 0;
+        if (sky > 0.0005) { // color：空の色に、いまの明るさをあわせる
           const l = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
           let cr = P.sky[0], cg = P.sky[1], cb = P.sky[2];
           const d = l - (0.3 * cr + 0.59 * cg + 0.11 * cb);
@@ -138,7 +150,7 @@ OT.Bake = class {
           const lo = Math.min(cr, cg, cb), hi = Math.max(cr, cg, cb);
           if (lo < 0) { const k = l / (l - lo); cr = l + (cr - l) * k; cg = l + (cg - l) * k; cb = l + (cb - l) * k; }
           if (hi > 1) { const k = (1 - l) / (hi - l); cr = l + (cr - l) * k; cg = l + (cg - l) * k; cb = l + (cb - l) * k; }
-          const s = P.skyA;
+          const s = sky;
           r = r * (1 - s) + cr * 255 * s; g = g * (1 - s) + cg * 255 * s; b = b * (1 - s) + cb * 255 * s;
         }
       }
@@ -169,13 +181,14 @@ OT.Bake = class {
     let [r, g, b] = rgb;
     if (glass) {
       r *= P.out[0]; g *= P.out[1]; b *= P.out[2];
-      if (P.skyA > 0.0005) {
+      const sa = P.skyA * P.low; // 花びらは空ではないので、空の色は少しだけ
+      if (sa > 0.0005) {
         const l = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
         let c = P.sky.map((v) => v + l - (0.3 * P.sky[0] + 0.59 * P.sky[1] + 0.11 * P.sky[2]));
         const lo = Math.min(...c), hi = Math.max(...c);
         if (lo < 0) c = c.map((v) => l + ((v - l) * l) / (l - lo));
         if (hi > 1) c = c.map((v) => l + ((v - l) * (1 - l)) / (hi - l));
-        [r, g, b] = [r, g, b].map((v, j) => v * (1 - P.skyA) + c[j] * 255 * P.skyA);
+        [r, g, b] = [r, g, b].map((v, j) => v * (1 - sa) + c[j] * 255 * sa);
       }
     }
     const px = [r, g, b];
