@@ -1,0 +1,101 @@
+// ポモドーロ：集中 25 分・休憩 5 分・4 回ごとに長い休憩 15 分（設定で変えられる）。時計の下に小さく残りを出す
+// 12/2 しょーくん：集中中は話さない・離れない。休憩に入ったら「そろそろ休憩にしない？」。
+// 寝る時刻をすぎても、集中中なら終わるまで起きてる（区切りで生活を見なおす＝src/presence.js）
+// 時刻は壁の時計で持つ（裏にいても進む・開きなおしても続く）。区切りは自動で次へ進む
+const POMO_KEY = "otomo.pomo.v1";
+
+OT.Pomodoro = class {
+  constructor(clock) {
+    this.cfg = { ...OT.POMO };
+    this.run = null; // { phase: "focus"|"short"|"long", end, n（終えた集中の数）, left（一時停止の残り ms） }
+    try {
+      const v = JSON.parse(localStorage.getItem(POMO_KEY) || "{}");
+      Object.assign(this.cfg, v.cfg || {});
+      this.run = v.run || null;
+    } catch (e) { /* 何もしない */ }
+    this.mini = OT.el("div", "pomo-mini", clock.el);
+    this.hooks = []; // (how) how＝"start"・"focus_end"・"break_end"・"stop"・"tick"
+    this.timer = 0;
+    OT.pomo = this;
+    OT.visHooks.push((hidden) => (hidden ? clearInterval(this.timer) : this.wake()));
+  }
+  save() {
+    try { localStorage.setItem(POMO_KEY, JSON.stringify({ cfg: this.cfg, run: this.run })); } catch (e) { /* 何もしない */ }
+  }
+  focusing() { return !!(this.run && this.run.phase === "focus" && this.run.left == null); }
+  len(phase) { return this.cfg[phase] * 60000; }
+  start() {
+    this.run = { phase: "focus", end: Date.now() + this.len("focus"), n: 0 };
+    this.save();
+    this.wake();
+    this.emit("start");
+  }
+  pause() {
+    if (!this.run || this.run.left != null) return;
+    this.run.left = Math.max(0, this.run.end - Date.now());
+    this.save();
+    this.emit("pause");
+  }
+  resume() {
+    if (!this.run || this.run.left == null) return;
+    this.run.end = Date.now() + this.run.left;
+    delete this.run.left;
+    this.save();
+    this.wake();
+    this.emit("resume");
+  }
+  stop() {
+    this.run = null;
+    this.save();
+    clearInterval(this.timer);
+    this.render();
+    this.emit("stop");
+  }
+  // 区切りを進める。quiet＝裏にいたあいだの分（鈴とセリフなし）
+  step(quiet) {
+    const r = this.run;
+    let how;
+    if (r.phase === "focus") {
+      r.n++;
+      r.phase = r.n % this.cfg.every === 0 ? "long" : "short";
+      how = "focus_end";
+    } else {
+      r.phase = "focus";
+      how = "break_end";
+    }
+    r.end += this.len(r.phase);
+    this.save();
+    if (!quiet) this.emit(how);
+  }
+  wake() {
+    clearInterval(this.timer);
+    if (!this.run) return this.render();
+    if (this.run.left == null) {
+      // 裏にいたあいだ・閉じていたあいだに過ぎた区切りは、だまって進める（鈴とセリフなし）
+      for (let i = 0; i < 500 && Date.now() >= this.run.end; i++) this.step(true);
+    }
+    this.render();
+    this.timer = setInterval(() => this.tick(), 1000);
+  }
+  tick() {
+    if (!this.run) return clearInterval(this.timer);
+    if (this.run.left == null && Date.now() >= this.run.end) this.step(false);
+    this.render();
+  }
+  left() {
+    if (!this.run) return this.len("focus");
+    return this.run.left != null ? this.run.left : Math.max(0, this.run.end - Date.now());
+  }
+  name() {
+    return !this.run ? "" : this.run.phase === "focus" ? "集中" : this.run.phase === "long" ? "長い休憩" : "休憩";
+  }
+  text(ms = this.left()) {
+    const s = Math.ceil(ms / 1000);
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  }
+  render() {
+    this.mini.textContent = this.run ? `${this.name()} ${this.text()}${this.run.left != null ? "（とめています）" : ""}` : "";
+    this.emit("tick");
+  }
+  emit(how) { for (const f of this.hooks) f(how); }
+};

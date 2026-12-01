@@ -1,4 +1,4 @@
-// はじまり：舞台・粒・時間帯・時計・設定をつなぐ（中身はデータ OT.SCENE から）
+// はじまり：舞台・粒・時間帯・時計・生活・セリフ・音・ポモドーロ・タスク・設定をつなぐ（中身はデータ OT.SCENE・OT.LIFE・OT.LINES から）
 OT.start = () => {
   const root = document.getElementById("app");
   const scene = OT.SCENE;
@@ -19,19 +19,47 @@ OT.start = () => {
   st.bake.load(); // 絵を読む（瞬き・表情の差分も足したあと）
   const daylight = new OT.Daylight(st);
   const clock = new OT.Clock(root);
-  const panel = new OT.Panel(root, daylight, clock, face);
+
+  // 生活のしん：生活リズム → いる・いない → セリフ・音・ポモドーロ・タスク（中身はデータ OT.LIFE と OT.LINES）
+  const lifeCfg = OT.LIFE;
+  const life = new OT.Life(lifeCfg, scene.character || scene.id);
+  const pomo = new OT.Pomodoro(clock); // presence より先（裏からもどったとき、区切りを先に進める）
+  const steam = fx.find((f) => f instanceof OT.Steam);
+  const presence = (OT.presence = new OT.Presence({ st, life, cfg: lifeCfg, clock, daylight, steam }));
+  const talk = new OT.Talk(face, OT.LINES, presence, scene);
+  const sound = (OT.sound = new OT.Sound());
+  sound.follow(presence, lifeCfg);
+  const tasks = new OT.Tasks();
+  const board = new OT.Board(root, pomo, tasks);
+  let syncBtn = null;
+  const panel = new OT.Panel(root, daylight, clock, face, { presence, talk, sound, onSound: () => syncBtn && syncBtn() });
+  syncBtn = sound.button(root, () => panel.syncSound && panel.syncSound());
+  // ポモドーロ：区切りで鈴・ひとこと。集中が終わったら生活を見なおす（寝る時刻をすぎていたら、ここで寝る）
+  pomo.hooks.push((how) => {
+    if (how === "tick") return;
+    if (how === "focus_end" || how === "break_end") sound.chime();
+    presence.update(false);
+    if (how === "start") talk.say("focus_start");
+    if ((how === "focus_end" || how === "break_end") && presence.present && !(presence.cur && presence.cur.away)) talk.say(how); // 出かけるときは、そのひとことだけ
+  });
+  tasks.hooks.push((how, t) => {
+    if (how === "soon" && !talk.say("task_soon", { task: t.name })) talk.notice(`${t.time} ・ ${t.name}`);
+    if (how === "done" || how === "all_done") talk.say(how);
+  });
 
   // ようすを見る（設定を開いているときだけ表示）
   let frames = 0, since = performance.now();
   const loop = OT.loop((dt) => {
-    st.breathe(dt);
+    if (presence.present) st.breathe(dt); // いないあいだは呼吸も止める
+    OT.stepTweens(dt);
     for (const f of fx) f.step(dt);
     frames++;
     const now = performance.now();
     if (now - since > 1000) {
       const mem = performance.memory ? ` ・ メモリ ${(performance.memory.usedJSHeapSize / 1048576).toFixed(0)}MB` : "";
       const next = gaze ? ` ・ 次にこっちを見るまで 約${Math.ceil(gaze.minutesLeft())}分` : "";
-      panel.meter(`粒 ${OT.fxFps()}fps 目標 → ${(frames * 1000 / (now - since)).toFixed(0)}fps${mem}${next}`);
+      const say = talk.minutesLeft() != null ? ` ・ 次のひとことまで 約${Math.ceil(talk.minutesLeft())}分` : "";
+      panel.meter(`粒 ${OT.fxFps()}fps 目標 → ${(frames * 1000 / (now - since)).toFixed(0)}fps${mem}${next}${say}`);
       frames = 0; since = now;
     }
   }, OT.fxFps);
@@ -41,9 +69,12 @@ OT.start = () => {
   window.addEventListener("resize", () => st.fit());
   daylight.start();
   clock.start();
+  pomo.wake();
+  tasks.start();
+  OT.setup(root, lifeCfg, () => presence.start(true)); // はじめて開いたときは、関係性と起きる・寝る時刻を聞いてから
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
   if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
-  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel };
+  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, sound, pomo, tasks, board };
 };
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.start);

@@ -1,0 +1,170 @@
+// 音：Web Audio で、コードで作った音だけ（音のファイルなし。出どころは docs/sounds.md）
+// 12/2 しょーくん：最初は音なし・ボタン1つで入れる。BGM・環境音・生活音の3つの音量（声は未決定なので枠なし）
+// ・生活音：ページをめくる音（仕事・読書のあいだ）・カップの音（お茶）・椅子の音（出かける・戻る）・ポモドーロの区切りの鈴
+// ・環境音：部屋の空気の音（とても小さく）・昼の鳥（春の朝から夕方）
+// ・BGM：曲はこれから（コードの曲か Lyria。しょーくんが聞いて決める）
+OT.Sound = class {
+  constructor() {
+    if (OT.settings.sound == null) OT.settings.sound = false;
+    OT.settings.vol = Object.assign({ bgm: 0.6, amb: 0.5, life: 0.7 }, OT.settings.vol || {});
+    this.ctx = null;
+    this.bus = {};
+    this.timers = {};
+    this.act = null;
+    OT.visHooks.push((hidden) => this.sync(hidden));
+    // 音を入れたまま開きなおしたときは、さわったときに鳴らしはじめる（ブラウザの決まり）
+    const kick = () => { if (OT.settings.sound) this.sync(false); };
+    window.addEventListener("pointerdown", kick, { passive: true });
+  }
+  get on() { return !!(OT.settings.sound && this.ctx && this.ctx.state === "running" && !document.hidden); }
+  ensure() {
+    if (this.ctx) return this.ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    const c = (this.ctx = new AC());
+    this.master = c.createGain();
+    this.master.connect(c.destination);
+    for (const k of ["bgm", "amb", "life"]) { this.bus[k] = c.createGain(); this.bus[k].connect(this.master); }
+    this.volume();
+    // 白い音（いろいろな音のもと）を1つだけ作っておく
+    const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    this.noise = buf;
+    return c;
+  }
+  volume() {
+    if (!this.ctx) return;
+    for (const k of ["bgm", "amb", "life"]) this.bus[k].gain.value = OT.settings.vol[k] * OT.settings.vol[k];
+  }
+  // 入れる・切る（ボタンから。ここでだけ音の入れ物を作る）
+  toggle(on) {
+    OT.settings.sound = on;
+    OT.saveSettings();
+    if (on) this.ensure();
+    this.sync(document.hidden);
+  }
+  sync(hidden) {
+    if (!this.ctx) { if (OT.settings.sound && !hidden) this.ensure(); if (!this.ctx) return; }
+    const run = OT.settings.sound && !hidden;
+    if (run && this.ctx.state !== "running") this.ctx.resume().catch(() => {});
+    if (!run && this.ctx.state === "running") this.ctx.suspend().catch(() => {});
+    if (run) { this.room(); this.birds(); this.pages(); } else this.quiet();
+  }
+  quiet() { Object.values(this.timers).forEach(clearTimeout); this.timers = {}; }
+  later(name, ms, fn) { clearTimeout(this.timers[name]); this.timers[name] = setTimeout(fn, ms); }
+  src(dur) {
+    const s = this.ctx.createBufferSource();
+    s.buffer = this.noise;
+    s.loop = dur > 2;
+    return s;
+  }
+  env(g, t, a, peak, rel) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + rel);
+  }
+  // 部屋の空気：低い所だけの白い音を、とても小さく（つなぎ目なし）
+  room() {
+    if (this.roomNode || !this.ctx) return;
+    const c = this.ctx, s = this.src(9), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = "lowpass"; f.frequency.value = 260;
+    g.gain.value = 0.035;
+    s.connect(f).connect(g).connect(this.bus.amb);
+    s.start();
+    this.roomNode = s;
+  }
+  // 鳥：春の朝から夕方だけ。ときどき短く2〜4回さえずる
+  birds() {
+    if (!this.on) return;
+    const h = OT.nowHours();
+    if (h >= 5.5 && h < 17.5) {
+      const c = this.ctx, t0 = c.currentTime + 0.05, base = 2600 + Math.random() * 1600, n = 2 + (Math.random() * 3) | 0;
+      for (let i = 0; i < n; i++) {
+        const t = t0 + i * (0.11 + Math.random() * 0.06), o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null;
+        o.type = "sine";
+        o.frequency.setValueAtTime(base * (1 + Math.random() * 0.15), t);
+        o.frequency.exponentialRampToValueAtTime(base * (1.25 + Math.random() * 0.2), t + 0.05);
+        o.frequency.exponentialRampToValueAtTime(base * 0.9, t + 0.09);
+        this.env(g, t, 0.01, 0.05, 0.09);
+        let out = o.connect(g);
+        if (p) { p.pan.value = -0.6; out = out.connect(p); } // 窓は左
+        out.connect(this.bus.amb);
+        o.start(t); o.stop(t + 0.14);
+      }
+    }
+    this.later("birds", (5 + Math.random() * 14) * 1000, () => this.birds());
+  }
+  // ページをめくる音：短いすれる音を2つ
+  page() {
+    if (!this.on) return;
+    const c = this.ctx, t = c.currentTime + 0.02;
+    for (const [dt, f0, len, peak] of [[0, 1800, 0.16, 0.16], [0.13, 3200, 0.22, 0.1]]) {
+      const s = this.src(1), bp = c.createBiquadFilter(), g = c.createGain();
+      bp.type = "bandpass"; bp.Q.value = 0.8;
+      bp.frequency.setValueAtTime(f0, t + dt);
+      bp.frequency.exponentialRampToValueAtTime(f0 * 2.2, t + dt + len);
+      this.env(g, t + dt, 0.02, peak, len);
+      s.connect(bp).connect(g).connect(this.bus.life);
+      s.start(t + dt, Math.random()); s.stop(t + dt + len + 0.05);
+    }
+  }
+  pages() {
+    const a = this.act && this.cfg && this.cfg.pages && this.cfg.pages[this.act];
+    if (!a || !this.on) return;
+    this.later("pages", (a[0] + Math.random() * (a[1] - a[0])) * 1000, () => { this.page(); this.pages(); });
+  }
+  // カップの音：陶器の高い音を短く
+  cup() {
+    if (!this.on) return;
+    const c = this.ctx, t = c.currentTime + 0.02;
+    for (const [f, peak, len] of [[2210, 0.05, 0.35], [3530, 0.03, 0.25], [5160, 0.015, 0.18]]) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.frequency.value = f * (0.98 + Math.random() * 0.04);
+      this.env(g, t, 0.003, peak, len);
+      o.connect(g).connect(this.bus.life);
+      o.start(t); o.stop(t + len + 0.05);
+    }
+  }
+  // 椅子の音：低いこすれる音
+  chair() {
+    if (!this.on) return;
+    const c = this.ctx, t = c.currentTime + 0.02, s = this.src(1), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = "bandpass"; f.Q.value = 1.4;
+    f.frequency.setValueAtTime(340, t);
+    f.frequency.linearRampToValueAtTime(240, t + 0.45);
+    this.env(g, t, 0.06, 0.12, 0.45);
+    s.connect(f).connect(g).connect(this.bus.life);
+    s.start(t, Math.random()); s.stop(t + 0.6);
+  }
+  // ポモドーロの区切り：やわらかい鈴を2つ
+  chime() {
+    if (!this.on) return;
+    const c = this.ctx, t = c.currentTime + 0.02;
+    [[659.3, 0], [987.8, 0.18]].forEach(([f, dt]) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      this.env(g, t + dt, 0.01, 0.09, 1.6);
+      o.connect(g).connect(this.bus.life);
+      o.start(t + dt); o.stop(t + dt + 1.8);
+    });
+  }
+  // 右下の音のボタン（入れる・切るだけ。音量は設定の「話す・音」）
+  button(root, onToggle) {
+    const b = OT.el("button", "sound-btn", root);
+    const show = () => { b.classList.toggle("on", !!OT.settings.sound); b.setAttribute("aria-label", OT.settings.sound ? "音を切る" : "音を出す"); };
+    b.addEventListener("click", (e) => { e.stopPropagation(); this.toggle(!OT.settings.sound); show(); if (onToggle) onToggle(); });
+    show();
+    return show;
+  }
+  // 生活とつなぐ（src/presence.js の hooks）
+  follow(presence, cfg) {
+    this.cfg = cfg;
+    presence.hooks.push((cur, prev, how) => {
+      this.act = presence.present && !cur.away ? cur.act : null;
+      if (how === "gone" || how === "arrive") this.chair();
+      if ((how === "act" && cur.act === "tea") || (how === "return" && prev && prev.away === "tea")) this.later("cup", 2500, () => this.cup());
+      this.pages();
+      return 0;
+    });
+  }
+};
