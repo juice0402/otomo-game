@@ -54,6 +54,7 @@ OT.Daylight = class {
   }
   apply(fast) {
     const v = this.at(OT.nowHours() % 24);
+    OT.night = v.night; // 粒（花びら・湯気）が夜の色にするときに見る
     const set = (el, [r, g, b, o]) => {
       el.style.backgroundColor = `rgb(${r | 0},${g | 0},${b | 0})`;
       showAt(el, o, fast);

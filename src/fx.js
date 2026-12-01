@@ -7,6 +7,15 @@ OT.FxCanvas = class {
     Object.assign(this.canvas.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
     this.ctx = this.canvas.getContext("2d");
     this.k = 1;
+    this.level = -1;
+  }
+  // 夜の色：昼の色に、データの night（夜の倍率）を夜の濃さ（OT.night）だけかける。変わったときだけ作りなおす
+  tone() {
+    const n = OT.night || 0;
+    if (this.img && Math.abs(n - this.level) < 0.01) return;
+    this.level = n;
+    const m = (this.cfg.night || [1, 1, 1]).map((v) => 1 + (v - 1) * n);
+    this.img = this.paint(m);
   }
   resize(stageScale) {
     const [, , w, h] = this.rect;
@@ -32,16 +41,19 @@ OT.Petals = class extends OT.FxCanvas {
   constructor(slotEl, cfg) {
     super(slotEl, cfg.rect);
     this.cfg = cfg;
-    this.img = sprite(28, 18, (g, w, h) => {
+    this.list = [];
+    this.t = 0;
+  }
+  paint(m) {
+    const c = (r, g, b, a) => `rgba(${(r * m[0]) | 0},${(g * m[1]) | 0},${(b * m[2]) | 0},${a})`;
+    return sprite(28, 18, (g, w, h) => {
       const gr = g.createRadialGradient(w * 0.45, h * 0.5, 1, w / 2, h / 2, w / 2);
-      gr.addColorStop(0, "rgba(255,236,242,1)");
-      gr.addColorStop(0.7, "rgba(247,196,212,0.95)");
-      gr.addColorStop(1, "rgba(238,170,192,0)");
+      gr.addColorStop(0, c(255, 236, 242, 1));
+      gr.addColorStop(0.7, c(247, 196, 212, 0.95));
+      gr.addColorStop(1, c(238, 170, 192, 0));
       g.fillStyle = gr;
       g.beginPath(); g.ellipse(w / 2, h / 2, w / 2, h / 2.3, 0, 0, Math.PI * 2); g.fill();
     });
-    this.list = [];
-    this.t = 0;
   }
   spawn(p, anywhere) {
     const [, , w, h] = this.rect;
@@ -59,6 +71,7 @@ OT.Petals = class extends OT.FxCanvas {
     return p;
   }
   step(dt) {
+    this.tone();
     const want = OT.settings.calm ? this.cfg.calm : this.cfg.count;
     while (this.list.length < want) this.list.push(this.spawn({}, true));
     if (this.list.length > want) this.list.length = want;
@@ -86,17 +99,20 @@ OT.Steam = class extends OT.FxCanvas {
   constructor(slotEl, cfg) {
     super(slotEl, cfg.rect);
     this.cfg = cfg;
-    this.img = sprite(64, 64, (g, w) => {
-      const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
-      gr.addColorStop(0, "rgba(255,255,255,1)");
-      gr.addColorStop(1, "rgba(255,255,255,0)");
-      g.fillStyle = gr;
-      g.fillRect(0, 0, w, w);
-    });
     this.ox = cfg.origin[0] - cfg.rect[0];
     this.oy = cfg.origin[1] - cfg.rect[1];
     this.list = [];
     this.t = 0;
+  }
+  paint(m) {
+    const [r, g, b] = m.map((v) => (255 * v) | 0);
+    return sprite(64, 64, (ctx, w) => {
+      const gr = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+      gr.addColorStop(0, `rgba(${r},${g},${b},1)`);
+      gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, 0, w, w);
+    });
   }
   spawn(p) {
     p.x = this.ox + (Math.random() - 0.5) * 34;
@@ -108,6 +124,7 @@ OT.Steam = class extends OT.FxCanvas {
     return p;
   }
   step(dt) {
+    this.tone();
     const want = OT.settings.calm ? this.cfg.calm : this.cfg.count;
     while (this.list.length < want) { const p = this.spawn({}); p.age = Math.random() * p.life; this.list.push(p); }
     if (this.list.length > want) this.list.length = want;
