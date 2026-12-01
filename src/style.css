@@ -100,3 +100,13 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .setup-go{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--accent);background:rgba(201,162,126,.3);color:inherit;cursor:pointer}
 @media (max-height:520px){.setup-card{padding:12px 16px 14px}.setup .note{margin:2px 0 8px}}
 .board .btns button{padding:8px 4px;white-space:nowrap}
+.bond-card{background:rgba(30,22,18,.12);align-items:flex-end;padding-bottom:calc(max(4vh,16px) + env(safe-area-inset-bottom,0px))}
+.bond-card .setup-card{width:min(400px,100%)}
+.setup-card input[type=text]{display:block;width:100%;font:inherit;font-size:16px;min-height:42px;padding:6px 10px;margin:4px 0 10px;border-radius:10px;border:1px solid var(--edge);background:#3a2e27;color:inherit}
+.card-btns{display:flex;gap:8px}
+.card-btns button{flex:1;font:inherit;font-size:15px;min-height:44px;border-radius:12px;border:1px solid var(--edge);background:transparent;color:inherit;cursor:pointer}
+.card-btns .setup-go{display:block;width:auto}
+.card-btns.col{flex-direction:column}
+.bond-card .note{margin:10px 0 0}
+.panel .tell:not([hidden]){display:block;width:100%;margin:4px 0 8px}
+.panel input[type=text]:disabled{opacity:.6}

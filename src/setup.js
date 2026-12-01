@@ -1,15 +1,14 @@
-// はじめて開いたとき：関係性と、いつもの起きる・寝る時刻だけ聞く（12/2 しょーくん。ほかの時刻はあとで設定から）
+// はじめて開いたとき：いつもの起きる・寝る時刻だけ聞く（12/2 しょーくん。ほかの時刻はあとで設定から）
+// 関係は聞かない（12/2 8:10 しょーくん：使うほどに関係が育つ＝src/bond.js。最初は敬語の作業仲間）
 // 部屋はうしろに見えたまま。終わったら閉じて、生活を始める
 OT.setup = (root, cfg, done) => {
   const S = OT.lifeSettings;
   if (S.setup || OT.CHECK) return done();
   const name = cfg.name || "";
   const box = OT.el("div", "setup", root);
-  const opts = OT.RELATIONS.map(([k, label]) => `<label class="pick"><input type="radio" name="rel" value="${k}"${k === S.rel ? " checked" : ""}><span>${label}</span></label>`).join("");
   box.innerHTML = `
     <form class="setup-card">
       <p class="setup-lead">${name}と、いっしょに過ごす前に</p>
-      <fieldset><legend>${name}とは、どんな関係？</legend><div class="picks">${opts}</div></fieldset>
       <fieldset class="setup-times"><legend>いつもの時刻</legend>
         <label><span>起きる</span><input type="time" name="wake" required></label>
         <label><span>寝る</span><input type="time" name="sleep" required></label>
@@ -23,7 +22,6 @@ OT.setup = (root, cfg, done) => {
   f.addEventListener("submit", (e) => {
     e.preventDefault();
     const fix = (v) => v.replace(/^0(\d):/, "$1:");
-    S.rel = (f.querySelector("input[name=rel]:checked") || {}).value || "friend";
     // 起きる・寝る時刻は平日と休日の両方に。休日はいつもより1時間ゆっくり起きる
     const [h, m] = f.wake.value.split(":").map(Number);
     S.weekday.wake = fix(f.wake.value);

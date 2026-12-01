@@ -5,7 +5,7 @@ const LIFE_KEY = "otomo.life.v1"; // 端末の中だけ（同期は未決定）
 
 OT.lifeSettings = (() => {
   const R = OT.RHYTHM;
-  const s = { setup: false, rel: "friend", weekday: { ...R.weekday }, holiday: { ...R.holiday }, off_days: [...R.off_days] };
+  const s = { setup: false, weekday: { ...R.weekday }, holiday: { ...R.holiday }, off_days: [...R.off_days] };
   try {
     const v = JSON.parse(localStorage.getItem(LIFE_KEY) || "{}");
     Object.assign(s, v);
