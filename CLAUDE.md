@@ -8,7 +8,7 @@
 - 人物の基準：`art/references/character_design_approved.png`（承認済み）
 - 絵の固定文と発注票：`docs/art-direction.md`／素材台帳：`docs/asset-manifest.json`
 - 地図：`docs/MAP.md`（コードを読む・直す前に見る）
-- 絵を足す・直すとき：`docs/art-pipeline.md`（測る → `chars/<場面>/art.json` → 作る → `tools/check/check_art.py` で点検）
+- 絵を足す・直すとき：`docs/art-pipeline.md`（測る → `chars/<場面>/art.json` → 作る → `tools/check/check_art.py` で点検）。時間の表を変えたら `check_art.py light`（外の明るさにそろっているか）
 
 ## 決まり
 - 承認済みの設定画を自分の判断で変えない。仕様書の未決定（題名・ロゴ・声・親密度の中身・セリフの頻度・収益化・同期・通知・最終の解像度と圧縮）を確定のように作らない
@@ -28,4 +28,5 @@
 - 12/1 軽くした：画面のこまを 60 → 24（置き時計 12）・つなぎのアニメなし・見えない物は display:none（数字は `docs/MAP.md` の「軽さ」）
 - 12/1 顔の差分を目と口だけに・夜の輪郭と粒を直した・絵の作り方をしくみにした（`docs/art-pipeline.md`）
 - 12/1 時間の色を絵に焼きこむ形に（`src/bake.js`。Safari で mix-blend-mode が効かず朝と夕方が白っぽかった）。CSS の mix-blend-mode は使わない
-- 次：しょーくんの端末で長時間の計測（1e）
+- 12/2 しょーくんの端末で長時間ためした：重さは大丈夫。明け方の毛先の光を直し、明け方・夕方の明るさを外にそろえた（`light`・`tools/art/tune_light.py`）
+- 次：しおりが自分でこっちを見る頻度を決める（仕様書の会話の頻度は未決定）→ 生活のしん
