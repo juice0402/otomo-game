@@ -15,12 +15,11 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .layer,.fx{position:absolute;display:block;max-width:none}
 .fill{left:0;top:0;width:100%;height:100%}
 .night-layer{opacity:0}
-.mask-tint{position:absolute;mix-blend-mode:multiply;opacity:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;pointer-events:none}
 .group{position:absolute;left:0;top:0;width:0;height:0}
 .breath{transform-origin:50% 100%;will-change:transform}
 .tint{position:absolute;inset:0;mix-blend-mode:multiply;opacity:0}
 .lamp{position:absolute;inset:0;mix-blend-mode:screen;opacity:0}
-.fast-light .tint,.fast-light .lamp,.fast-light .night-layer,.fast-light .mask-tint{transition:opacity .5s linear,background-color .5s linear}
+.fast-light .tint,.fast-light .lamp,.fast-light .night-layer{transition:opacity .5s linear,background-color .5s linear}
 .clock{position:fixed;left:calc(max(3vw,16px) + env(safe-area-inset-left,0px));top:calc(max(2.6vh,12px) + env(safe-area-inset-top,0px));text-shadow:0 1px 10px rgba(40,24,12,.6),0 0 2px rgba(40,24,12,.35);pointer-events:none}
 .clock-time{font-family:"OtomoDigits","Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(32px,7.5vh,64px);line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .clock-date{font-size:clamp(13px,2.5vh,18px);margin-top:.4em;letter-spacing:.04em;white-space:nowrap}

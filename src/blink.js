@@ -3,13 +3,7 @@
 OT.Blink = class {
   constructor(st, cfg) {
     const holder = st.holders[cfg.on];
-    this.frames = cfg.frames.map((f) => {
-      const img = OT.img(holder.el, f.src);
-      const [x, y, w, h] = f.anchor;
-      st.place(img, [x - holder.anchor[0], y - holder.anchor[1], w, h]);
-      img.style.display = "none";
-      return img;
-    });
+    this.frames = cfg.frames.map((f) => OT.part(st, holder, f));
     this.timer = 0;
   }
   show(i) {

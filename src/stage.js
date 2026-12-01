@@ -17,6 +17,8 @@ OT.buildStage = (root, scene) => {
     e.style.width = w + "px"; e.style.height = h + "px";
   };
 
+  // 夜の絵の下の昼の絵（同じ入れ物の、前の昼の層）。夜が濃さ 1 のときは昼をかくす（ふちから昼の色がすけないように）
+  const lastDay = new Map();
   scene.layers.forEach((L) => {
     let parent = slots[L.slot];
     if (L.in) parent = holders[L.in].el; // 呼吸する入れ物の中（夜の人など）
@@ -42,7 +44,8 @@ OT.buildStage = (root, scene) => {
     const img = OT.img(box, L.src);
     if (L.breath || L.in) img.classList.add("fill");
     else place(img, L.anchor);
-    if (L.phase === "night") img.classList.add("night-layer");
+    if (L.phase === "night") { img.classList.add("night-layer"); img._day = lastDay.get(box); }
+    else lastDay.set(box, img);
   });
 
   // 画面に合わせる：いっぱいに広げて、safe が入るように位置を決める
@@ -87,4 +90,20 @@ OT.img = (parent, src) => {
   img.draggable = false;
   img.src = src;
   return img;
+};
+
+// 差分（瞬き・表情）の1枚：入れ物の中に昼の絵と（あれば）夜の絵を重ねる。出す・かくすは入れ物ごと
+OT.part = (st, holder, f) => {
+  const box = OT.el("div", "layer", holder.el);
+  const [x, y, w, h] = f.anchor;
+  st.place(box, [x - holder.anchor[0], y - holder.anchor[1], w, h]);
+  const day = OT.img(box, f.src);
+  day.classList.add("fill");
+  if (f.night) {
+    const night = OT.img(box, f.night.src);
+    night.classList.add("fill", "night-layer");
+    night._day = day;
+  }
+  box.style.display = "none";
+  return box;
 };

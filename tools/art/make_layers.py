@@ -55,36 +55,94 @@ def edge_from_inside(rgb, alpha_raw, inner_at=0.98, depth=2):
     return np.where(inner[..., None], rgb, fixed)
 
 
-def face_patch(kv, layers, names, region, ellipses=None):
-    """names: {元の絵の名前: 層の ID}。同じ組は同じ大きさ・位置で切る。
-    ellipses を渡すと、変わった所ではなく、そのだ円（目のまわり）だけを使う（前髪の描きなおしで線が出ないように）"""
-    names = {n: i for n, i in names.items() if (SRC / f"{n}.png").exists()}
-    if not names:
-        return
-    y0, y1, x0, x1 = region
-    area = np.zeros(kv.shape[:2], bool)
-    area[y0:y1, x0:x1] = True
-    imgs = {n: load(n) for n in names}
-    changed = np.zeros(area.shape, bool)
-    for a in imgs.values():
-        changed |= area & (np.abs(a - kv).mean(2) > 18)
-    changed = ndimage.binary_opening(changed, iterations=1)
-    ys, xs = np.nonzero(changed)
-    box = np.zeros(area.shape, bool)
-    box[max(ys.min() - 10, y0):min(ys.max() + 11, y1), max(xs.min() - 10, x0):min(xs.max() + 11, x1)] = True
-    if ellipses:
-        yy, xx = np.mgrid[0:area.shape[0], 0:area.shape[1]]
-        core = np.zeros(area.shape, bool)
-        for cx, cy, rx, ry in ellipses:
-            core |= ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1
-        box = ndimage.binary_dilation(core, iterations=14)
-        alpha = np.clip(ndimage.gaussian_filter(core.astype(np.float32), 5) * 1.4, 0, 1) * box
-    else:
-        core = ndimage.binary_dilation(changed, iterations=8) & box
-        alpha = np.clip(ndimage.gaussian_filter(core.astype(np.float32), 4) * 1.6, 0, 1) * box
-    ring = box & ~ndimage.binary_dilation(changed, iterations=4)
-    for n, id_ in names.items():
-        save(id_, fit_color(imgs[n], kv, ring), alpha, layers)
+def similarity(src_pts, dst_pts):
+    """src の点 → dst の点 の相似変換（拡大・回転・平行移動）を最小二乗で。dst ≒ M @ src + t（x, y）"""
+    s, d = np.asarray(src_pts, float), np.asarray(dst_pts, float)
+    sc, dc = s.mean(0), d.mean(0)
+    s0, d0 = s - sc, d - dc
+    n = (s0 ** 2).sum()
+    a = (s0 * d0).sum() / n
+    b = (s0[:, 0] * d0[:, 1] - s0[:, 1] * d0[:, 0]).sum() / n
+    M = np.array([[a, -b], [b, a]])
+    return M, dc - M @ sc
+
+
+def warp(img, M, t):
+    """img を dst の座標にうつす（M, t は similarity の結果。平行移動だけなら M＝単位行列）。"""
+    Mi = np.linalg.inv(M)
+    A = np.array([[Mi[1, 1], Mi[1, 0]], [Mi[0, 1], Mi[0, 0]]])  # (y, x) の順
+    o = -Mi @ t
+    return np.stack([ndimage.affine_transform(img[..., c], A, offset=(o[1], o[0]), order=3, mode="nearest") for c in range(3)], 2)
+
+
+def lid_shape(shape, corners, pad, up, down):
+    """目・口の形の領域（0〜1・ふちはぼかす）。corners＝両はしの点。up・down＝はしを結ぶ線から上・下へどこまで"""
+    (x0, y0), (x1, y1) = corners
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    ang = np.arctan2(y1 - y0, x1 - x0)
+    ra = np.hypot(x1 - x0, y1 - y0) / 2 + pad
+    yy, xx = np.mgrid[0:shape[0], 0:shape[1]].astype(np.float32)
+    u = (xx - cx) * np.cos(ang) + (yy - cy) * np.sin(ang)
+    v = -(xx - cx) * np.sin(ang) + (yy - cy) * np.cos(ang)
+    r = np.where(v < 0, up, down)
+    q = np.sqrt((u / ra) ** 2 + (v / r) ** 2)
+    return np.clip((1.0 - q) / 0.2, 0, 1)
+
+
+def fill_specks(img, box):
+    """線の上の小さな明るい点（元の絵のまま）を、まわりの線の色でうめる。box＝(x0, y0, x1, y1)"""
+    x0, y0, x1, y1 = box
+    part = img[y0:y1, x0:x1]
+    L = part.mean(2)
+    dark = L < np.percentile(L, 40)
+    color = np.median(part[dark], axis=0)
+    part[L > np.median(L[dark]) + 30] = color
+    return img
+
+
+# 夜の色（multiply の色と強さ）。人は左から右へ暖かい色 → 暗い青（人の層の幅で）、マグは1色
+CHAR_TINT = {"stops": [(0.0, (255, 214, 172)), (0.45, (186, 152, 150)), (1.0, (92, 86, 118))], "strength": 0.85}
+MUG_TINT = {"stops": [(0.0, (108, 92, 112)), (1.0, (108, 92, 112))], "strength": 0.9}
+
+
+def night_factor(width, tint, anchor=None):
+    """夜の色をかける倍率（列ごと・(width, 3)）。anchor＝色の帯をのばす人の層の [x, y, w, h]"""
+    x0, w = (anchor[0], anchor[2]) if anchor else (0, width)
+    pos = np.clip((np.arange(width) - x0) / max(w, 1), 0, 1)
+    p = [s for s, _ in tint["stops"]]
+    color = np.stack([np.interp(pos, p, [c[i] for _, c in tint["stops"]]) for i in range(3)], 1)
+    return 1 - tint["strength"] * (1 - color / 255.0)
+
+
+def feature_patch(kv, layers, src, id_, regions, M=np.eye(2), t=(0.0, 0.0), keep_hair=None, specks=(), night=None):
+    """目・口だけの差分：元の絵を KV の顔の位置にうつして（M, t）、regions（lid_shape の重ね）だけを使う。
+    輪郭・髪・耳・鼻は KV のまま。keep_hair を渡すと、その所（KV の髪の束）は KV を上に残す"""
+    img = load(src)
+    for box in specks:
+        img = fill_specks(img, box)
+    img = warp(img, M, np.asarray(t, float))
+    alpha = np.zeros(kv.shape[:2], np.float32)
+    for r in regions:
+        alpha = np.maximum(alpha, r)
+    if keep_hair is not None:
+        alpha *= 1 - keep_hair
+    # 色は、領域の中で両方とも肌の所（形がそろっている所）で KV に合わせる。
+    # 肌だけだと明るさの幅がせまく、傾きを合わせると暗い所がつぶれる → 色ごとのかけ算だけ（黒は黒のまま）
+    skin = (alpha > 0.02) & (kv.mean(2) > 175) & (img.mean(2) > 175) & (np.abs(img - kv).mean(2) < 25)
+    gain = (kv[skin] * img[skin]).sum(0) / ((img[skin] ** 2).sum(0) + 1e-6)
+    rgb = np.clip(img * gain, 0, 255)
+    save(id_, rgb, alpha, layers)
+    if night is not None:  # 夜の版（夜の人と同じ色をのせる）
+        save(id_ + "_NIGHT", rgb * night, alpha, layers)
+
+
+def hair_near(kv, area, eyes):
+    """area の中の KV の髪の束（暗い茶色）。eyes（KV の目の中）はのぞく。ふちは少しぼかす"""
+    L = kv.mean(2)
+    skin_l = np.median(L[area & (L > 175)])
+    hair = area & (L < skin_l - 45) & (eyes < 0.01)
+    hair = ndimage.binary_opening(hair, iterations=1)
+    return np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(hair, iterations=1).astype(np.float32), 0.8) * 1.3, 0, 1)
 
 
 def fit_color(src, ref, mask):
@@ -126,7 +184,8 @@ def main():
 
     # マグ：形は Codex、色は KV。動かすので、ふちの色は内側から広げて机の色を残さない
     ma = soften(matte(mug), grow=0, blur=0.8)
-    save("BG01_PROP_MUG", edge_from_inside(kv, matte(mug)), ma, layers)
+    mug_rgb = edge_from_inside(kv, matte(mug))
+    save("BG01_PROP_MUG", mug_rgb, ma, layers)
 
     # マグの影：KV と部屋（マグなし）の明るさの比から、マグの下の影だけを取り出す
     x0, y0, w0, h0 = layers["BG01_PROP_MUG"]["anchor"]
@@ -180,24 +239,59 @@ def main():
     if (SRC / "bg01-window-night.png").exists():
         save("BG01_WINDOW_NIGHT", load("bg01-window-night"), np.ones(ra.shape, np.float32), layers, crop=False)
 
-    # 夜の人：昼の窓のうしろからの光で明るくなった髪のふちをおさえる（形と色はそのまま・Claude の加工）
+    # 夜の人（Claude の加工・形はそのまま）：
+    # 1) 昼の窓のうしろからの光で明るくなった髪・服のふちを、内側の明るさまでおさえる（半分すけた一番外のふちも）
+    # 2) 夜の色（左が暖かく右が暗い）を絵にのせておく。前は画面で色を重ねていたが、半分すけたふちに色をぬって
+    #    うすい光の線（オーラ）に見えたため（12/1 しょーくん「夜だと輪郭が明るいオーラに見える」）
     inside = pa > 0.5
-    dist = ndimage.distance_transform_edt(inside)
+    dist = ndimage.distance_transform_edt(inside)  # 外までの近さ（外と半分すけたふちは 0）
     lum = person_rgb.mean(2)
-    inner = inside & (dist > 8)
-    inner_lum = ndimage.gaussian_filter(np.where(inner, lum, 0), 10) / (ndimage.gaussian_filter(inner.astype(np.float32), 10) + 1e-3)
-    band = np.clip((9 - dist) / 9, 0, 1) * inside
-    k = 1 - np.clip(np.clip(lum - inner_lum - 6, 0, None) / (lum + 1), 0, 0.6) * band
-    save("CH01_READ_BASE_NIGHT", person_rgb * k[..., None], pa, layers)
+    inner = (inside & (dist > 12)).astype(np.float32)
 
-    # 顔の差分（届いていれば）：変わった所のまわりだけを切り、色を KV に合わせ、ふちをぼかして重ねる
+    def local_mean(v, s):
+        return ndimage.gaussian_filter(v * inner, s) / (ndimage.gaussian_filter(inner, s) + 1e-3)
+
+    near, far = local_mean(lum, 12), local_mean(lum, 40)
+    w_near = np.clip(ndimage.gaussian_filter(inner, 12) / 0.15, 0, 1)  # 近くに内側がないとき（はなれた毛の束）は広く見る
+    inner_lum = near * w_near + far * (1 - w_near)
+    band = np.clip((14 - dist) / 8, 0, 1) * (pa > 0.001)
+    k = np.minimum(1, (inner_lum + 4) / (lum + 1e-3))
+    person_night = person_rgb * (1 - band * (1 - k))[..., None]
+    save("CH01_READ_BASE_NIGHT", person_night * night_factor(kv.shape[1], CHAR_TINT, layers["CH01_READ_BASE"]["anchor"]), pa, layers)
+    # マグの夜（前は画面で色を重ねていた）
+    save("BG01_PROP_MUG_NIGHT", mug_rgb * night_factor(kv.shape[1], MUG_TINT), ma, layers)
+
+    # 顔の差分（12/1 点検で作りなおし）：目と口の形のまわりだけを使う。輪郭・髪・耳・鼻・眉は KV のまま
+    # （表情の絵は顔ぜんたいが少し描きなおされていて、大きめに切ると輪郭や髪の毛先・眉まで動いて見えたため）
+    # - 目のまわりの KV の髪の束は上に残す（前髪がちらつかない）
+    # - こっちを見るの絵は顔が少し大きく正面向きで、目・鼻・口が右上（約 4・7px）にずれている
+    #   → 目は目じり・目がしらが KV と重なるようにうつす（相似変換）・口は測った量だけうつす
     # 目と口は別々に切る（こっちを見る目と話す口を組み合わせられるように）
-    EYES = (240, 360, 775, 985)   # 眉の少し上〜鼻の上
-    MOUTH = (350, 430, 815, 965)  # 鼻の下〜あご
-    face_patch(kv, layers, {"ch01-read-blink-02": "CH01_READ_BLINK_02", "ch01-read-blink-03": "CH01_READ_BLINK_03"}, EYES)
-    EYE_SPOTS = [(828, 310, 44, 31), (933, 296, 46, 31)]  # 左目・右目（中心 x, y・半径 x, y）
-    face_patch(kv, layers, {"ch01-read-look": "CH01_READ_LOOK_EYES"}, EYES, ellipses=EYE_SPOTS)
-    face_patch(kv, layers, {"ch01-read-look": "CH01_READ_LOOK_MOUTH", "ch01-read-talk": "CH01_READ_TALK_MOUTH"}, MOUTH)
+    KV_EYE_L, KV_EYE_R = ((798, 318), (846, 321)), ((897, 300), (950, 287.5))  # KV の目じり・目がしら（左目・右目）
+    LOOK_EYE_L, LOOK_EYE_R = ((798, 309), (849, 313)), ((905, 290), (954, 284))  # こっちを見るの絵の同じ所
+    KV_MOUTH = ((874.5, 383), (918, 374))  # KV の口の両はし
+    char_night = night_factor(kv.shape[1], CHAR_TINT, layers["CH01_READ_BASE"]["anchor"])  # 差分の夜の版にも同じ色
+    kv_eyes = np.maximum(lid_shape(kv.shape, KV_EYE_L, 3, 9, 13), lid_shape(kv.shape, KV_EYE_R, 3, 9, 17))  # KV の目の中
+
+    # 瞬き：位置は KV のまま（ずれなし）。閉じたまぶたは KV の目の中におさまる
+    blink = [lid_shape(kv.shape, KV_EYE_L, 5, 12, 15), lid_shape(kv.shape, KV_EYE_R, 5, 12, 19)]
+    hair = hair_near(kv, np.maximum(*blink) > 0.001, kv_eyes)
+    # 閉じ目の右目の線の上に小さな白い点がある（元の絵のまま）→ 線の色でうめる
+    for src, id_, specks in (("ch01-read-blink-02", "CH01_READ_BLINK_02", ()), ("ch01-read-blink-03", "CH01_READ_BLINK_03", ((922, 307, 926, 310),))):
+        if (SRC / f"{src}.png").exists():
+            feature_patch(kv, layers, src, id_, blink, keep_hair=hair, specks=specks, night=char_night)
+
+    # こっちを見る目：見開くので上を広めに（二重の線まで）
+    if (SRC / "ch01-read-look.png").exists():
+        M, t = similarity(LOOK_EYE_L + LOOK_EYE_R, KV_EYE_L + KV_EYE_R)
+        eyes = [lid_shape(kv.shape, KV_EYE_L, 5, 16, 14), lid_shape(kv.shape, KV_EYE_R, 5, 20, 18)]
+        feature_patch(kv, layers, "ch01-read-look", "CH01_READ_LOOK_EYES", eyes, M, t, keep_hair=hair_near(kv, np.maximum(*eyes) > 0.001, kv_eyes), night=char_night)
+
+    # 口：見る口と話す口は同じ形・同じ所で切る（話すとき交互に出しても口の角がそろう）
+    mouth = [lid_shape(kv.shape, KV_MOUTH, 7, 11, 19)]
+    for src, id_, shift in (("ch01-read-look", "CH01_READ_LOOK_MOUTH", (-3.75, 6.5)), ("ch01-read-talk", "CH01_READ_TALK_MOUTH", (0.5, 0.5))):
+        if (SRC / f"{src}.png").exists():
+            feature_patch(kv, layers, src, id_, mouth, t=shift, night=char_night)  # くちびるを KV の口の位置に（測った量）
 
     meta ={"base_size": [1536, 1024], "from": "art/source（Codex の絵）・色は ch01-spring-kv", "desk_y": desk_y, "layers": layers}
     (OUT / "layers.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

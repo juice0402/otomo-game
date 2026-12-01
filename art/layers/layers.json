@@ -96,49 +96,103 @@
         756
       ]
     },
+    "BG01_PROP_MUG_NIGHT": {
+      "file": "BG01_PROP_MUG_NIGHT.png",
+      "anchor": [
+        1092,
+        769,
+        184,
+        169
+      ]
+    },
     "CH01_READ_BLINK_02": {
       "file": "CH01_READ_BLINK_02.png",
       "anchor": [
-        777,
-        240,
-        208,
-        120
+        794,
+        280,
+        162,
+        55
+      ]
+    },
+    "CH01_READ_BLINK_02_NIGHT": {
+      "file": "CH01_READ_BLINK_02_NIGHT.png",
+      "anchor": [
+        794,
+        280,
+        162,
+        55
       ]
     },
     "CH01_READ_BLINK_03": {
       "file": "CH01_READ_BLINK_03.png",
       "anchor": [
-        777,
-        240,
-        208,
-        120
+        794,
+        280,
+        162,
+        55
+      ]
+    },
+    "CH01_READ_BLINK_03_NIGHT": {
+      "file": "CH01_READ_BLINK_03_NIGHT.png",
+      "anchor": [
+        794,
+        280,
+        162,
+        55
       ]
     },
     "CH01_READ_LOOK_EYES": {
       "file": "CH01_READ_LOOK_EYES.png",
       "anchor": [
-        773,
-        254,
-        218,
-        99
+        794,
+        273,
+        162,
+        61
+      ]
+    },
+    "CH01_READ_LOOK_EYES_NIGHT": {
+      "file": "CH01_READ_LOOK_EYES_NIGHT.png",
+      "anchor": [
+        794,
+        273,
+        162,
+        61
       ]
     },
     "CH01_READ_LOOK_MOUTH": {
       "file": "CH01_READ_LOOK_MOUTH.png",
       "anchor": [
-        815,
-        350,
-        150,
-        80
+        868,
+        367,
+        58,
+        31
+      ]
+    },
+    "CH01_READ_LOOK_MOUTH_NIGHT": {
+      "file": "CH01_READ_LOOK_MOUTH_NIGHT.png",
+      "anchor": [
+        868,
+        367,
+        58,
+        31
       ]
     },
     "CH01_READ_TALK_MOUTH": {
       "file": "CH01_READ_TALK_MOUTH.png",
       "anchor": [
-        815,
-        350,
-        150,
-        80
+        868,
+        367,
+        58,
+        31
+      ]
+    },
+    "CH01_READ_TALK_MOUTH_NIGHT": {
+      "file": "CH01_READ_TALK_MOUTH_NIGHT.png",
+      "anchor": [
+        868,
+        367,
+        58,
+        31
       ]
     }
   }
