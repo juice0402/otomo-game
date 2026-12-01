@@ -12,15 +12,24 @@
         1092,
         769,
         184,
-        170
+        169
+      ]
+    },
+    "BG01_PROP_MUG_SHADOW": {
+      "file": "BG01_PROP_MUG_SHADOW.png",
+      "anchor": [
+        1068,
+        898,
+        235,
+        87
       ]
     },
     "CH01_READ_BASE": {
       "file": "CH01_READ_BASE.png",
       "anchor": [
-        552,
+        553,
         77,
-        657,
+        656,
         756
       ]
     },

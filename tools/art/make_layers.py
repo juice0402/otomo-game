@@ -3,6 +3,7 @@
 使い方:  python3 tools/art/make_layers.py
 入力:    art/source/ の PNG（Codex の絵のまま）
 出力:    art/layers/<ID>.png（透明つき・要る所だけに切る）と art/layers/layers.json（元の絵 1536×1024 での位置）
+         art/web/<ID>.webp（ゲームで読む形・試し）
 
 やっていること
 - 緑 #00FF00 を抜いて、ふちの緑を消す
@@ -22,6 +23,7 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "art" / "source"
 OUT = ROOT / "art" / "layers"
+WEB = ROOT / "art" / "web"
 
 
 def load(name):
@@ -43,6 +45,14 @@ def despill(a):
 def soften(alpha, grow=1, blur=0.7):
     al = ndimage.grey_dilation(alpha, size=(2 * grow + 1, 2 * grow + 1)) if grow else alpha
     return np.clip(ndimage.gaussian_filter(al, blur), 0.0, 1.0)
+
+
+def edge_from_inside(rgb, alpha_raw, inner_at=0.98, depth=2):
+    """ふち（半とうめい）の色を、いちばん近い内側の色にする。うしろの色の線が残らない。"""
+    inner = ndimage.binary_erosion(alpha_raw > inner_at, iterations=depth)
+    _, idx = ndimage.distance_transform_edt(~inner, return_indices=True)
+    fixed = rgb[idx[0], idx[1]]
+    return np.where(inner[..., None], rgb, fixed)
 
 
 def fit_color(src, ref, mask):
@@ -82,16 +92,33 @@ def main():
     room, person, window, mug = (load(n) for n in ("bg01-room-day", "ch01-read-base", "bg01-window-spring-day", "bg01-prop-mug"))
     layers = {}
 
-    # マグ：形は Codex、色は KV
-    ma = soften(matte(mug), grow=1)
-    save("BG01_PROP_MUG", kv, ma, layers)
+    # マグ：形は Codex、色は KV。動かすので、ふちの色は内側から広げて机の色を残さない
+    ma = soften(matte(mug), grow=0, blur=0.8)
+    save("BG01_PROP_MUG", edge_from_inside(kv, matte(mug)), ma, layers)
+
+    # マグの影：KV と部屋（マグなし）の明るさの比から、マグの下の影だけを取り出す
+    x0, y0, w0, h0 = layers["BG01_PROP_MUG"]["anchor"]
+    shadow = np.zeros(ma.shape, np.float32)
+    ys, ye, xs, xe = y0 + h0 - 40, min(y0 + h0 + 45, ma.shape[0]), x0 - 30, x0 + w0 + 40
+    roomL = load("bg01-room-day").mean(2)
+    shadow[ys:ye, xs:xe] = np.clip(1 - (kv[ys:ye, xs:xe].mean(2) + 1) / (roomL[ys:ye, xs:xe] + 1), 0, 1)
+    shadow = np.clip((shadow - 0.06) / 0.6, 0, 0.85)
+    hidden_by_mug = matte(mug) > 0.02
+    _, idx = ndimage.distance_transform_edt(hidden_by_mug, return_indices=True)
+    shadow = np.where(hidden_by_mug, shadow[idx[0], idx[1]], shadow)
+    shadow = np.clip(ndimage.gaussian_filter(shadow, 1.5), 0, 1)
+    shadow[:ys] = 0
+    dark = np.zeros(kv.shape, np.float32) + np.array([38, 22, 12], np.float32)
+    save("BG01_PROP_MUG_SHADOW", dark, shadow, layers)
 
     # 人：形は Codex、色は KV。KV でマグにかくれていた袖は、Codex の絵を KV の色に合わせて使う
-    pa = soften(matte(person), grow=1)
+    # ふちは内側の色を広げる（KV のうしろの椅子や緑が細い線で残らないように）
+    pm = matte(person)
+    pa = soften(pm, grow=0, blur=0.8)
     hidden = ndimage.binary_dilation(ma > 0.01, iterations=6)
-    person_fit = fit_color(despill(person), kv, (pa > 0.99) & ~ndimage.binary_dilation(hidden, iterations=10))
+    person_fit = fit_color(despill(person), kv, (pm > 0.99) & ~ndimage.binary_dilation(hidden, iterations=10))
     w = np.clip(ndimage.gaussian_filter(hidden.astype(np.float32), 3), 0, 1)[..., None]
-    person_rgb = kv * (1 - w) + person_fit * w
+    person_rgb = edge_from_inside(kv * (1 - w) + person_fit * w, pm)
     _, person_bottom = save("CH01_READ_BASE", person_rgb, pa, layers)
 
     # 部屋：窓ガラスを透明に。消していない所で KV の色に合わせる
@@ -113,8 +140,14 @@ def main():
 
     meta = {"base_size": [1536, 1024], "from": "art/source（Codex の絵）・色は ch01-spring-kv", "desk_y": desk_y, "layers": layers}
     (OUT / "layers.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    # ゲームで読む形（試し）：WebP。最終の形式と画質は未決定（仕様書 §19）なので、計測のあとで決める
+    WEB.mkdir(parents=True, exist_ok=True)
     for k, v in layers.items():
-        print(k, v["anchor"])
+        im = Image.open(OUT / v["file"])
+        lossless = k.endswith("_SHADOW")
+        im.save(WEB / f"{k}.webp", "WEBP", quality=86, alpha_quality=90, method=6, lossless=lossless)
+        print(k, v["anchor"], f"{(WEB / f'{k}.webp').stat().st_size // 1024}KB")
 
 
 if __name__ == "__main__":

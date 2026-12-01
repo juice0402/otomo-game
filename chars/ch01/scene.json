@@ -1,0 +1,24 @@
+{
+  "id": "ch01-spring-afternoon",
+  "character": "CH01",
+  "season": "spring",
+  "base": [1536, 1024],
+  "safe": [115, 175, 1421, 876],
+  "focus": [800, 500],
+  "layers": [
+    { "id": "BG01_WINDOW_SPRING_DAY", "slot": "window" },
+    { "id": "BG01_ROOM_DAY", "slot": "room" },
+    { "id": "CH01_READ_BASE", "slot": "char", "breath": { "period": 4.6, "scaleX": 1.002, "scaleY": 1.006 } },
+    { "id": "BG01_DESK_FG", "slot": "desk" },
+    { "id": "BG01_PROP_MUG_SHADOW", "slot": "prop", "group": "mug" },
+    { "id": "BG01_PROP_MUG", "slot": "prop", "group": "mug" }
+  ],
+  "groups": {
+    "mug": { "origin_from": "BG01_PROP_MUG", "bottom_center": [1300, 872], "scale": 0.92 }
+  },
+  "fx": {
+    "petals": { "slot": "outside", "rect": [900, 0, 636, 560], "count": 18, "calm": 8 },
+    "steam": { "slot": "near", "rect": [1196, 560, 180, 190], "origin": [1286, 726], "count": 9, "calm": 5 }
+  },
+  "lamp": { "at": [430, 640], "radius": 1150 }
+}
