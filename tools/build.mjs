@@ -1,0 +1,71 @@
+// ビルド：src/ と chars/ と art/web/ → index.html ＋ assets/（名前に中身の印）。Node の標準だけ
+// 使い方: node tools/build.mjs
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync, copyFileSync, existsSync } from "node:fs";
+import { join, dirname, extname, basename } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const P = (...a) => join(ROOT, ...a);
+const ASSETS = P("assets");
+
+// 読む順（core が最初・main が最後）
+const JS = ["src/core.js", "src/data/daylight.js", "src/stage.js", "src/fx.js", "src/blink.js", "src/face.js", "src/daylight.js", "src/clock.js", "src/panel.js"];
+const SCENES = ["chars/ch01/scene.json"];
+
+mkdirSync(ASSETS, { recursive: true });
+const used = new Set();
+const asset = (file) => {
+  const buf = readFileSync(P(file));
+  const hash = createHash("sha256").update(buf).digest("hex").slice(0, 10);
+  const name = `${basename(file, extname(file))}.${hash}${extname(file)}`;
+  if (!existsSync(join(ASSETS, name))) copyFileSync(P(file), join(ASSETS, name));
+  used.add(name);
+  return `assets/${name}`; // 相対パス（頭に / をつけない）
+};
+
+const layers = JSON.parse(readFileSync(P("art/layers/layers.json"), "utf8")).layers;
+const scenes = SCENES.map((f) => {
+  const s = JSON.parse(readFileSync(P(f), "utf8"));
+  const resolve = (L) => {
+    const meta = layers[L.id];
+    if (!meta) {
+      if (L.optional) return null; // まだ届いていない絵（夜・瞬き）はとばす
+      throw new Error(`layers.json に ${L.id} がない（tools/art/make_layers.py を先に）`);
+    }
+    return { ...L, anchor: meta.anchor, src: asset(`art/web/${L.id}.webp`) };
+  };
+  s.layers = s.layers.map(resolve).filter(Boolean);
+  if (s.blink) {
+    s.blink.frames = s.blink.frames.map((id) => resolve({ id, optional: true })).filter(Boolean);
+    if (!s.blink.frames.length) delete s.blink;
+  }
+  if (s.face) {
+    for (const [k, id] of Object.entries(s.face.parts)) {
+      const r = resolve({ id, optional: true });
+      if (r) s.face.parts[k] = r;
+      else delete s.face.parts[k];
+    }
+    if (!Object.keys(s.face.parts).length) delete s.face;
+  }
+  return s;
+});
+
+const font = asset("art/fonts/shippori-mincho-500-digits.woff2");
+const css = readFileSync(P("src/style.css"), "utf8").replace("{{FONT}}", font);
+const js = [
+  ...JS.map((f) => `// ---- ${f}\n` + readFileSync(P(f), "utf8")),
+  `// ---- chars（データ）\nOT.SCENE = ${JSON.stringify(scenes[0])};`,
+  `// ---- src/main.js\n` + readFileSync(P("src/main.js"), "utf8"),
+].join("\n");
+
+const html = readFileSync(P("src/index.html"), "utf8")
+  .replace("{{NOTE}}", "自動で作るファイル・手で直さない（node tools/build.mjs）")
+  .replace("{{CSS}}", () => css.trim())
+  .replace("{{JS}}", () => `{\n${js}\n}`);
+writeFileSync(P("index.html"), html);
+
+// assets/ には、いま使うファイルだけを残す
+for (const f of readdirSync(ASSETS)) if (!used.has(f)) unlinkSync(join(ASSETS, f));
+const size = [...used].reduce((n, f) => n + readFileSync(join(ASSETS, f)).length, 0);
+console.log(`index.html ${(html.length / 1024).toFixed(0)}KB ・ assets ${used.size} ファイル ${(size / 1024).toFixed(0)}KB`);

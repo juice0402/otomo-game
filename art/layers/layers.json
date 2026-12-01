@@ -1,0 +1,145 @@
+{
+  "base_size": [
+    1536,
+    1024
+  ],
+  "from": "art/source（Codex の絵）・色は ch01-spring-kv",
+  "desk_y": 829,
+  "layers": {
+    "BG01_PROP_MUG": {
+      "file": "BG01_PROP_MUG.png",
+      "anchor": [
+        1092,
+        769,
+        184,
+        169
+      ]
+    },
+    "BG01_PROP_MUG_SHADOW": {
+      "file": "BG01_PROP_MUG_SHADOW.png",
+      "anchor": [
+        1068,
+        898,
+        235,
+        87
+      ]
+    },
+    "CH01_READ_BASE": {
+      "file": "CH01_READ_BASE.png",
+      "anchor": [
+        553,
+        77,
+        656,
+        756
+      ]
+    },
+    "BG01_ROOM_DAY": {
+      "file": "BG01_ROOM_DAY.png",
+      "anchor": [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    },
+    "BG01_WINDOW_SPRING_DAY": {
+      "file": "BG01_WINDOW_SPRING_DAY.png",
+      "anchor": [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    },
+    "BG01_DESK_FG": {
+      "file": "BG01_DESK_FG.png",
+      "anchor": [
+        0,
+        829,
+        1536,
+        195
+      ]
+    },
+    "BG01_ROOM_NIGHT": {
+      "file": "BG01_ROOM_NIGHT.png",
+      "anchor": [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    },
+    "BG01_DESK_FG_NIGHT": {
+      "file": "BG01_DESK_FG_NIGHT.png",
+      "anchor": [
+        0,
+        829,
+        1536,
+        195
+      ]
+    },
+    "BG01_WINDOW_NIGHT": {
+      "file": "BG01_WINDOW_NIGHT.png",
+      "anchor": [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    },
+    "CH01_READ_BASE_NIGHT": {
+      "file": "CH01_READ_BASE_NIGHT.png",
+      "anchor": [
+        553,
+        77,
+        656,
+        756
+      ]
+    },
+    "CH01_READ_BLINK_02": {
+      "file": "CH01_READ_BLINK_02.png",
+      "anchor": [
+        777,
+        240,
+        208,
+        120
+      ]
+    },
+    "CH01_READ_BLINK_03": {
+      "file": "CH01_READ_BLINK_03.png",
+      "anchor": [
+        777,
+        240,
+        208,
+        120
+      ]
+    },
+    "CH01_READ_LOOK_EYES": {
+      "file": "CH01_READ_LOOK_EYES.png",
+      "anchor": [
+        773,
+        254,
+        218,
+        99
+      ]
+    },
+    "CH01_READ_LOOK_MOUTH": {
+      "file": "CH01_READ_LOOK_MOUTH.png",
+      "anchor": [
+        815,
+        350,
+        150,
+        80
+      ]
+    },
+    "CH01_READ_TALK_MOUTH": {
+      "file": "CH01_READ_TALK_MOUTH.png",
+      "anchor": [
+        815,
+        350,
+        150,
+        80
+      ]
+    }
+  }
+}
