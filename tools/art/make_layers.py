@@ -1,0 +1,121 @@
+"""しおり・春の午後の層を作る（Codex の絵 → 透明つきの層）。
+
+使い方:  python3 tools/art/make_layers.py
+入力:    art/source/ の PNG（Codex の絵のまま）
+出力:    art/layers/<ID>.png（透明つき・要る所だけに切る）と art/layers/layers.json（元の絵 1536×1024 での位置）
+
+やっていること
+- 緑 #00FF00 を抜いて、ふちの緑を消す
+- 人とマグは、Codex の絵の形だけを使い、色は承認済みの完成画面（KV）からとる
+  （Codex の編集で色が濃く・赤くなるため。位置のずれはないことを確かめてある）
+- 部屋は、消していない所で KV の色に合わせる
+- 窓の外は、窓ガラスの所の色の平均と幅を KV に合わせる
+- 机の手前は、部屋の絵の机のふちから下を切る（人の層の下のふちをかくす）
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "art" / "source"
+OUT = ROOT / "art" / "layers"
+
+
+def load(name):
+    return np.asarray(Image.open(SRC / f"{name}.png").convert("RGB")).astype(np.float32)
+
+
+def matte(a, t0=30.0, t1=90.0):
+    """緑の強さから透明度を作る（1＝絵・0＝緑）。"""
+    s = a[..., 1] - np.maximum(a[..., 0], a[..., 2])
+    return 1.0 - np.clip((s - t0) / (t1 - t0), 0.0, 1.0)
+
+
+def despill(a):
+    out = a.copy()
+    out[..., 1] = np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2]) + 6)
+    return out
+
+
+def soften(alpha, grow=1, blur=0.7):
+    al = ndimage.grey_dilation(alpha, size=(2 * grow + 1, 2 * grow + 1)) if grow else alpha
+    return np.clip(ndimage.gaussian_filter(al, blur), 0.0, 1.0)
+
+
+def fit_color(src, ref, mask):
+    """色ごとに ref ≒ a*src + b を合わせる。"""
+    out = src.copy()
+    for c in range(3):
+        x, y = src[..., c][mask], ref[..., c][mask]
+        a, b = np.polyfit(x, y, 1)
+        out[..., c] = a * src[..., c] + b
+    return np.clip(out, 0, 255)
+
+
+def match_stats(src, ref, src_mask, ref_mask):
+    out = src.copy()
+    for c in range(3):
+        s, r = src[..., c][src_mask], ref[..., c][ref_mask]
+        out[..., c] = (src[..., c] - s.mean()) / (s.std() + 1e-6) * r.std() + r.mean()
+    return np.clip(out, 0, 255)
+
+
+def save(id_, rgb, alpha, layers, crop=True):
+    h, w = alpha.shape
+    if crop:
+        ys, xs = np.nonzero(alpha > 0.01)
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    else:
+        y0, y1, x0, x1 = 0, h, 0, w
+    rgba = np.dstack([rgb, alpha * 255.0])[y0:y1, x0:x1]
+    Image.fromarray(np.clip(rgba + 0.5, 0, 255).astype(np.uint8), "RGBA").save(OUT / f"{id_}.png", optimize=True)
+    layers[id_] = {"file": f"{id_}.png", "anchor": [int(x0), int(y0), int(x1 - x0), int(y1 - y0)]}
+    return y0, y1
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    kv = load("ch01-spring-kv")
+    room, person, window, mug = (load(n) for n in ("bg01-room-day", "ch01-read-base", "bg01-window-spring-day", "bg01-prop-mug"))
+    layers = {}
+
+    # マグ：形は Codex、色は KV
+    ma = soften(matte(mug), grow=1)
+    save("BG01_PROP_MUG", kv, ma, layers)
+
+    # 人：形は Codex、色は KV。KV でマグにかくれていた袖は、Codex の絵を KV の色に合わせて使う
+    pa = soften(matte(person), grow=1)
+    hidden = ndimage.binary_dilation(ma > 0.01, iterations=6)
+    person_fit = fit_color(despill(person), kv, (pa > 0.99) & ~ndimage.binary_dilation(hidden, iterations=10))
+    w = np.clip(ndimage.gaussian_filter(hidden.astype(np.float32), 3), 0, 1)[..., None]
+    person_rgb = kv * (1 - w) + person_fit * w
+    _, person_bottom = save("CH01_READ_BASE", person_rgb, pa, layers)
+
+    # 部屋：窓ガラスを透明に。消していない所で KV の色に合わせる
+    ra = soften(matte(room), grow=0, blur=0.6)
+    keep = (ra > 0.99) & ~ndimage.binary_dilation(pa > 0.01, iterations=12) & ~ndimage.binary_dilation(ma > 0.01, iterations=40)
+    room_c = fit_color(despill(room), kv, keep)
+    save("BG01_ROOM_DAY", room_c, ra, layers, crop=False)
+
+    # 窓の外：ガラスの所（人のうしろ以外）の色を KV に合わせる
+    glass = (ra < 0.01) & (pa < 0.01)
+    window_c = match_stats(window, kv, glass, glass)
+    save("BG01_WINDOW_SPRING_DAY", window_c, np.ones(ra.shape, np.float32), layers, crop=False)
+
+    # 机の手前：人の層の下のふち（机のふち）の少し上から下
+    desk_y = int(person_bottom) - 4
+    da = np.zeros(ra.shape, np.float32)
+    da[desk_y:] = 1.0
+    save("BG01_DESK_FG", room_c, da, layers)
+
+    meta = {"base_size": [1536, 1024], "from": "art/source（Codex の絵）・色は ch01-spring-kv", "desk_y": desk_y, "layers": layers}
+    (OUT / "layers.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    for k, v in layers.items():
+        print(k, v["anchor"])
+
+
+if __name__ == "__main__":
+    main()

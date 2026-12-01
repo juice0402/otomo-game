@@ -1,0 +1,55 @@
+{
+  "base_size": [
+    1536,
+    1024
+  ],
+  "from": "art/source（Codex の絵）・色は ch01-spring-kv",
+  "desk_y": 829,
+  "layers": {
+    "BG01_PROP_MUG": {
+      "file": "BG01_PROP_MUG.png",
+      "anchor": [
+        1092,
+        769,
+        184,
+        170
+      ]
+    },
+    "CH01_READ_BASE": {
+      "file": "CH01_READ_BASE.png",
+      "anchor": [
+        552,
+        77,
+        657,
+        756
+      ]
+    },
+    "BG01_ROOM_DAY": {
+      "file": "BG01_ROOM_DAY.png",
+      "anchor": [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    },
+    "BG01_WINDOW_SPRING_DAY": {
+      "file": "BG01_WINDOW_SPRING_DAY.png",
+      "anchor": [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    },
+    "BG01_DESK_FG": {
+      "file": "BG01_DESK_FG.png",
+      "anchor": [
+        0,
+        829,
+        1536,
+        195
+      ]
+    }
+  }
+}
