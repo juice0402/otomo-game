@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "base_canvas": [1920, 1080],
+  "_fields": {
+    "id": "素材ID",
+    "type": "背景／キャラクター／表情／動作／小物／エフェクト",
+    "character": "キャラクターID（背景は null）",
+    "status": "予定／依頼中／届いた／承認済み／組みこみ済み",
+    "class": "A＝AI で言葉から作った絵（切り抜き・緑抜きも A）／C＝コード・手描き・権利のはっきりした素材（B は使わない）",
+    "tool": "Codex／Claude（切り出し）／コード など",
+    "created": "作った日（YYYY-MM-DD）",
+    "prompt": "使ったプロンプト。Codex は art-irai の依頼書のパス",
+    "reference": "使った基準の絵（references の id）",
+    "size": "画像の大きさ [幅, 高さ]",
+    "transparency": "なし／緑 #00FF00 を抜く／黒 #000000 を抜く／アルファあり",
+    "anchor": "1920×1080 の枠での配置 [x, y, 幅, 高さ]",
+    "frame_index": "アニメーションの順番（なければ null）",
+    "path": "このリポジトリでの場所",
+    "source": "もとの PNG の置き場所（art-irai の art/ の枝など）",
+    "qa": "点検の結果（重ねて交互に出す・手指・はみ出し など）",
+    "open_issues": "未解決のこと"
+  },
+  "references": [
+    {
+      "id": "REF_CHARACTER_DESIGN",
+      "path": "art/references/character_design_approved.png",
+      "size": [1448, 1086],
+      "status": "承認済み",
+      "approved": "2026-12-01",
+      "note": "3人の設定画。人物の外見・衣装・配色の基準。変えない"
+    },
+    {
+      "id": "REF_CH01",
+      "path": "art/references/ch01_ref.png",
+      "size": [442, 730],
+      "from": "REF_CHARACTER_DESIGN",
+      "crop": [4, 155, 446, 885],
+      "status": "承認済み",
+      "note": "設定画のしおりの列だけを切り出したもの。絵は変えていない"
+    }
+  ],
+  "assets": [
+    {
+      "id": "CH01_SPRING_AFTERNOON_KV",
+      "type": "背景＋キャラクター",
+      "character": "CH01",
+      "status": "依頼中",
+      "class": "A",
+      "tool": "Codex",
+      "created": null,
+      "prompt": "art-irai requests/otomo/ch01-spring-kv.md",
+      "reference": ["REF_CH01"],
+      "size": null,
+      "transparency": "なし",
+      "anchor": null,
+      "frame_index": null,
+      "path": null,
+      "source": "art-irai art/otomo-ch01-spring-kv",
+      "qa": null,
+      "open_issues": ["しょーくんの承認待ち（承認まで次の依頼を出さない）"]
+    },
+    { "id": "BG01_ROOM_DAY", "type": "背景", "character": null, "status": "予定", "class": "A", "tool": "Codex", "note": "人のいない部屋（窓ガラスは緑）。KV から編集" },
+    { "id": "CH01_READ_BASE", "type": "キャラクター", "character": "CH01", "status": "予定", "class": "A", "tool": "Codex", "note": "読むしおりだけ（ほかは緑）。KV から編集" },
+    { "id": "BG01_WINDOW_SPRING_DAY", "type": "背景", "character": null, "status": "予定", "class": "A", "tool": "Codex", "note": "窓の外・春の昼（桜・住宅街。窓より広く）" },
+    { "id": "BG01_WINDOW_NIGHT", "type": "背景", "character": null, "status": "予定", "class": "A", "tool": "Codex", "note": "窓の外・夜（家の灯り）。昼の窓から編集" },
+    { "id": "BG01_DESK_FG", "type": "背景", "character": null, "status": "予定", "class": "A", "tool": "Claude（切り出し）", "note": "机の手前。部屋の絵から切る" },
+    { "id": "BG01_WINDOW_FRAME", "type": "背景", "character": null, "status": "予定", "class": "A", "tool": "Claude（切り出し）", "note": "窓わく。部屋の絵から切る" },
+    { "id": "CH01_READ_BLINK_02", "type": "表情", "character": "CH01", "status": "予定", "class": "A", "tool": "Codex", "frame_index": 2, "note": "半目（目のまわり）" },
+    { "id": "CH01_READ_BLINK_03", "type": "表情", "character": "CH01", "status": "予定", "class": "A", "tool": "Codex", "frame_index": 3, "note": "閉じ目（目のまわり）" },
+    { "id": "CH01_READ_LOOK", "type": "表情", "character": "CH01", "status": "予定", "class": "A", "tool": "Codex", "note": "こちらを見てほほえむ（目・口のまわり）" },
+    { "id": "CH01_READ_TALK", "type": "表情", "character": "CH01", "status": "予定", "class": "A", "tool": "Codex", "note": "話す口（口のまわり）" }
+  ]
+}
