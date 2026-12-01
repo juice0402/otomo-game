@@ -14,16 +14,13 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .slot{position:absolute;inset:0;pointer-events:none}
 .layer,.fx{position:absolute;display:block;max-width:none}
 .fill{left:0;top:0;width:100%;height:100%}
-.night-layer{opacity:0;transition:opacity 20s linear}
-.mask-tint{position:absolute;mix-blend-mode:multiply;opacity:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;transition:opacity 20s linear;pointer-events:none}
+.night-layer{opacity:0}
+.mask-tint{position:absolute;mix-blend-mode:multiply;opacity:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;pointer-events:none}
 .group{position:absolute;left:0;top:0;width:0;height:0}
-.breath{transform-origin:50% 100%;animation:breath var(--period) ease-in-out infinite alternate;will-change:transform}
-@keyframes breath{from{transform:scale(1,1)}to{transform:scale(var(--sx),var(--sy))}}
-.calm .breath{animation-duration:calc(var(--period) * 1.35)}
-.is-hidden .breath{animation-play-state:paused}
-.tint{position:absolute;inset:0;mix-blend-mode:multiply;opacity:0;transition:opacity 20s linear,background-color 20s linear}
-.lamp{position:absolute;inset:0;mix-blend-mode:screen;opacity:0;transition:opacity 20s linear}
-.fast-light .tint,.fast-light .lamp,.fast-light .night-layer,.fast-light .mask-tint{transition-duration:.5s}
+.breath{transform-origin:50% 100%;will-change:transform}
+.tint{position:absolute;inset:0;mix-blend-mode:multiply;opacity:0}
+.lamp{position:absolute;inset:0;mix-blend-mode:screen;opacity:0}
+.fast-light .tint,.fast-light .lamp,.fast-light .night-layer,.fast-light .mask-tint{transition:opacity .5s linear,background-color .5s linear}
 .clock{position:fixed;left:calc(max(3vw,16px) + env(safe-area-inset-left,0px));top:calc(max(2.6vh,12px) + env(safe-area-inset-top,0px));text-shadow:0 1px 10px rgba(40,24,12,.6),0 0 2px rgba(40,24,12,.35);pointer-events:none}
 .clock-time{font-family:"OtomoDigits","Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(32px,7.5vh,64px);line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .clock-date{font-size:clamp(13px,2.5vh,18px);margin-top:.4em;letter-spacing:.04em;white-space:nowrap}
@@ -48,4 +45,3 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 @media (orientation:portrait) and (max-width:820px){.rotate{display:flex}}
 .panel .row,.panel .note,.panel .meter{break-inside:avoid}
 @media (max-height:520px){.panel{width:min(560px,calc(100vw - 32px));columns:2;column-gap:20px;padding:8px 14px 10px;font-size:14px}.row{min-height:38px}.row.col{padding-top:0}.note{font-size:12px}}
-@media (prefers-reduced-motion:reduce){.breath{animation:none}}

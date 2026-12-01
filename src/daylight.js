@@ -1,13 +1,36 @@
-// 時間帯：端末の時刻から色を決めて、ゆっくり切りかえる（30秒ごと。動きは CSS の transition）
+// 時間帯：端末の時刻から色を決めて、30秒ごとに少しずつ変える（1回の変わりは目に見えないほど小さいので、つなぎのアニメはなし）
+// ためしの時刻・はじめ・もどったときだけ 0.5秒でつなぐ。見えない物（濃さ 0）は display:none（重ねの計算をしない・夜の絵を昼に読まない）
+const showAt = (el, o, fast) => {
+  const on = o > 0.001;
+  clearTimeout(el._hide);
+  if (on && el.style.display === "none") {
+    el.style.display = "";
+    if (fast) void el.offsetWidth; // 0 から 0.5秒でつなぐため
+  }
+  el.style.opacity = on ? o.toFixed(3) : "0";
+  if (!on) {
+    if (fast) el._hide = setTimeout(() => (el.style.display = "none"), 600);
+    else el.style.display = "none";
+  }
+};
+
 OT.Daylight = class {
   constructor(st, scene) {
+    // 重ねる色は見える所だけの大きさに（重ねの計算が小さくなる・見た目は同じ）
+    // 外の色はガラス（部屋の絵が透けている所の外わく）だけ・ランプの光は光がとどく円の外わくだけ
     this.outside = OT.el("div", "tint", st.slots.outsideTint);
+    if (scene.glass) { this.outside.style.inset = "auto"; st.place(this.outside, scene.glass); }
     this.room = OT.el("div", "tint", st.slots.roomTint);
     this.lamp = OT.el("div", "lamp", st.slots.lamp);
     this.lampCfg = scene.lamp;
     const { at, radius } = scene.lamp;
+    const [W, H] = scene.base, reach = radius * 0.6;
+    const x0 = Math.max(0, Math.floor(at[0] - reach)), y0 = Math.max(0, Math.floor(at[1] - reach));
+    const x1 = Math.min(W, Math.ceil(at[0] + reach)), y1 = Math.min(H, Math.ceil(at[1] + reach));
+    this.lamp.style.inset = "auto";
+    st.place(this.lamp, [x0, y0, x1 - x0, y1 - y0]);
     this.lamp.style.background =
-      `radial-gradient(circle at ${at[0]}px ${at[1]}px, rgba(255,190,120,0.9) 0, rgba(255,170,96,0.3) ${radius * 0.3}px, rgba(255,150,80,0) ${radius * 0.6}px)`;
+      `radial-gradient(circle at ${at[0] - x0}px ${at[1] - y0}px, rgba(255,190,120,0.9) 0, rgba(255,170,96,0.3) ${radius * 0.3}px, rgba(255,150,80,0) ${reach}px)`;
     // 夜は部屋と窓の外を夜の絵にする。昼の光で描かれた人と小物は、形のとおりに色を重ねて夜になじませる
     this.tints = (scene.night_tint || []).map((t) => {
       const L = scene.layers.find((x) => x.id === t.layer);
@@ -34,7 +57,7 @@ OT.Daylight = class {
     const v = this.at(OT.nowHours() % 24);
     const set = (el, [r, g, b, o]) => {
       el.style.backgroundColor = `rgb(${r | 0},${g | 0},${b | 0})`;
-      el.style.opacity = o.toFixed(3);
+      showAt(el, o, fast);
     };
     document.documentElement.classList.toggle("fast-light", !!fast);
     set(this.outside, v.outside);
@@ -45,13 +68,15 @@ OT.Daylight = class {
     const warm = [255, 222, 182].map((c, i) => OT.lerp([r, g, b][i], c, OT.clamp(v.lamp * 1.6, 0, 1)) | 0);
     this.room.style.backgroundImage =
       `radial-gradient(circle at ${at[0]}px ${at[1]}px, rgb(${warm}) 0, rgb(${warm}) ${radius * 0.18}px, rgb(${r | 0},${g | 0},${b | 0}) ${radius}px)`;
-    this.lamp.style.opacity = (v.lamp * 0.45).toFixed(3);
-    document.querySelectorAll(".night-layer").forEach((el) => (el.style.opacity = v.night.toFixed(3)));
-    this.tints.forEach((t) => (t.el.style.opacity = (v.night * t.strength).toFixed(3)));
+    showAt(this.lamp, v.lamp * 0.45, fast);
+    document.querySelectorAll(".night-layer").forEach((el) => showAt(el, v.night, fast));
+    this.tints.forEach((t) => showAt(t.el, v.night * t.strength, fast));
   }
   start() {
     this.apply(true);
     clearInterval(this.timer);
     this.timer = setInterval(() => !document.hidden && this.apply(false), 30000);
+    // 長く裏にいたあとは、もどったときに 0.5秒でいまの色へ
+    OT.visHooks.push((hidden) => !hidden && this.apply(true));
   }
 };

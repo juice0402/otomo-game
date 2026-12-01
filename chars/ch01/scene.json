@@ -119,6 +119,7 @@
     ],
     "radius": 1150
   },
+  "glass": [908, 0, 628, 538],
   "blink": {
     "on": "CH01_READ_BASE",
     "frames": [

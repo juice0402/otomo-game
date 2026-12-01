@@ -27,16 +27,13 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .slot{position:absolute;inset:0;pointer-events:none}
 .layer,.fx{position:absolute;display:block;max-width:none}
 .fill{left:0;top:0;width:100%;height:100%}
-.night-layer{opacity:0;transition:opacity 20s linear}
-.mask-tint{position:absolute;mix-blend-mode:multiply;opacity:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;transition:opacity 20s linear;pointer-events:none}
+.night-layer{opacity:0}
+.mask-tint{position:absolute;mix-blend-mode:multiply;opacity:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;pointer-events:none}
 .group{position:absolute;left:0;top:0;width:0;height:0}
-.breath{transform-origin:50% 100%;animation:breath var(--period) ease-in-out infinite alternate;will-change:transform}
-@keyframes breath{from{transform:scale(1,1)}to{transform:scale(var(--sx),var(--sy))}}
-.calm .breath{animation-duration:calc(var(--period) * 1.35)}
-.is-hidden .breath{animation-play-state:paused}
-.tint{position:absolute;inset:0;mix-blend-mode:multiply;opacity:0;transition:opacity 20s linear,background-color 20s linear}
-.lamp{position:absolute;inset:0;mix-blend-mode:screen;opacity:0;transition:opacity 20s linear}
-.fast-light .tint,.fast-light .lamp,.fast-light .night-layer,.fast-light .mask-tint{transition-duration:.5s}
+.breath{transform-origin:50% 100%;will-change:transform}
+.tint{position:absolute;inset:0;mix-blend-mode:multiply;opacity:0}
+.lamp{position:absolute;inset:0;mix-blend-mode:screen;opacity:0}
+.fast-light .tint,.fast-light .lamp,.fast-light .night-layer,.fast-light .mask-tint{transition:opacity .5s linear,background-color .5s linear}
 .clock{position:fixed;left:calc(max(3vw,16px) + env(safe-area-inset-left,0px));top:calc(max(2.6vh,12px) + env(safe-area-inset-top,0px));text-shadow:0 1px 10px rgba(40,24,12,.6),0 0 2px rgba(40,24,12,.35);pointer-events:none}
 .clock-time{font-family:"OtomoDigits","Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(32px,7.5vh,64px);line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .clock-date{font-size:clamp(13px,2.5vh,18px);margin-top:.4em;letter-spacing:.04em;white-space:nowrap}
@@ -61,7 +58,6 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 @media (orientation:portrait) and (max-width:820px){.rotate{display:flex}}
 .panel .row,.panel .note,.panel .meter{break-inside:avoid}
 @media (max-height:520px){.panel{width:min(560px,calc(100vw - 32px));columns:2;column-gap:20px;padding:8px 14px 10px;font-size:14px}.row{min-height:38px}.row.col{padding-top:0}.note{font-size:12px}}
-@media (prefers-reduced-motion:reduce){.breath{animation:none}}
 </style>
 </head>
 <body>
@@ -100,20 +96,25 @@ OT.nowHours = () => {
   return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
 };
 
-// fps を決めて回す。見えないときは止める
+// fps を決めて回す。決めた間をあけてから次のこまを頼むので、そのあいだ画面は作られない（電池・熱）。見えないときは止める
 OT.loops = [];
 OT.loop = (fn, getFps) => {
-  let last = 0, raf = 0, running = false;
-  const tick = (t) => {
-    raf = requestAnimationFrame(tick);
-    if (t - last < 1000 / getFps() - 2) return;
-    const dt = Math.min(0.1, (t - last) / 1000);
+  let last = 0, due = 0, raf = 0, timer = 0, running = false;
+  const frame = (t) => {
+    raf = 0;
+    if (!running) return;
+    const dt = Math.min(0.1, Math.max(0, (t - last) / 1000));
     last = t;
     fn(dt);
+    // 予定の時刻を決めた間ずつ進める（画面のこまの切れ目に合わせても、ならすと決めた fps になる）。おくれても取りもどさない
+    const gap = 1000 / getFps();
+    due = Math.max(due + gap, t + gap * 0.5);
+    timer = setTimeout(wake, Math.max(0, due - performance.now() - 6));
   };
+  const wake = () => { timer = 0; if (running) raf = requestAnimationFrame(frame); };
   const l = {
-    start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(tick); },
-    stop() { running = false; cancelAnimationFrame(raf); },
+    start() { if (running) return; running = true; last = due = performance.now(); wake(); },
+    stop() { running = false; clearTimeout(timer); cancelAnimationFrame(raf); timer = raf = 0; },
   };
   OT.loops.push(l);
   return l;
@@ -187,10 +188,7 @@ OT.buildStage = (root, scene) => {
     if (L.breath) {
       box = OT.el("div", "layer breath", parent);
       place(box, L.anchor);
-      box.style.setProperty("--period", L.breath.period + "s");
-      box.style.setProperty("--sx", L.breath.scaleX);
-      box.style.setProperty("--sy", L.breath.scaleY);
-      holders[L.id] = { el: box, anchor: L.anchor };
+      holders[L.id] = { el: box, anchor: L.anchor, breath: L.breath, phase: 0 };
     }
     const img = OT.img(box, L.src);
     if (L.breath || L.in) img.classList.add("fill");
@@ -217,7 +215,20 @@ OT.buildStage = (root, scene) => {
     if (OT.onFit) OT.onFit(view);
   };
 
-  return { el: stage, slots, holders, groups, view, fit, place };
+  // 呼吸：粒と同じこまで、入れ物を下を中心に少しだけ伸び縮み（CSS のアニメは毎こま画面を作るので使わない）
+  // 0 → 1 → 0 を period の2倍で。置き時計モードはゆっくり。動きを減らす設定の端末は止める
+  const still = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+  const breathers = Object.values(holders).filter((h) => h.breath);
+  const breathe = (dt) => {
+    for (const h of breathers) {
+      const b = h.breath;
+      h.phase = (h.phase + dt / (b.period * (OT.settings.calm ? 1.35 : 1))) % 2;
+      const k = still.matches ? 0 : (1 - Math.cos(Math.PI * h.phase)) / 2;
+      h.el.style.transform = `scale(${(1 + (b.scaleX - 1) * k).toFixed(5)},${(1 + (b.scaleY - 1) * k).toFixed(5)})`;
+    }
+  };
+
+  return { el: stage, slots, holders, groups, view, fit, place, breathe };
 };
 
 OT.img = (parent, src) => {
@@ -457,16 +468,39 @@ OT.Face = class {
 };
 
 // ---- src/daylight.js
-// 時間帯：端末の時刻から色を決めて、ゆっくり切りかえる（30秒ごと。動きは CSS の transition）
+// 時間帯：端末の時刻から色を決めて、30秒ごとに少しずつ変える（1回の変わりは目に見えないほど小さいので、つなぎのアニメはなし）
+// ためしの時刻・はじめ・もどったときだけ 0.5秒でつなぐ。見えない物（濃さ 0）は display:none（重ねの計算をしない・夜の絵を昼に読まない）
+const showAt = (el, o, fast) => {
+  const on = o > 0.001;
+  clearTimeout(el._hide);
+  if (on && el.style.display === "none") {
+    el.style.display = "";
+    if (fast) void el.offsetWidth; // 0 から 0.5秒でつなぐため
+  }
+  el.style.opacity = on ? o.toFixed(3) : "0";
+  if (!on) {
+    if (fast) el._hide = setTimeout(() => (el.style.display = "none"), 600);
+    else el.style.display = "none";
+  }
+};
+
 OT.Daylight = class {
   constructor(st, scene) {
+    // 重ねる色は見える所だけの大きさに（重ねの計算が小さくなる・見た目は同じ）
+    // 外の色はガラス（部屋の絵が透けている所の外わく）だけ・ランプの光は光がとどく円の外わくだけ
     this.outside = OT.el("div", "tint", st.slots.outsideTint);
+    if (scene.glass) { this.outside.style.inset = "auto"; st.place(this.outside, scene.glass); }
     this.room = OT.el("div", "tint", st.slots.roomTint);
     this.lamp = OT.el("div", "lamp", st.slots.lamp);
     this.lampCfg = scene.lamp;
     const { at, radius } = scene.lamp;
+    const [W, H] = scene.base, reach = radius * 0.6;
+    const x0 = Math.max(0, Math.floor(at[0] - reach)), y0 = Math.max(0, Math.floor(at[1] - reach));
+    const x1 = Math.min(W, Math.ceil(at[0] + reach)), y1 = Math.min(H, Math.ceil(at[1] + reach));
+    this.lamp.style.inset = "auto";
+    st.place(this.lamp, [x0, y0, x1 - x0, y1 - y0]);
     this.lamp.style.background =
-      `radial-gradient(circle at ${at[0]}px ${at[1]}px, rgba(255,190,120,0.9) 0, rgba(255,170,96,0.3) ${radius * 0.3}px, rgba(255,150,80,0) ${radius * 0.6}px)`;
+      `radial-gradient(circle at ${at[0] - x0}px ${at[1] - y0}px, rgba(255,190,120,0.9) 0, rgba(255,170,96,0.3) ${radius * 0.3}px, rgba(255,150,80,0) ${reach}px)`;
     // 夜は部屋と窓の外を夜の絵にする。昼の光で描かれた人と小物は、形のとおりに色を重ねて夜になじませる
     this.tints = (scene.night_tint || []).map((t) => {
       const L = scene.layers.find((x) => x.id === t.layer);
@@ -493,7 +527,7 @@ OT.Daylight = class {
     const v = this.at(OT.nowHours() % 24);
     const set = (el, [r, g, b, o]) => {
       el.style.backgroundColor = `rgb(${r | 0},${g | 0},${b | 0})`;
-      el.style.opacity = o.toFixed(3);
+      showAt(el, o, fast);
     };
     document.documentElement.classList.toggle("fast-light", !!fast);
     set(this.outside, v.outside);
@@ -504,14 +538,16 @@ OT.Daylight = class {
     const warm = [255, 222, 182].map((c, i) => OT.lerp([r, g, b][i], c, OT.clamp(v.lamp * 1.6, 0, 1)) | 0);
     this.room.style.backgroundImage =
       `radial-gradient(circle at ${at[0]}px ${at[1]}px, rgb(${warm}) 0, rgb(${warm}) ${radius * 0.18}px, rgb(${r | 0},${g | 0},${b | 0}) ${radius}px)`;
-    this.lamp.style.opacity = (v.lamp * 0.45).toFixed(3);
-    document.querySelectorAll(".night-layer").forEach((el) => (el.style.opacity = v.night.toFixed(3)));
-    this.tints.forEach((t) => (t.el.style.opacity = (v.night * t.strength).toFixed(3)));
+    showAt(this.lamp, v.lamp * 0.45, fast);
+    document.querySelectorAll(".night-layer").forEach((el) => showAt(el, v.night, fast));
+    this.tints.forEach((t) => showAt(t.el, v.night * t.strength, fast));
   }
   start() {
     this.apply(true);
     clearInterval(this.timer);
     this.timer = setInterval(() => !document.hidden && this.apply(false), 30000);
+    // 長く裏にいたあとは、もどったときに 0.5秒でいまの色へ
+    OT.visHooks.push((hidden) => !hidden && this.apply(true));
   }
 };
 
@@ -622,7 +658,7 @@ OT.Panel = class {
 };
 
 // ---- chars（データ）
-OT.SCENE = {"id":"ch01-spring-afternoon","character":"CH01","season":"spring","base":[1536,1024],"safe":[115,175,1421,876],"focus":[800,500],"layers":[{"id":"BG01_WINDOW_SPRING_DAY","slot":"window","anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_SPRING_DAY.349ea035b6.webp"},{"id":"BG01_WINDOW_NIGHT","slot":"window","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_NIGHT.0208c38770.webp"},{"id":"BG01_ROOM_DAY","slot":"room","anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_DAY.a254650da4.webp"},{"id":"BG01_ROOM_NIGHT","slot":"room","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_NIGHT.a5ad3abefe.webp"},{"id":"CH01_READ_BASE","slot":"char","breath":{"period":4.6,"scaleX":1.002,"scaleY":1.006},"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE.30684bb946.webp"},{"id":"CH01_READ_BASE_NIGHT","slot":"char","in":"CH01_READ_BASE","phase":"night","optional":true,"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE_NIGHT.3f4d7d2f1f.webp"},{"id":"BG01_DESK_FG","slot":"desk","anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG.1acb839c56.webp"},{"id":"BG01_DESK_FG_NIGHT","slot":"desk","phase":"night","optional":true,"anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG_NIGHT.b7f8a20eca.webp"},{"id":"BG01_PROP_MUG_SHADOW","slot":"prop","group":"mug","anchor":[1068,898,235,87],"src":"assets/BG01_PROP_MUG_SHADOW.c2b23c7bf7.webp"},{"id":"BG01_PROP_MUG","slot":"prop","group":"mug","anchor":[1092,769,184,169],"src":"assets/BG01_PROP_MUG.e2c9f7a456.webp"}],"groups":{"mug":{"origin_from":"BG01_PROP_MUG","bottom_center":[1300,872],"scale":0.92}},"fx":{"petals":{"slot":"outside","rect":[900,0,636,560],"count":18,"calm":8},"steam":{"slot":"near","rect":[1196,560,180,190],"origin":[1286,726],"count":9,"calm":5}},"lamp":{"at":[430,640],"radius":1150},"blink":{"on":"CH01_READ_BASE","frames":[{"id":"CH01_READ_BLINK_02","optional":true,"anchor":[777,240,208,120],"src":"assets/CH01_READ_BLINK_02.8a93f06395.webp"},{"id":"CH01_READ_BLINK_03","optional":true,"anchor":[777,240,208,120],"src":"assets/CH01_READ_BLINK_03.3241e78a29.webp"}]},"night_tint":[{"layer":"CH01_READ_BASE","background":"linear-gradient(90deg, rgb(255,214,172) 0%, rgb(186,152,150) 45%, rgb(92,86,118) 100%)","strength":0.85},{"layer":"BG01_PROP_MUG","background":"rgb(108,92,112)","strength":0.9}],"face":{"on":"CH01_READ_BASE","parts":{"lookEyes":{"id":"CH01_READ_LOOK_EYES","optional":true,"anchor":[773,254,218,99],"src":"assets/CH01_READ_LOOK_EYES.70da76a80e.webp"},"lookMouth":{"id":"CH01_READ_LOOK_MOUTH","optional":true,"anchor":[815,350,150,80],"src":"assets/CH01_READ_LOOK_MOUTH.2326a2e38e.webp"},"talkMouth":{"id":"CH01_READ_TALK_MOUTH","optional":true,"anchor":[815,350,150,80],"src":"assets/CH01_READ_TALK_MOUTH.a9487c1188.webp"}}}};
+OT.SCENE = {"id":"ch01-spring-afternoon","character":"CH01","season":"spring","base":[1536,1024],"safe":[115,175,1421,876],"focus":[800,500],"layers":[{"id":"BG01_WINDOW_SPRING_DAY","slot":"window","anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_SPRING_DAY.349ea035b6.webp"},{"id":"BG01_WINDOW_NIGHT","slot":"window","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_NIGHT.0208c38770.webp"},{"id":"BG01_ROOM_DAY","slot":"room","anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_DAY.a254650da4.webp"},{"id":"BG01_ROOM_NIGHT","slot":"room","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_NIGHT.a5ad3abefe.webp"},{"id":"CH01_READ_BASE","slot":"char","breath":{"period":4.6,"scaleX":1.002,"scaleY":1.006},"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE.30684bb946.webp"},{"id":"CH01_READ_BASE_NIGHT","slot":"char","in":"CH01_READ_BASE","phase":"night","optional":true,"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE_NIGHT.3f4d7d2f1f.webp"},{"id":"BG01_DESK_FG","slot":"desk","anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG.1acb839c56.webp"},{"id":"BG01_DESK_FG_NIGHT","slot":"desk","phase":"night","optional":true,"anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG_NIGHT.b7f8a20eca.webp"},{"id":"BG01_PROP_MUG_SHADOW","slot":"prop","group":"mug","anchor":[1068,898,235,87],"src":"assets/BG01_PROP_MUG_SHADOW.c2b23c7bf7.webp"},{"id":"BG01_PROP_MUG","slot":"prop","group":"mug","anchor":[1092,769,184,169],"src":"assets/BG01_PROP_MUG.e2c9f7a456.webp"}],"groups":{"mug":{"origin_from":"BG01_PROP_MUG","bottom_center":[1300,872],"scale":0.92}},"fx":{"petals":{"slot":"outside","rect":[900,0,636,560],"count":18,"calm":8},"steam":{"slot":"near","rect":[1196,560,180,190],"origin":[1286,726],"count":9,"calm":5}},"lamp":{"at":[430,640],"radius":1150},"glass":[908,0,628,538],"blink":{"on":"CH01_READ_BASE","frames":[{"id":"CH01_READ_BLINK_02","optional":true,"anchor":[777,240,208,120],"src":"assets/CH01_READ_BLINK_02.8a93f06395.webp"},{"id":"CH01_READ_BLINK_03","optional":true,"anchor":[777,240,208,120],"src":"assets/CH01_READ_BLINK_03.3241e78a29.webp"}]},"night_tint":[{"layer":"CH01_READ_BASE","background":"linear-gradient(90deg, rgb(255,214,172) 0%, rgb(186,152,150) 45%, rgb(92,86,118) 100%)","strength":0.85},{"layer":"BG01_PROP_MUG","background":"rgb(108,92,112)","strength":0.9}],"face":{"on":"CH01_READ_BASE","parts":{"lookEyes":{"id":"CH01_READ_LOOK_EYES","optional":true,"anchor":[773,254,218,99],"src":"assets/CH01_READ_LOOK_EYES.70da76a80e.webp"},"lookMouth":{"id":"CH01_READ_LOOK_MOUTH","optional":true,"anchor":[815,350,150,80],"src":"assets/CH01_READ_LOOK_MOUTH.2326a2e38e.webp"},"talkMouth":{"id":"CH01_READ_TALK_MOUTH","optional":true,"anchor":[815,350,150,80],"src":"assets/CH01_READ_TALK_MOUTH.a9487c1188.webp"}}}};
 // ---- src/main.js
 // はじまり：舞台・粒・時間帯・時計・設定をつなぐ（中身はデータ OT.SCENE から）
 OT.start = () => {
@@ -647,6 +683,7 @@ OT.start = () => {
   // ようすを見る（設定を開いているときだけ表示）
   let frames = 0, since = performance.now();
   const loop = OT.loop((dt) => {
+    st.breathe(dt);
     for (const f of fx) f.step(dt);
     frames++;
     const now = performance.now();
