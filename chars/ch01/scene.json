@@ -144,5 +144,11 @@
       "lookMouth": "CH01_READ_LOOK_MOUTH",
       "talkMouth": "CH01_READ_TALK_MOUTH"
     }
+  },
+  "gaze": {
+    "every": [10, 20],
+    "look": [2, 3],
+    "away": 5,
+    "delay": 1
   }
 }

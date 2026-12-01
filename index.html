@@ -685,7 +685,7 @@ OT.Blink = class {
 // ---- src/face.js
 // 表情：目と口のまわりだけの小さな絵を、呼吸する入れ物の中で差しかえる
 // look＝本から目を上げてこちらを見てほほえむ・talk＝その目で口を動かす。そのあいだ瞬きは休む
-// いつ・どれくらい見るか／話すかは未決定（仕様書 §19 の会話の頻度）なので、いまは設定の「ためし」からだけ
+// 自分から見るのは src/gaze.js（12/2 決まった）。話すのは未決定（仕様書 §19 の会話の頻度）なので、設定の「ためし」からだけ
 OT.Face = class {
   constructor(st, cfg, blink) {
     const holder = st.holders[cfg.on];
@@ -697,6 +697,7 @@ OT.Face = class {
   set(keys) {
     for (const [k, img] of Object.entries(this.parts)) img.style.display = keys.includes(k) ? "block" : "none";
   }
+  get busy() { return this.timers.length > 0; } // 表情の最中
   later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
   clear() { this.timers.forEach(clearTimeout); this.timers = []; }
   look(ms = 4200) {
@@ -722,6 +723,87 @@ OT.Face = class {
     this.clear();
     this.set([]);
     if (this.blink && !document.hidden) this.blink.schedule();
+  }
+};
+
+// ---- src/gaze.js
+// 目線：キャラが自分から本から目を上げて、こっちを見る（声なし・表情の look を使う）
+// 数字はキャラごとのデータ（scene の gaze）。12/2 しょーくんが決めた：
+// ・ときどき：every 分のあいだでばらつかせる（しおり 10〜20 分＝15分に1回くらい）。見るのは look 秒
+// ・戻ってきたとき：away 分より長くはなれてから画面に戻る（開く）と、絵が焼けてから delay 秒して顔を上げる
+// 話しかける回数は仕様書の未決定（会話の頻度）なので、ここでは決めない。生活（寝る・画面の外）ができたら、いないときは見ない
+const SEEN_KEY = "otomo.seen.v1"; // 最後に画面を見ていた時刻（端末の中だけ）
+
+OT.Gaze = class {
+  constructor(face, cfg, bake) {
+    this.face = face;
+    this.cfg = cfg;
+    this.bake = bake;
+    this.timer = 0;
+    this.greetTimer = 0;
+    this.due = 0;
+    this.left = 0;
+    this.hiddenAt = 0;
+    OT.visHooks.push((hidden) => (hidden ? this.pause() : this.resume()));
+    window.addEventListener("pagehide", () => this.mark());
+    if (!document.hidden) this.resume();
+  }
+  pick() {
+    const [a, b] = this.cfg.every;
+    return (a + Math.random() * (b - a)) * 60000;
+  }
+  lookMs() {
+    const [a, b] = this.cfg.look;
+    return (a + Math.random() * (b - a)) * 1000;
+  }
+  arm(ms) {
+    clearTimeout(this.timer);
+    this.due = Date.now() + ms;
+    this.timer = setTimeout(() => this.fire(), ms);
+  }
+  // ときどき見る。ためしの表情などの最中なら、少しあとに
+  fire() {
+    if (this.face.busy) return this.arm(30000);
+    this.face.look(this.lookMs());
+    this.arm(this.pick());
+  }
+  // 戻ってきたとき：絵がいまの色で書けてから delay 秒（読めない絵があっても 5 秒で先へ）
+  greet() {
+    const wait = new Promise((ok) => setTimeout(ok, 5000));
+    Promise.race([this.bake.idle(), wait]).then(() => {
+      clearTimeout(this.greetTimer);
+      this.greetTimer = setTimeout(() => {
+        if (document.hidden || this.face.busy) return;
+        this.face.look(this.lookMs());
+        this.arm(this.pick()); // 見たばかりなので、ときどきの方は数えなおす
+      }, this.cfg.delay * 1000);
+    });
+  }
+  pause() {
+    clearTimeout(this.timer);
+    clearTimeout(this.greetTimer);
+    this.left = Math.max(0, this.due - Date.now());
+    this.hiddenAt = Date.now();
+    this.mark();
+  }
+  resume() {
+    const since = this.hiddenAt || this.lastSeen(); // 開いたときは前に見ていた時刻から
+    const away = since ? Date.now() - since : Infinity;
+    if (away >= this.cfg.away * 60000) {
+      this.arm(this.pick());
+      this.greet();
+    } else {
+      this.arm(this.left || this.pick()); // 少しのあいだなら、残りの時間から続ける
+    }
+  }
+  mark() {
+    try { localStorage.setItem(SEEN_KEY, String(Date.now())); } catch (e) { /* 保存できない端末ではそのまま */ }
+  }
+  lastSeen() {
+    try { return +localStorage.getItem(SEEN_KEY) || 0; } catch (e) { return 0; }
+  }
+  minutesLeft() {
+    return Math.max(0, (this.due - Date.now()) / 60000);
   }
 };
 
@@ -863,7 +945,7 @@ OT.Panel = class {
 };
 
 // ---- chars（データ）
-OT.SCENE = {"id":"ch01-spring-afternoon","character":"CH01","season":"spring","base":[1536,1024],"safe":[115,175,1421,876],"focus":[800,500],"layers":[{"id":"BG01_WINDOW_SPRING_DAY","slot":"window","anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_SPRING_DAY.349ea035b6.webp"},{"id":"BG01_WINDOW_NIGHT","slot":"window","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_NIGHT.0208c38770.webp"},{"id":"BG01_ROOM_DAY","slot":"room","anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_DAY.a254650da4.webp"},{"id":"BG01_ROOM_NIGHT","slot":"room","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_NIGHT.a5ad3abefe.webp"},{"id":"CH01_READ_BASE","slot":"char","breath":{"period":4.6,"scaleX":1.002,"scaleY":1.006},"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE.30684bb946.webp"},{"id":"CH01_READ_BASE_NIGHT","slot":"char","in":"CH01_READ_BASE","phase":"night","optional":true,"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE_NIGHT.29a3a490c7.webp"},{"id":"BG01_DESK_FG","slot":"desk","anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG.1acb839c56.webp"},{"id":"BG01_DESK_FG_NIGHT","slot":"desk","phase":"night","optional":true,"anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG_NIGHT.b7f8a20eca.webp"},{"id":"BG01_PROP_MUG_SHADOW","slot":"prop","group":"mug","anchor":[1068,898,235,87],"src":"assets/BG01_PROP_MUG_SHADOW.c2b23c7bf7.webp"},{"id":"BG01_PROP_MUG","slot":"prop","group":"mug","anchor":[1092,769,184,169],"src":"assets/BG01_PROP_MUG.e2c9f7a456.webp"},{"id":"BG01_PROP_MUG_NIGHT","slot":"prop","group":"mug","phase":"night","optional":true,"anchor":[1092,769,184,169],"src":"assets/BG01_PROP_MUG_NIGHT.5922d69da4.webp"}],"groups":{"mug":{"origin_from":"BG01_PROP_MUG","bottom_center":[1300,872],"scale":0.92}},"fx":{"petals":{"slot":"outside","rect":[900,0,636,560],"count":18,"calm":8,"night":[0.47,0.47,0.53],"res":1.5},"steam":{"slot":"near","rect":[1196,560,180,190],"origin":[1286,726],"count":9,"calm":5,"night":[0.36,0.29,0.24],"res":0.6}},"lamp":{"at":[430,640],"radius":1150},"blink":{"on":"CH01_READ_BASE","frames":[{"id":"CH01_READ_BLINK_02","optional":true,"anchor":[794,280,162,55],"src":"assets/CH01_READ_BLINK_02.6e6769d6df.webp","night":{"src":"assets/CH01_READ_BLINK_02_NIGHT.e101bb188b.webp","anchor":[794,280,162,55]}},{"id":"CH01_READ_BLINK_03","optional":true,"anchor":[794,280,162,55],"src":"assets/CH01_READ_BLINK_03.fb8b1f1ea4.webp","night":{"src":"assets/CH01_READ_BLINK_03_NIGHT.628e9fa99b.webp","anchor":[794,280,162,55]}}]},"face":{"on":"CH01_READ_BASE","parts":{"lookEyes":{"id":"CH01_READ_LOOK_EYES","optional":true,"anchor":[794,273,162,61],"src":"assets/CH01_READ_LOOK_EYES.6c45b6b784.webp","night":{"src":"assets/CH01_READ_LOOK_EYES_NIGHT.66ff76034a.webp","anchor":[794,273,162,61]}},"lookMouth":{"id":"CH01_READ_LOOK_MOUTH","optional":true,"anchor":[868,367,58,31],"src":"assets/CH01_READ_LOOK_MOUTH.85fe1d981f.webp","night":{"src":"assets/CH01_READ_LOOK_MOUTH_NIGHT.3c47236764.webp","anchor":[868,367,58,31]}},"talkMouth":{"id":"CH01_READ_TALK_MOUTH","optional":true,"anchor":[868,367,58,31],"src":"assets/CH01_READ_TALK_MOUTH.883007220e.webp","night":{"src":"assets/CH01_READ_TALK_MOUTH_NIGHT.9d46618668.webp","anchor":[868,367,58,31]}}}},"glass":[908,0,628,538]};
+OT.SCENE = {"id":"ch01-spring-afternoon","character":"CH01","season":"spring","base":[1536,1024],"safe":[115,175,1421,876],"focus":[800,500],"layers":[{"id":"BG01_WINDOW_SPRING_DAY","slot":"window","anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_SPRING_DAY.349ea035b6.webp"},{"id":"BG01_WINDOW_NIGHT","slot":"window","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_NIGHT.0208c38770.webp"},{"id":"BG01_ROOM_DAY","slot":"room","anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_DAY.a254650da4.webp"},{"id":"BG01_ROOM_NIGHT","slot":"room","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_NIGHT.a5ad3abefe.webp"},{"id":"CH01_READ_BASE","slot":"char","breath":{"period":4.6,"scaleX":1.002,"scaleY":1.006},"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE.30684bb946.webp"},{"id":"CH01_READ_BASE_NIGHT","slot":"char","in":"CH01_READ_BASE","phase":"night","optional":true,"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE_NIGHT.29a3a490c7.webp"},{"id":"BG01_DESK_FG","slot":"desk","anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG.1acb839c56.webp"},{"id":"BG01_DESK_FG_NIGHT","slot":"desk","phase":"night","optional":true,"anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG_NIGHT.b7f8a20eca.webp"},{"id":"BG01_PROP_MUG_SHADOW","slot":"prop","group":"mug","anchor":[1068,898,235,87],"src":"assets/BG01_PROP_MUG_SHADOW.c2b23c7bf7.webp"},{"id":"BG01_PROP_MUG","slot":"prop","group":"mug","anchor":[1092,769,184,169],"src":"assets/BG01_PROP_MUG.e2c9f7a456.webp"},{"id":"BG01_PROP_MUG_NIGHT","slot":"prop","group":"mug","phase":"night","optional":true,"anchor":[1092,769,184,169],"src":"assets/BG01_PROP_MUG_NIGHT.5922d69da4.webp"}],"groups":{"mug":{"origin_from":"BG01_PROP_MUG","bottom_center":[1300,872],"scale":0.92}},"fx":{"petals":{"slot":"outside","rect":[900,0,636,560],"count":18,"calm":8,"night":[0.47,0.47,0.53],"res":1.5},"steam":{"slot":"near","rect":[1196,560,180,190],"origin":[1286,726],"count":9,"calm":5,"night":[0.36,0.29,0.24],"res":0.6}},"lamp":{"at":[430,640],"radius":1150},"blink":{"on":"CH01_READ_BASE","frames":[{"id":"CH01_READ_BLINK_02","optional":true,"anchor":[794,280,162,55],"src":"assets/CH01_READ_BLINK_02.6e6769d6df.webp","night":{"src":"assets/CH01_READ_BLINK_02_NIGHT.e101bb188b.webp","anchor":[794,280,162,55]}},{"id":"CH01_READ_BLINK_03","optional":true,"anchor":[794,280,162,55],"src":"assets/CH01_READ_BLINK_03.fb8b1f1ea4.webp","night":{"src":"assets/CH01_READ_BLINK_03_NIGHT.628e9fa99b.webp","anchor":[794,280,162,55]}}]},"face":{"on":"CH01_READ_BASE","parts":{"lookEyes":{"id":"CH01_READ_LOOK_EYES","optional":true,"anchor":[794,273,162,61],"src":"assets/CH01_READ_LOOK_EYES.6c45b6b784.webp","night":{"src":"assets/CH01_READ_LOOK_EYES_NIGHT.66ff76034a.webp","anchor":[794,273,162,61]}},"lookMouth":{"id":"CH01_READ_LOOK_MOUTH","optional":true,"anchor":[868,367,58,31],"src":"assets/CH01_READ_LOOK_MOUTH.85fe1d981f.webp","night":{"src":"assets/CH01_READ_LOOK_MOUTH_NIGHT.3c47236764.webp","anchor":[868,367,58,31]}},"talkMouth":{"id":"CH01_READ_TALK_MOUTH","optional":true,"anchor":[868,367,58,31],"src":"assets/CH01_READ_TALK_MOUTH.883007220e.webp","night":{"src":"assets/CH01_READ_TALK_MOUTH_NIGHT.9d46618668.webp","anchor":[868,367,58,31]}}}},"gaze":{"every":[10,20],"look":[2,3],"away":5,"delay":1},"glass":[908,0,628,538]};
 // ---- src/main.js
 // はじまり：舞台・粒・時間帯・時計・設定をつなぐ（中身はデータ OT.SCENE から）
 OT.start = () => {
@@ -881,6 +963,7 @@ OT.start = () => {
 
   const face = scene.face ? new OT.Face(st, scene.face, blink) : null;
   if (face) OT.visHooks.push((hidden) => hidden && face.back());
+  let gaze = null; // 自分からこっちを見る（下で、色を決めてから作る）
 
   st.bake.load(); // 絵を読む（瞬き・表情の差分も足したあと）
   const daylight = new OT.Daylight(st);
@@ -896,7 +979,8 @@ OT.start = () => {
     const now = performance.now();
     if (now - since > 1000) {
       const mem = performance.memory ? ` ・ メモリ ${(performance.memory.usedJSHeapSize / 1048576).toFixed(0)}MB` : "";
-      panel.meter(`粒 ${OT.fxFps()}fps 目標 → ${(frames * 1000 / (now - since)).toFixed(0)}fps${mem}`);
+      const next = gaze ? ` ・ 次にこっちを見るまで 約${Math.ceil(gaze.minutesLeft())}分` : "";
+      panel.meter(`粒 ${OT.fxFps()}fps 目標 → ${(frames * 1000 / (now - since)).toFixed(0)}fps${mem}${next}`);
       frames = 0; since = now;
     }
   }, OT.fxFps);
@@ -907,7 +991,8 @@ OT.start = () => {
   daylight.start();
   clock.start();
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
-  OT.debug = { st, fx, blink, face, daylight, clock, panel };
+  if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
+  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel };
 };
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.start);
