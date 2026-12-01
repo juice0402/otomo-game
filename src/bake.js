@@ -35,7 +35,7 @@ OT.Bake = class {
     let X0 = box[0], Y0 = box[1], S = 1;
     if (o.group) { const g = o.group; X0 = g.ox + g.tx + g.s * (box[0] - g.ox); Y0 = g.oy + g.ty + g.s * (box[1] - g.oy); S = g.s; }
     const it = { el, ctx: el.getContext("2d"), w: box[2], h: box[3], sx: box[0] - ax, sy: box[1] - ay, iw: aw, ih: ah,
-      src: o.src, nightSrc: o.night || null, glass: !!o.glass, X0, Y0, S, day: null, night: null, out: null, baked: "" };
+      src: o.src, nightSrc: o.night || null, glass: !!o.glass, person: !!o.person, X0, Y0, S, day: null, night: null, out: null, baked: "" };
     this.items.push(it);
     return it;
   }
@@ -111,8 +111,10 @@ OT.Bake = class {
 
   prepare(p) {
     const { at, radius: R } = this.lamp;
+    // 人（と瞬き・表情）の夜の濃さ：外が暗いうちは夜の人のまま。日が差すあいだだけ昼の人へ（OT.PERSON_NIGHT）
+    const [plo, phi] = OT.PERSON_NIGHT || [0, 1], pt = OT.clamp((p.night - plo) / (phi - plo), 0, 1);
     return {
-      n: p.night,
+      n: p.night, pn: pt,
       out: p.out.slice(0, 3).map((c) => 1 - p.out[3] * (1 - (c | 0) / 255)), // 窓の外の色（multiply）
       skyA: p.sky[3], sky: p.sky.slice(0, 3).map((c) => (c | 0) / 255),   // 空の色（color）。上（空）ほど強く、下（道・家）は OT.SKY_LOW まで弱く
       gy: this.glass ? this.glass[1] : 0, gh: this.glass ? this.glass[3] : 1, low: OT.SKY_LOW == null ? 1 : OT.SKY_LOW,
@@ -125,15 +127,15 @@ OT.Bake = class {
   // 1行ぶん計算する
   row(it, P, y) {
     const D = it.day, N = it.night, O = it.out.data, w = it.w;
-    const n = N ? P.n : 0, Y = it.Y0 + it.S * y, dy = Y - P.ly, dy2 = dy * dy;
+    const n = N ? (it.person ? P.pn : P.n) : 0, Y = it.Y0 + it.S * y, dy = Y - P.ly, dy2 = dy * dy;
     const tint = P.ra > 0.0005, lamp = P.lo > 0.0005, glass = it.glass;
     const vert = OT.clamp((0.75 - (Y - P.gy) / P.gh) / 0.35, 0, 1); // 窓の上 4割は空・下 1/4 は道
     for (let x = 0, i = y * w * 4; x < w; x++, i += 4) {
       let a, r, g, b;
       if (n <= 0.001) { a = D[i + 3]; r = D[i]; g = D[i + 1]; b = D[i + 2]; }
       else if (n >= 0.999) { a = N[i + 3]; r = N[i]; g = N[i + 1]; b = N[i + 2]; } // 夜は昼の絵を使わない（ふちから昼の色がすけない）
-      else { // 夜の絵を濃さ n で昼の絵の上に
-        const an = (n * N[i + 3]) / 255, ad = (D[i + 3] / 255) * (1 - an), at = an + ad;
+      else { // 昼と夜を濃さ n でまぜる（すけ具合も色も n の割合。上に重ねると、半分すけた毛先で昼の色が半分になり光って見えた＝12/2）
+        const an = (n * N[i + 3]) / 255, ad = ((1 - n) * D[i + 3]) / 255, at = an + ad;
         if (at > 0) { r = (N[i] * an + D[i] * ad) / at; g = (N[i + 1] * an + D[i + 1] * ad) / at; b = (N[i + 2] * an + D[i + 2] * ad) / at; }
         else { r = g = b = 0; }
         a = at * 255;

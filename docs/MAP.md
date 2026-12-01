@@ -13,7 +13,7 @@
 | `src/face.js` | 表情：こっちを見てほほえむ（目と口）・話す（口を交互に）。そのあいだ瞬きは休む。差分は `OT.part`（昼と夜の版の組）。いつ出すかは未決定なので、いまは設定の「表情のためし」から |
 | `src/fx.js` | 粒の canvas：`Petals`（窓の外・部屋の層のうしろなのでガラスからだけ見える・窓を 6×5 マスに分けてマスごとの色）・`Steam`（マグの上）。置き時計モードで数と fps を下げる。色は夜の倍率（scene の fx の `night`）＋ 時間の色（`OT.bake.tone`）。細かさは scene の fx の `res`（花びら 1.5・湯気 0.6） |
 | `src/daylight.js` | 時間帯：時刻 → 表の色をまぜて `bake.set`（30秒ごと・裏からもどったとき）。変わらないあいだは何もしない |
-| `src/data/daylight.js` | 時間帯の色の表（時ごと）：窓の外の光・空の色（sky＝窓の空らしい所に color・家や木は `SKY_LOW` だけ）・部屋の光・ランプ・夜の絵の濃さ。色は彩度ひかえめ（窓と部屋を同じ光の色に） |
+| `src/data/daylight.js` | 時間帯の色の表（時ごと）：窓の外の光・空の色（sky＝窓の空らしい所に color・家や木は `SKY_LOW` だけ）・部屋の光・ランプ・夜の絵の濃さ。色は彩度ひかえめ（窓と部屋を同じ光の色に）。`PERSON_NIGHT`＝人（と差分）が昼の人へ変わる夜の濃さの幅（外が暗いうちは夜の人のまま） |
 | `src/clock.js` | 時計（1分に1回だけ書きかえ） |
 | `src/panel.js` | 右下の設定：置き時計モード・画面を消さない（Wake Lock）・時間のためし・fps とメモリの表示 |
 | `src/main.js` | はじまり：つなぐだけ |
@@ -36,7 +36,8 @@
 | `tools/art/make_layers.py` | `art/source/` → `art/layers/`（透明つきの PNG・`layers.json` に位置とガラスの外わく）と `art/web/`（ゲームで読む WebP・試し）。何をどう作るかは `chars/<場面>/art.json`。Python（numpy・Pillow・scipy） |
 | `tools/art/lib.py` | 絵の道具：緑を抜く・ふちの色・色合わせ・影・夜の人（ふちのおさえ）・夜の色・目と口の形・相似変換・差分（髪の束を残す・点をうめる）・WebP |
 | `tools/art/measure.py` | 組みこむ前に測る：表情の絵のずれ（眉・鼻・くちびる・目）と方眼のアップ・好きな所の方眼・夜／昼の明るさの比（粒の夜の倍率） |
-| `tools/check/check_art.py` | 点検（ブラウザで撮る・ゲームには入らない）：faces（表情で輪郭・髪が動かないか・0 が合格）・rim（夜のふち）・compare（前の版とピクセル）・perf（こま/秒と CPU） |
+| `tools/art/tune_light.py` | 時間の表の明け方・夕方の行を、外の明るさにそろえる値（night と outside の強さ）を計算する。使い方は `docs/art-pipeline.md` の「外の明るさにそろえる」 |
+| `tools/check/check_art.py` | 点検（ブラウザで撮る・ゲームには入らない）：faces（表情で輪郭・髪が動かないか・0 が合格）・rim（夜のふち）・compare（前の版とピクセル）・perf（こま/秒と CPU）・light（明け方・夕方に部屋・人・机が外の明るさにそろって変わるか。時間の表を変えたら必ず） |
 | `art/layers/`・`art/web/` | 自動で作る（読まない・手で直さない） |
 | `art/fonts/` | 時計の数字：Shippori Mincho 500 の数字と「:」だけ（OFL・`OFL.txt`） |
 

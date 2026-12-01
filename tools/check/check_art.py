@@ -6,7 +6,8 @@
   rim      夜のふち（art.json の check.rim の所）を昼と夜で並べる。髪や服のふちが光っていないかを目で見る
   perf     スマホの横画面で、昼・夕方・夜 × ふつう・置き時計モードの、画面のこま/秒と CPU（Linux のみ）
   compare  --ref（git の枝やコミット）の版と、いまの版を、昼・夕方・夜でピクセルくらべ（変えていない所が同じか）
-  all      faces・rim・perf（--ref があれば compare も）
+  light    明け方・夕方の明るさ：部屋・人・机が外（窓から見える所）の明るさにそろって変わるか（夜 0・昼 1 で外との差 ±0.08 まで）
+  all      faces・rim・perf・light（--ref があれば compare も）
 いるもの:  Python の playwright・numpy・scipy・Pillow と Chrome（CHROME で場所を指定できる）。くわしくは docs/art-pipeline.md
 """
 import argparse
@@ -232,9 +233,45 @@ def compare(b, url, ref, out, hours=(14, 17.33, 21)):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+LIGHT = """() => {
+  const it = OT.bake.items, slot = (n) => it.find((x) => x.el.closest('.slot-' + n));
+  const win = it.find((x) => x.glass), room = slot('room'), desk = slot('desk'), per = it.find((x) => x.person);
+  const A = (o, X, Y) => { const x = Math.round(X - o.X0), y = Math.round(Y - o.Y0); return x < 0 || y < 0 || x >= o.w || y >= o.h ? 0 : o.out.data[(y * o.w + x) * 4 + 3] / 255; };
+  const mean = (o, k) => { let s = 0, w = 0; const d = o.out.data;
+    for (let y = 0; y < o.h; y += 3) for (let x = 0; x < o.w; x += 3) { const i = (y * o.w + x) * 4, a = d[i + 3] / 255 * k(o.X0 + x, o.Y0 + y); if (a <= 0) continue;
+      s += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) * a; w += a; } return w ? s / w : 0; };
+  return { 外: mean(win, (X, Y) => (1 - A(room, X, Y)) * (1 - A(per, X, Y))), 部屋: mean(room, (X, Y) => 1 - A(per, X, Y)), 人: mean(per, () => 1), 机: mean(desk, () => 1) };
+}"""
+
+
+def light(b, url, hours):
+    """時間ごとの明るさ：外（ガラスから見える所）・部屋・人・机を、夜（22時）＝0・昼（12時）＝1 にして、外との差を出す"""
+    ctx, pg = open_page(b, url, 12, dsf=0.5)
+    R = {}
+    for h in [12, 22] + hours:
+        pg.evaluate(SETUP, h)
+        R[h] = pg.evaluate(LIGHT)
+    ctx.close()
+    keys = list(R[12])
+    rel = lambda h, k: (R[h][k] - R[22][k]) / ((R[12][k] - R[22][k]) or 1)
+    print("明るさ（夜 0・昼 1）  時刻  " + "  ".join(keys) + "  （外との差）")
+    bad = 0
+    for h in hours:
+        v = [rel(h, k) for k in keys]
+        d = [x - v[0] for x in v[1:]]
+        flag = ""
+        if min(v) < -0.03: flag += " ←夜より暗い"
+        if max(abs(x) for x in d) > 0.08: flag += " ←外とずれ"
+        bad += bool(flag)
+        print(f"  {h:>5}  " + " ".join(f"{x:5.2f}" for x in v) + "  （" + " ".join(f"{x:+.2f}" for x in d) + "）" + flag)
+    print("  合格の目安：外との差 ±0.08 まで・夜より暗い所なし（印のついた行が", bad, "）")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", nargs="?", default="all", choices=["faces", "rim", "perf", "compare", "all"])
+    ap.add_argument("what", nargs="?", default="all", choices=["faces", "rim", "perf", "compare", "light", "all"])
+    ap.add_argument("--light-hours", default="4.75,5,5.25,5.5,5.75,6,6.25,6.5,6.75,7,16.5,17,17.25,17.5,17.75,18,18.2,18.4,18.6,18.8,19,19.5",
+                    help="light で測る時刻（カンマ区切り）")
     ap.add_argument("--ref", help="くらべる前の版（git の枝・コミット）")
     ap.add_argument("--art", default=str(ROOT / "chars" / "ch01" / "art.json"))
     ap.add_argument("--hours", default="14,21", help="faces を撮る時刻（カンマ区切り）")
@@ -255,6 +292,8 @@ def main():
             rim(b, url, art, out)
         if a.what in ("perf", "all"):
             perf(b, url)
+        if a.what in ("light", "all"):
+            light(b, url, [float(x) for x in a.light_hours.split(",")])
         if a.what == "compare" or (a.what == "all" and a.ref):
             if not a.ref:
                 sys.exit("compare には --ref がいる（例：--ref main）")
