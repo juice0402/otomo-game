@@ -30,7 +30,7 @@
 | --- | --- |
 | `art/references/` | 承認済みの設定画（1448×1086）と、しおりの列の切り出し `ch01_ref.png`（x4〜446・y155〜885）。変えない |
 | `art/source/` | Codex の絵（PNG のまま）。`ch01-spring-kv.png`＝承認済みの完成画面・ほかは切り分け |
-| `tools/art/make_layers.py` | `art/source/` → `art/layers/`（透明つきの PNG・`layers.json` に位置）と `art/web/`（ゲームで読む WebP・試し）。緑を抜く・人とマグの色は KV から・ふちの色は内側から・部屋と窓は KV に色合わせ・机の手前を切る・マグの影を KV から取り出す。Python（numpy・Pillow・scipy） |
+| `tools/art/make_layers.py` | `art/source/` → `art/layers/`（透明つきの PNG・`layers.json` に位置）と `art/web/`（ゲームで読む WebP・試し）。緑を抜く・人とマグの色は KV から・ふちの色は内側から・部屋と窓は KV に色合わせ・机の手前を切る・マグの影を KV から取り出す・顔の差分（瞬き・見る目・見る口・話す口）は目と口の形のまわりだけ（表情の絵の目と口を KV の目じり・目がしら・口の角に合わせてうつす。輪郭・髪・眉は KV のまま、目のまわりの KV の髪の束は上に残す）。Python（numpy・Pillow・scipy） |
 | `art/layers/`・`art/web/` | 自動で作る（読まない・手で直さない） |
 | `art/fonts/` | 時計の数字：Shippori Mincho 500 の数字と「:」だけ（OFL・`OFL.txt`） |
 

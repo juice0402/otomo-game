@@ -99,46 +99,46 @@
     "CH01_READ_BLINK_02": {
       "file": "CH01_READ_BLINK_02.png",
       "anchor": [
-        777,
-        240,
-        208,
-        120
+        794,
+        280,
+        162,
+        55
       ]
     },
     "CH01_READ_BLINK_03": {
       "file": "CH01_READ_BLINK_03.png",
       "anchor": [
-        777,
-        240,
-        208,
-        120
+        794,
+        280,
+        162,
+        55
       ]
     },
     "CH01_READ_LOOK_EYES": {
       "file": "CH01_READ_LOOK_EYES.png",
       "anchor": [
-        773,
-        254,
-        218,
-        99
+        794,
+        273,
+        162,
+        61
       ]
     },
     "CH01_READ_LOOK_MOUTH": {
       "file": "CH01_READ_LOOK_MOUTH.png",
       "anchor": [
-        815,
-        350,
-        150,
-        80
+        868,
+        367,
+        58,
+        31
       ]
     },
     "CH01_READ_TALK_MOUTH": {
       "file": "CH01_READ_TALK_MOUTH.png",
       "anchor": [
-        815,
-        350,
-        150,
-        80
+        868,
+        367,
+        58,
+        31
       ]
     }
   }
