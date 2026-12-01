@@ -9,17 +9,21 @@ OT.FxCanvas = class {
     this.k = 1;
     this.level = -1;
   }
-  // 夜の色：昼の色に、データの night（夜の倍率）を夜の濃さ（OT.night）だけかける。変わったときだけ作りなおす
+  // 色：昼の色に、データの night（夜の倍率）を夜の濃さだけかけ、そのあと舞台のその場所の時間の色（bake.js）をかける
+  // 時間の色が変わったときだけ作りなおす
   tone() {
-    const n = OT.night || 0;
-    if (this.img && Math.abs(n - this.level) < 0.01) return;
-    this.level = n;
+    const b = OT.bake, key = b ? b.key : "";
+    if (this.img && key === this.level) return;
+    this.level = key;
+    const n = b && b.p ? b.p.night : 0;
     const m = (this.cfg.night || [1, 1, 1]).map((v) => 1 + (v - 1) * n);
-    this.img = this.paint(m);
+    const color = (rgb, X, Y, glass) => { const c = rgb.map((v, j) => v * m[j]); return b ? b.tone(c, X, Y, glass) : c; };
+    this.img = this.paint(color);
   }
   resize(stageScale) {
     const [, , w, h] = this.rect;
-    this.k = stageScale * Math.min(window.devicePixelRatio || 1, 1.5);
+    // 細かさ：ぼやけた粒なので、画面の点の細かさまではいらない（毎こま作る絵が小さいほど軽い）。scene の fx の res（端末の点の何倍まで）
+    this.k = stageScale * Math.min(window.devicePixelRatio || 1, this.cfg.res || 1);
     this.canvas.width = Math.max(1, Math.round(w * this.k));
     this.canvas.height = Math.max(1, Math.round(h * this.k));
   }
@@ -44,16 +48,28 @@ OT.Petals = class extends OT.FxCanvas {
     this.list = [];
     this.t = 0;
   }
-  paint(m) {
-    const c = (r, g, b, a) => `rgba(${(r * m[0]) | 0},${(g * m[1]) | 0},${(b * m[2]) | 0},${a})`;
-    return sprite(28, 18, (g, w, h) => {
-      const gr = g.createRadialGradient(w * 0.45, h * 0.5, 1, w / 2, h / 2, w / 2);
-      gr.addColorStop(0, c(255, 236, 242, 1));
-      gr.addColorStop(0.7, c(247, 196, 212, 0.95));
-      gr.addColorStop(1, c(238, 170, 192, 0));
-      g.fillStyle = gr;
-      g.beginPath(); g.ellipse(w / 2, h / 2, w / 2, h / 2.3, 0, 0, Math.PI * 2); g.fill();
-    });
+  // 窓の中を 6×5 マスに分け、マスごとにその場所の色の花びらを作る（ランプや部屋の色は場所で変わるため）
+  paint(color) {
+    const [x0, y0, w0, h0] = this.rect, COLS = 6, ROWS = 5;
+    this.grid = { COLS, ROWS, cw: w0 / COLS, ch: h0 / ROWS };
+    const out = [];
+    for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) {
+      const X = x0 + (q + 0.5) * this.grid.cw, Y = y0 + (r + 0.5) * this.grid.ch;
+      const c = (rgb, a) => `rgba(${color(rgb, X, Y, true).map((v) => v | 0)},${a})`;
+      out.push(sprite(28, 18, (g, w, h) => {
+        const gr = g.createRadialGradient(w * 0.45, h * 0.5, 1, w / 2, h / 2, w / 2);
+        gr.addColorStop(0, c([255, 236, 242], 1));
+        gr.addColorStop(0.7, c([247, 196, 212], 0.95));
+        gr.addColorStop(1, c([238, 170, 192], 0));
+        g.fillStyle = gr;
+        g.beginPath(); g.ellipse(w / 2, h / 2, w / 2, h / 2.3, 0, 0, Math.PI * 2); g.fill();
+      }));
+    }
+    return out;
+  }
+  at(x, y) {
+    const G = this.grid;
+    return this.img[OT.clamp(Math.floor(y / G.ch), 0, G.ROWS - 1) * G.COLS + OT.clamp(Math.floor(x / G.cw), 0, G.COLS - 1)];
   }
   spawn(p, anywhere) {
     const [, , w, h] = this.rect;
@@ -89,7 +105,7 @@ OT.Petals = class extends OT.FxCanvas {
       g.translate(p.x, p.y);
       g.rotate(p.rot);
       g.scale(1, 0.25 + 0.75 * Math.abs(Math.cos(p.flip)));
-      g.drawImage(this.img, -p.size, -p.size * 0.65, p.size * 2, p.size * 1.3);
+      g.drawImage(this.at(p.x, p.y), -p.size, -p.size * 0.65, p.size * 2, p.size * 1.3);
       g.restore();
     }
   }
@@ -104,8 +120,8 @@ OT.Steam = class extends OT.FxCanvas {
     this.list = [];
     this.t = 0;
   }
-  paint(m) {
-    const [r, g, b] = m.map((v) => (255 * v) | 0);
+  paint(color) {
+    const [r, g, b] = color([255, 255, 255], this.cfg.origin[0], this.cfg.origin[1] - 50, false).map((v) => v | 0);
     return sprite(64, 64, (ctx, w) => {
       const gr = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
       gr.addColorStop(0, `rgba(${r},${g},${b},1)`);

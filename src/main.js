@@ -3,6 +3,7 @@ OT.start = () => {
   const root = document.getElementById("app");
   const scene = OT.SCENE;
   const st = OT.buildStage(root, scene);
+  OT.bake = st.bake;
 
   const fx = [];
   if (scene.fx.petals) fx.push(new OT.Petals(st.slots[scene.fx.petals.slot], scene.fx.petals));
@@ -14,7 +15,8 @@ OT.start = () => {
   const face = scene.face ? new OT.Face(st, scene.face, blink) : null;
   if (face) OT.visHooks.push((hidden) => hidden && face.back());
 
-  const daylight = new OT.Daylight(st, scene);
+  st.bake.load(); // 絵を読む（瞬き・表情の差分も足したあと）
+  const daylight = new OT.Daylight(st);
   const clock = new OT.Clock(root);
   const panel = new OT.Panel(root, daylight, clock, face);
 

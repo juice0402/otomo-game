@@ -30,13 +30,14 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "art"))
 from lib import lid_shape  # noqa: E402
 
-SETUP = """(h) => {
+SETUP = """async (h) => {
   const d = OT.debug;
   OT.loops.forEach((l) => l.stop());
   if (d.blink) d.blink.stop();
   if (d.face) { d.face.clear(); d.face.set([]); }
   Object.values(d.st.holders).forEach((x) => (x.el.style.transform = "none"));
   OT.timeOverride = h; d.daylight.apply(true);
+  if (OT.bake && OT.bake.idle) await OT.bake.idle(); // 時間の色を焼き終わるまで待つ
 }"""
 HIDE = ".clock,.panel-btn,.panel{display:none!important}"
 
@@ -63,7 +64,7 @@ def open_page(b, url, hour, dsf=2, size=(1536, 1024), particles=False):
     pg = ctx.new_page()
     pg.goto(url)
     pg.wait_for_function("() => window.OT && OT.debug")
-    pg.add_style_tag(content=HIDE + ("" if particles else "canvas{display:none!important}"))
+    pg.add_style_tag(content=HIDE + ("" if particles else "canvas.fx{display:none!important}"))
     pg.evaluate(SETUP, hour)
     pg.wait_for_timeout(1300)
     return ctx, pg

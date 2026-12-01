@@ -1,7 +1,7 @@
 /* VOICE occasion, hushed: a quiet room to spend hours in
    IDEA the view across your own desk, someone reading on the far side
    PICTURE the layered room itself, full bleed, breathing a little
-   COLOUR one fixed world: the painting, warm cream text, dusk and night by tints
+   COLOUR one fixed world: the painting, warm cream text, dawn, dusk and night baked into the layers
    TYPE Shippori Mincho digits for the clock + system mincho for the date
    LAYOUT stage covers the screen; clock top left, one quiet button bottom right */
 :root{color-scheme:dark;padding:0!important;--ink:#fbf4ea;--shade:rgba(43,34,29,.86);--edge:rgba(255,248,236,.45);--accent:#c9a27e}
@@ -14,13 +14,8 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .slot{position:absolute;inset:0;pointer-events:none}
 .layer,.fx{position:absolute;display:block;max-width:none}
 .fill{left:0;top:0;width:100%;height:100%}
-.night-layer{opacity:0}
 .group{position:absolute;left:0;top:0;width:0;height:0}
 .breath{transform-origin:50% 100%;will-change:transform}
-.tint{position:absolute;inset:0;mix-blend-mode:multiply;opacity:0}
-.sky{mix-blend-mode:color}
-.lamp{position:absolute;inset:0;mix-blend-mode:screen;opacity:0}
-.fast-light .tint,.fast-light .lamp,.fast-light .night-layer{transition:opacity .5s linear,background-color .5s linear}
 .clock{position:fixed;left:calc(max(3vw,16px) + env(safe-area-inset-left,0px));top:calc(max(2.6vh,12px) + env(safe-area-inset-top,0px));text-shadow:0 1px 10px rgba(40,24,12,.6),0 0 2px rgba(40,24,12,.35);pointer-events:none}
 .clock-time{font-family:"OtomoDigits","Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(32px,7.5vh,64px);line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .clock-date{font-size:clamp(13px,2.5vh,18px);margin-top:.4em;letter-spacing:.04em;white-space:nowrap}
