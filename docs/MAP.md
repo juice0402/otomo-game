@@ -22,15 +22,20 @@
 | 場所 | 役目 |
 | --- | --- |
 | `chars/ch01/scene.json` | しおり・春の午後の場面：層と重ね順（phase: night＝夜の絵・in＝呼吸する入れ物の中・optional＝まだなくてもよい）・safe（切らない所）・focus・glass（窓のガラス＝部屋の絵が透けている所の外わく）・呼吸・瞬き・表情（差分の夜の版はビルドが <ID>_NIGHT を見つけてつなぐ）・粒の夜の色（花びら＝夜の桜と夜空の間・湯気＝夜の壁の明るさの比）・マグの置き場所・粒・ランプの位置。共通のコードはキャラの名前を知らない |
+| `chars/ch01/art.json` | しおり・春の午後の**絵の作り方**（`make_layers.py` が読む）：KV・小物と影・人・部屋・窓・机・夜の版と夜の色・顔の差分（目と口の位置・形・ずれの直し）・点検の所。書き方は `docs/art-pipeline.md` |
 | `docs/asset-manifest.json` | 素材台帳（ID・分類 A/C・道具・依頼書・位置・点検の結果） |
 | `docs/art-direction.md` | Codex の固定文（仕様書 §11）と発注票（§12） |
+| `docs/art-pipeline.md` | **絵の作り方のしくみ**：流れ・art.json・表情の差分・夜の版・粒の夜の色・点検・新しいキャラの足し方・落とし穴 |
 
 ## 絵と字
 | 場所 | 役目 |
 | --- | --- |
 | `art/references/` | 承認済みの設定画（1448×1086）と、しおりの列の切り出し `ch01_ref.png`（x4〜446・y155〜885）。変えない |
 | `art/source/` | Codex の絵（PNG のまま）。`ch01-spring-kv.png`＝承認済みの完成画面・ほかは切り分け |
-| `tools/art/make_layers.py` | `art/source/` → `art/layers/`（透明つきの PNG・`layers.json` に位置）と `art/web/`（ゲームで読む WebP・試し）。緑を抜く・人とマグの色は KV から・ふちの色は内側から・部屋と窓は KV に色合わせ・机の手前を切る・マグの影を KV から取り出す・夜の人は窓の光で明るいふちをおさえて夜の色をのせる（人・マグ・差分の `_NIGHT`。色は CHAR_TINT・MUG_TINT）・顔の差分（瞬き・見る目・見る口・話す口）は目と口の形のまわりだけ（表情の絵の目と口を KV の目じり・目がしら・口の角に合わせてうつす。輪郭・髪・眉は KV のまま、目のまわりの KV の髪の束は上に残す）。Python（numpy・Pillow・scipy） |
+| `tools/art/make_layers.py` | `art/source/` → `art/layers/`（透明つきの PNG・`layers.json` に位置とガラスの外わく）と `art/web/`（ゲームで読む WebP・試し）。何をどう作るかは `chars/<場面>/art.json`。Python（numpy・Pillow・scipy） |
+| `tools/art/lib.py` | 絵の道具：緑を抜く・ふちの色・色合わせ・影・夜の人（ふちのおさえ）・夜の色・目と口の形・相似変換・差分（髪の束を残す・点をうめる）・WebP |
+| `tools/art/measure.py` | 組みこむ前に測る：表情の絵のずれ（眉・鼻・くちびる・目）と方眼のアップ・好きな所の方眼・夜／昼の明るさの比（粒の夜の倍率） |
+| `tools/check/check_art.py` | 点検（ブラウザで撮る・ゲームには入らない）：faces（表情で輪郭・髪が動かないか・0 が合格）・rim（夜のふち）・compare（前の版とピクセル）・perf（こま/秒と CPU） |
 | `art/layers/`・`art/web/` | 自動で作る（読まない・手で直さない） |
 | `art/fonts/` | 時計の数字：Shippori Mincho 500 の数字と「:」だけ（OFL・`OFL.txt`） |
 

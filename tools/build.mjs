@@ -24,7 +24,8 @@ const asset = (file) => {
   return `assets/${name}`; // 相対パス（頭に / をつけない）
 };
 
-const layers = JSON.parse(readFileSync(P("art/layers/layers.json"), "utf8")).layers;
+const meta = JSON.parse(readFileSync(P("art/layers/layers.json"), "utf8"));
+const layers = meta.layers;
 const scenes = SCENES.map((f) => {
   const s = JSON.parse(readFileSync(P(f), "utf8"));
   const resolve = (L) => {
@@ -36,6 +37,7 @@ const scenes = SCENES.map((f) => {
     return { ...L, anchor: meta.anchor, src: asset(`art/web/${L.id}.webp`) };
   };
   s.layers = s.layers.map(resolve).filter(Boolean);
+  if (!s.glass && meta.glass) s.glass = meta.glass; // 窓のガラスの外わく（make_layers.py が測る）
   // 差分（瞬き・表情）：<ID>_NIGHT があれば夜の版も（夜の人と同じ色をのせた絵）
   const part = (id) => {
     const r = resolve({ id, optional: true });
