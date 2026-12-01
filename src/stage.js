@@ -1,6 +1,7 @@
 // 舞台：層を重ねて、画面いっぱいに拡大する（cover）。大事な所（safe）は切らない
-// 重ねる順（仕様書 §14）：窓の外 → 外の粒 → 外の色 → 部屋 → 人 → 机の手前 → 小物 → 手前の粒 → 部屋の色 → ランプの光
-OT.SLOTS = ["window", "outside", "outsideTint", "room", "char", "desk", "prop", "near", "roomTint", "lamp"];
+// 重ねる順（仕様書 §14）：窓の外 → 外の粒（花びら）→ 部屋 → 人 → 机の手前 → 小物 → 手前の粒（湯気）
+// 時間の色（外の色・空の色・部屋の色・ランプ）と昼夜の切りかえは、画面で重ねず絵に焼きこむ（bake.js）
+OT.SLOTS = ["window", "outside", "room", "char", "desk", "prop", "near"];
 
 OT.buildStage = (root, scene) => {
   const [W, H] = scene.base;
@@ -9,6 +10,7 @@ OT.buildStage = (root, scene) => {
   stage.style.height = H + "px";
   const slots = {};
   OT.SLOTS.forEach((name) => (slots[name] = OT.el("div", "slot slot-" + name, stage)));
+  const bake = new OT.Bake(scene);
 
   const groups = {};
   const holders = {};
@@ -17,22 +19,25 @@ OT.buildStage = (root, scene) => {
     e.style.width = w + "px"; e.style.height = h + "px";
   };
 
-  // 夜の絵の下の昼の絵（同じ入れ物の、前の昼の層）。夜が濃さ 1 のときは昼をかくす（ふちから昼の色がすけないように）
+  // 夜の絵は、同じ入れ物の前の昼の層といっしょに1枚に焼く（昼と夜を重ねて出さない）
   const lastDay = new Map();
   scene.layers.forEach((L) => {
     let parent = slots[L.slot];
     if (L.in) parent = holders[L.in].el; // 呼吸する入れ物の中（夜の人など）
+    let group = null;
     if (L.group) {
+      const g = scene.groups[L.group];
       if (!groups[L.group]) {
-        const g = scene.groups[L.group];
         const o = scene.layers.find((x) => x.id === g.origin_from).anchor;
         const ox = o[0] + o[2] / 2, oy = o[1] + o[3];
+        const tx = g.bottom_center[0] - ox, ty = g.bottom_center[1] - oy;
         const gEl = OT.el("div", "group", parent);
         gEl.style.transformOrigin = `${ox}px ${oy}px`;
-        gEl.style.transform = `translate(${g.bottom_center[0] - ox}px, ${g.bottom_center[1] - oy}px) scale(${g.scale})`;
-        groups[L.group] = gEl;
+        gEl.style.transform = `translate(${tx}px, ${ty}px) scale(${g.scale})`;
+        groups[L.group] = { el: gEl, ox, oy, tx, ty, s: g.scale };
       }
-      parent = groups[L.group];
+      group = groups[L.group];
+      parent = group.el;
     }
     // 呼吸する層は入れ物（div）ごと動かす：瞬きなどの差分も中に入れていっしょに動く
     let box = parent;
@@ -41,11 +46,14 @@ OT.buildStage = (root, scene) => {
       place(box, L.anchor);
       holders[L.id] = { el: box, anchor: L.anchor, breath: L.breath, phase: 0 };
     }
-    const img = OT.img(box, L.src);
-    if (L.breath || L.in) img.classList.add("fill");
-    else place(img, L.anchor);
-    if (L.phase === "night") { img.classList.add("night-layer"); img._day = lastDay.get(box); }
-    else lastDay.set(box, img);
+    if (L.phase === "night") {
+      const day = lastDay.get(box);
+      if (day) day.nightSrc = L.src;
+      return;
+    }
+    const crop = L.slot === "window" && scene.glass ? scene.glass : null; // 窓の外はガラスの所だけ見える
+    const it = bake.add({ parent: box, src: L.src, anchor: L.anchor, fill: !!(L.breath || L.in), crop, glass: L.slot === "window", group });
+    lastDay.set(box, it);
   });
 
   // 画面に合わせる：いっぱいに広げて、safe が入るように位置を決める
@@ -80,30 +88,15 @@ OT.buildStage = (root, scene) => {
     }
   };
 
-  return { el: stage, slots, holders, groups, view, fit, place, breathe };
+  return { el: stage, slots, holders, groups, view, fit, place, breathe, bake };
 };
 
-OT.img = (parent, src) => {
-  const img = OT.el("img", "layer", parent);
-  img.alt = "";
-  img.decoding = "async";
-  img.draggable = false;
-  img.src = src;
-  return img;
-};
-
-// 差分（瞬き・表情）の1枚：入れ物の中に昼の絵と（あれば）夜の絵を重ねる。出す・かくすは入れ物ごと
+// 差分（瞬き・表情）の1枚：入れ物の中に、昼と夜を1枚に焼いた canvas。出す・かくすは入れ物ごと
 OT.part = (st, holder, f) => {
   const box = OT.el("div", "layer", holder.el);
   const [x, y, w, h] = f.anchor;
   st.place(box, [x - holder.anchor[0], y - holder.anchor[1], w, h]);
-  const day = OT.img(box, f.src);
-  day.classList.add("fill");
-  if (f.night) {
-    const night = OT.img(box, f.night.src);
-    night.classList.add("fill", "night-layer");
-    night._day = day;
-  }
+  st.bake.add({ parent: box, src: f.src, night: f.night && f.night.src, anchor: f.anchor, fill: true });
   box.style.display = "none";
   return box;
 };
