@@ -36,13 +36,20 @@ const scenes = SCENES.map((f) => {
     return { ...L, anchor: meta.anchor, src: asset(`art/web/${L.id}.webp`) };
   };
   s.layers = s.layers.map(resolve).filter(Boolean);
+  // 差分（瞬き・表情）：<ID>_NIGHT があれば夜の版も（夜の人と同じ色をのせた絵）
+  const part = (id) => {
+    const r = resolve({ id, optional: true });
+    const n = r && resolve({ id: `${id}_NIGHT`, optional: true });
+    if (n) r.night = { src: n.src, anchor: n.anchor };
+    return r;
+  };
   if (s.blink) {
-    s.blink.frames = s.blink.frames.map((id) => resolve({ id, optional: true })).filter(Boolean);
+    s.blink.frames = s.blink.frames.map(part).filter(Boolean);
     if (!s.blink.frames.length) delete s.blink;
   }
   if (s.face) {
     for (const [k, id] of Object.entries(s.face.parts)) {
-      const r = resolve({ id, optional: true });
+      const r = part(id);
       if (r) s.face.parts[k] = r;
       else delete s.face.parts[k];
     }

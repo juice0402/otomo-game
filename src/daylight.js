@@ -14,6 +14,14 @@ const showAt = (el, o, fast) => {
   }
 };
 
+// 夜の絵が濃さ 1 のとき、下の昼の絵はかくす（半分すけたふちから昼の明るい色がすけないように・重ねる絵も減る）
+const dayAt = (el, night, fast) => {
+  clearTimeout(el._hideDay);
+  if (night < 0.999) el.style.display = "";
+  else if (fast) el._hideDay = setTimeout(() => (el.style.display = "none"), 600);
+  else el.style.display = "none";
+};
+
 OT.Daylight = class {
   constructor(st, scene) {
     // 重ねる色は見える所だけの大きさに（重ねの計算が小さくなる・見た目は同じ）
@@ -31,17 +39,8 @@ OT.Daylight = class {
     st.place(this.lamp, [x0, y0, x1 - x0, y1 - y0]);
     this.lamp.style.background =
       `radial-gradient(circle at ${at[0] - x0}px ${at[1] - y0}px, rgba(255,190,120,0.9) 0, rgba(255,170,96,0.3) ${radius * 0.3}px, rgba(255,150,80,0) ${reach}px)`;
-    // 夜は部屋と窓の外を夜の絵にする。昼の光で描かれた人と小物は、形のとおりに色を重ねて夜になじませる
-    this.tints = (scene.night_tint || []).map((t) => {
-      const L = scene.layers.find((x) => x.id === t.layer);
-      const parent = L.breath ? st.holders[L.id].el : L.group ? st.groups[L.group] : st.slots[L.slot];
-      const el = OT.el("div", "mask-tint", parent);
-      if (L.breath) el.classList.add("fill");
-      else st.place(el, L.anchor);
-      el.style.background = t.background;
-      el.style.webkitMaskImage = el.style.maskImage = `url("${L.src}")`;
-      return { el, strength: t.strength };
-    });
+    // 夜は夜の絵（部屋・窓の外・机の手前・人・マグ・瞬きと表情の差分）に切りかえる。人とマグの夜の色は絵にのせてある
+    // （前は画面で色を重ねていたが、半分すけたふちに色をぬって、輪郭が明るい線に見えたため）
     this.timer = 0;
   }
   at(hour) {
@@ -69,8 +68,10 @@ OT.Daylight = class {
     this.room.style.backgroundImage =
       `radial-gradient(circle at ${at[0]}px ${at[1]}px, rgb(${warm}) 0, rgb(${warm}) ${radius * 0.18}px, rgb(${r | 0},${g | 0},${b | 0}) ${radius}px)`;
     showAt(this.lamp, v.lamp * 0.45, fast);
-    document.querySelectorAll(".night-layer").forEach((el) => showAt(el, v.night, fast));
-    this.tints.forEach((t) => showAt(t.el, v.night * t.strength, fast));
+    document.querySelectorAll(".night-layer").forEach((el) => {
+      showAt(el, v.night, fast);
+      if (el._day) dayAt(el._day, v.night, fast);
+    });
   }
   start() {
     this.apply(true);

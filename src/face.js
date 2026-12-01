@@ -6,13 +6,7 @@ OT.Face = class {
     const holder = st.holders[cfg.on];
     this.blink = blink;
     this.parts = {};
-    for (const [key, f] of Object.entries(cfg.parts)) {
-      const img = OT.img(holder.el, f.src);
-      const [x, y, w, h] = f.anchor;
-      st.place(img, [x - holder.anchor[0], y - holder.anchor[1], w, h]);
-      img.style.display = "none";
-      this.parts[key] = img;
-    }
+    for (const [key, f] of Object.entries(cfg.parts)) this.parts[key] = OT.part(st, holder, f);
     this.timers = [];
   }
   set(keys) {
