@@ -10,7 +10,7 @@ const P = (...a) => join(ROOT, ...a);
 const ASSETS = P("assets");
 
 // 読む順（core が最初・main が最後）
-const JS = ["src/core.js", "src/data/daylight.js", "src/stage.js", "src/fx.js", "src/blink.js", "src/daylight.js", "src/clock.js", "src/panel.js"];
+const JS = ["src/core.js", "src/data/daylight.js", "src/stage.js", "src/fx.js", "src/blink.js", "src/face.js", "src/daylight.js", "src/clock.js", "src/panel.js"];
 const SCENES = ["chars/ch01/scene.json"];
 
 mkdirSync(ASSETS, { recursive: true });
@@ -39,6 +39,14 @@ const scenes = SCENES.map((f) => {
   if (s.blink) {
     s.blink.frames = s.blink.frames.map((id) => resolve({ id, optional: true })).filter(Boolean);
     if (!s.blink.frames.length) delete s.blink;
+  }
+  if (s.face) {
+    for (const [k, id] of Object.entries(s.face.parts)) {
+      const r = resolve({ id, optional: true });
+      if (r) s.face.parts[k] = r;
+      else delete s.face.parts[k];
+    }
+    if (!Object.keys(s.face.parts).length) delete s.face;
   }
   return s;
 });

@@ -53,10 +53,14 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .panel input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
 .panel input[type=range]{width:100%;height:32px;accent-color:var(--accent)}
 .panel button{font:inherit;font-size:14px;padding:8px 12px;min-height:40px;border-radius:10px;border:1px solid var(--edge);background:transparent;color:inherit;cursor:pointer}
+.btns{display:flex;gap:8px}
+.btns button{flex:1}
 .panel button:active{background:rgba(255,248,236,.12)}
 .rotate{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:none;justify-content:center;pointer-events:none}
 .rotate span{padding:8px 14px;border-radius:999px;background:var(--shade);font-size:14px}
 @media (orientation:portrait) and (max-width:820px){.rotate{display:flex}}
+.panel .row,.panel .note,.panel .meter{break-inside:avoid}
+@media (max-height:520px){.panel{width:min(560px,calc(100vw - 32px));columns:2;column-gap:20px;padding:8px 14px 10px;font-size:14px}.row{min-height:38px}.row.col{padding-top:0}.note{font-size:12px}}
 @media (prefers-reduced-motion:reduce){.breath{animation:none}}
 </style>
 </head>
@@ -403,6 +407,55 @@ OT.Blink = class {
   }
 };
 
+// ---- src/face.js
+// 表情：目と口のまわりだけの小さな絵を、呼吸する入れ物の中で差しかえる
+// look＝本から目を上げてこちらを見てほほえむ・talk＝その目で口を動かす。そのあいだ瞬きは休む
+// いつ・どれくらい見るか／話すかは未決定（仕様書 §19 の会話の頻度）なので、いまは設定の「ためし」からだけ
+OT.Face = class {
+  constructor(st, cfg, blink) {
+    const holder = st.holders[cfg.on];
+    this.blink = blink;
+    this.parts = {};
+    for (const [key, f] of Object.entries(cfg.parts)) {
+      const img = OT.img(holder.el, f.src);
+      const [x, y, w, h] = f.anchor;
+      st.place(img, [x - holder.anchor[0], y - holder.anchor[1], w, h]);
+      img.style.display = "none";
+      this.parts[key] = img;
+    }
+    this.timers = [];
+  }
+  set(keys) {
+    for (const [k, img] of Object.entries(this.parts)) img.style.display = keys.includes(k) ? "block" : "none";
+  }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  clear() { this.timers.forEach(clearTimeout); this.timers = []; }
+  look(ms = 4200) {
+    if (!this.parts.lookEyes) return;
+    this.clear();
+    if (this.blink) this.blink.stop();
+    this.set(["lookEyes", "lookMouth"]);
+    this.later(() => this.back(), ms);
+  }
+  talk(ms = 1800) {
+    if (!this.parts.talkMouth) return this.look();
+    this.look(ms + 1600);
+    let t = 500, open = false;
+    while (t < 500 + ms) {
+      open = !open;
+      const keys = ["lookEyes", open ? "talkMouth" : "lookMouth"];
+      this.later(() => this.set(keys), t);
+      t += 130 + Math.random() * 120;
+    }
+    this.later(() => this.set(["lookEyes", "lookMouth"]), t);
+  }
+  back() {
+    this.clear();
+    this.set([]);
+    if (this.blink && !document.hidden) this.blink.schedule();
+  }
+};
+
 // ---- src/daylight.js
 // 時間帯：端末の時刻から色を決めて、ゆっくり切りかえる（30秒ごと。動きは CSS の transition）
 OT.Daylight = class {
@@ -494,7 +547,7 @@ OT.Clock = class {
 // ---- src/panel.js
 // 設定：右下の小さなボタンから。置き時計モード・画面を消さない・時間のためし（試しの版だけ）
 OT.Panel = class {
-  constructor(root, daylight, clock) {
+  constructor(root, daylight, clock, face) {
     this.daylight = daylight;
     this.clock = clock;
     this.btn = OT.el("button", "panel-btn", root);
@@ -509,6 +562,8 @@ OT.Panel = class {
       <div class="row col"><span>時間のためし <b data-hour></b></span>
         <input type="range" min="0" max="24" step="0.25" data-k="hour">
         <button type="button" data-now>いまの時刻にもどす</button></div>
+      <div class="row col" data-face><span>表情のためし</span>
+        <div class="btns"><button type="button" data-look>こっちを見る</button><button type="button" data-talk>話す</button></div></div>
       <p class="meter" data-meter></p>`;
     this.q = (s) => this.box.querySelector(s);
     this.btn.addEventListener("click", (e) => { e.stopPropagation(); this.toggle(); });
@@ -530,6 +585,11 @@ OT.Panel = class {
     hour.addEventListener("input", () => { OT.timeOverride = +hour.value; this.showHour(); this.daylight.apply(true); this.clock.render(); });
     this.q("[data-now]").addEventListener("click", () => { OT.timeOverride = null; this.showHour(); this.daylight.apply(true); this.clock.render(); });
     this.showHour();
+
+    if (face) {
+      this.q("[data-look]").addEventListener("click", () => { this.toggle(false); face.look(); });
+      this.q("[data-talk]").addEventListener("click", () => { this.toggle(false); face.talk(); });
+    } else this.q("[data-face]").hidden = true;
   }
   toggle(force) {
     this.box.hidden = force == null ? !this.box.hidden : !force;
@@ -562,7 +622,7 @@ OT.Panel = class {
 };
 
 // ---- chars（データ）
-OT.SCENE = {"id":"ch01-spring-afternoon","character":"CH01","season":"spring","base":[1536,1024],"safe":[115,175,1421,876],"focus":[800,500],"layers":[{"id":"BG01_WINDOW_SPRING_DAY","slot":"window","anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_SPRING_DAY.349ea035b6.webp"},{"id":"BG01_WINDOW_NIGHT","slot":"window","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_NIGHT.0208c38770.webp"},{"id":"BG01_ROOM_DAY","slot":"room","anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_DAY.a254650da4.webp"},{"id":"BG01_ROOM_NIGHT","slot":"room","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_NIGHT.a5ad3abefe.webp"},{"id":"CH01_READ_BASE","slot":"char","breath":{"period":4.6,"scaleX":1.002,"scaleY":1.006},"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE.30684bb946.webp"},{"id":"CH01_READ_BASE_NIGHT","slot":"char","in":"CH01_READ_BASE","phase":"night","optional":true,"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE_NIGHT.3f4d7d2f1f.webp"},{"id":"BG01_DESK_FG","slot":"desk","anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG.1acb839c56.webp"},{"id":"BG01_DESK_FG_NIGHT","slot":"desk","phase":"night","optional":true,"anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG_NIGHT.b7f8a20eca.webp"},{"id":"BG01_PROP_MUG_SHADOW","slot":"prop","group":"mug","anchor":[1068,898,235,87],"src":"assets/BG01_PROP_MUG_SHADOW.c2b23c7bf7.webp"},{"id":"BG01_PROP_MUG","slot":"prop","group":"mug","anchor":[1092,769,184,169],"src":"assets/BG01_PROP_MUG.e2c9f7a456.webp"}],"groups":{"mug":{"origin_from":"BG01_PROP_MUG","bottom_center":[1300,872],"scale":0.92}},"fx":{"petals":{"slot":"outside","rect":[900,0,636,560],"count":18,"calm":8},"steam":{"slot":"near","rect":[1196,560,180,190],"origin":[1286,726],"count":9,"calm":5}},"lamp":{"at":[430,640],"radius":1150},"blink":{"on":"CH01_READ_BASE","frames":[{"id":"CH01_READ_BLINK_02","optional":true,"anchor":[777,245,211,120],"src":"assets/CH01_READ_BLINK_02.415b16a44e.webp"},{"id":"CH01_READ_BLINK_03","optional":true,"anchor":[777,245,211,120],"src":"assets/CH01_READ_BLINK_03.813953e527.webp"}]},"night_tint":[{"layer":"CH01_READ_BASE","background":"linear-gradient(90deg, rgb(255,214,172) 0%, rgb(186,152,150) 45%, rgb(92,86,118) 100%)","strength":0.85},{"layer":"BG01_PROP_MUG","background":"rgb(108,92,112)","strength":0.9}]};
+OT.SCENE = {"id":"ch01-spring-afternoon","character":"CH01","season":"spring","base":[1536,1024],"safe":[115,175,1421,876],"focus":[800,500],"layers":[{"id":"BG01_WINDOW_SPRING_DAY","slot":"window","anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_SPRING_DAY.349ea035b6.webp"},{"id":"BG01_WINDOW_NIGHT","slot":"window","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_WINDOW_NIGHT.0208c38770.webp"},{"id":"BG01_ROOM_DAY","slot":"room","anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_DAY.a254650da4.webp"},{"id":"BG01_ROOM_NIGHT","slot":"room","phase":"night","optional":true,"anchor":[0,0,1536,1024],"src":"assets/BG01_ROOM_NIGHT.a5ad3abefe.webp"},{"id":"CH01_READ_BASE","slot":"char","breath":{"period":4.6,"scaleX":1.002,"scaleY":1.006},"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE.30684bb946.webp"},{"id":"CH01_READ_BASE_NIGHT","slot":"char","in":"CH01_READ_BASE","phase":"night","optional":true,"anchor":[553,77,656,756],"src":"assets/CH01_READ_BASE_NIGHT.3f4d7d2f1f.webp"},{"id":"BG01_DESK_FG","slot":"desk","anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG.1acb839c56.webp"},{"id":"BG01_DESK_FG_NIGHT","slot":"desk","phase":"night","optional":true,"anchor":[0,829,1536,195],"src":"assets/BG01_DESK_FG_NIGHT.b7f8a20eca.webp"},{"id":"BG01_PROP_MUG_SHADOW","slot":"prop","group":"mug","anchor":[1068,898,235,87],"src":"assets/BG01_PROP_MUG_SHADOW.c2b23c7bf7.webp"},{"id":"BG01_PROP_MUG","slot":"prop","group":"mug","anchor":[1092,769,184,169],"src":"assets/BG01_PROP_MUG.e2c9f7a456.webp"}],"groups":{"mug":{"origin_from":"BG01_PROP_MUG","bottom_center":[1300,872],"scale":0.92}},"fx":{"petals":{"slot":"outside","rect":[900,0,636,560],"count":18,"calm":8},"steam":{"slot":"near","rect":[1196,560,180,190],"origin":[1286,726],"count":9,"calm":5}},"lamp":{"at":[430,640],"radius":1150},"blink":{"on":"CH01_READ_BASE","frames":[{"id":"CH01_READ_BLINK_02","optional":true,"anchor":[777,240,208,120],"src":"assets/CH01_READ_BLINK_02.8a93f06395.webp"},{"id":"CH01_READ_BLINK_03","optional":true,"anchor":[777,240,208,120],"src":"assets/CH01_READ_BLINK_03.3241e78a29.webp"}]},"night_tint":[{"layer":"CH01_READ_BASE","background":"linear-gradient(90deg, rgb(255,214,172) 0%, rgb(186,152,150) 45%, rgb(92,86,118) 100%)","strength":0.85},{"layer":"BG01_PROP_MUG","background":"rgb(108,92,112)","strength":0.9}],"face":{"on":"CH01_READ_BASE","parts":{"lookEyes":{"id":"CH01_READ_LOOK_EYES","optional":true,"anchor":[773,254,218,99],"src":"assets/CH01_READ_LOOK_EYES.70da76a80e.webp"},"lookMouth":{"id":"CH01_READ_LOOK_MOUTH","optional":true,"anchor":[815,350,150,80],"src":"assets/CH01_READ_LOOK_MOUTH.2326a2e38e.webp"},"talkMouth":{"id":"CH01_READ_TALK_MOUTH","optional":true,"anchor":[815,350,150,80],"src":"assets/CH01_READ_TALK_MOUTH.a9487c1188.webp"}}}};
 // ---- src/main.js
 // はじまり：舞台・粒・時間帯・時計・設定をつなぐ（中身はデータ OT.SCENE から）
 OT.start = () => {
@@ -577,9 +637,12 @@ OT.start = () => {
   const blink = scene.blink ? new OT.Blink(st, scene.blink) : null;
   if (blink) OT.visHooks.push((hidden) => (hidden ? blink.stop() : blink.schedule()));
 
+  const face = scene.face ? new OT.Face(st, scene.face, blink) : null;
+  if (face) OT.visHooks.push((hidden) => hidden && face.back());
+
   const daylight = new OT.Daylight(st, scene);
   const clock = new OT.Clock(root);
-  const panel = new OT.Panel(root, daylight, clock);
+  const panel = new OT.Panel(root, daylight, clock, face);
 
   // ようすを見る（設定を開いているときだけ表示）
   let frames = 0, since = performance.now();
@@ -600,7 +663,7 @@ OT.start = () => {
   daylight.start();
   clock.start();
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
-  OT.debug = { st, fx, blink, daylight, clock, panel };
+  OT.debug = { st, fx, blink, face, daylight, clock, panel };
 };
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.start);

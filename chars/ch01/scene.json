@@ -137,5 +137,13 @@
       "background": "rgb(108,92,112)",
       "strength": 0.9
     }
-  ]
+  ],
+  "face": {
+    "on": "CH01_READ_BASE",
+    "parts": {
+      "lookEyes": "CH01_READ_LOOK_EYES",
+      "lookMouth": "CH01_READ_LOOK_MOUTH",
+      "talkMouth": "CH01_READ_TALK_MOUTH"
+    }
+  }
 }

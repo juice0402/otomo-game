@@ -11,9 +11,12 @@ OT.start = () => {
   const blink = scene.blink ? new OT.Blink(st, scene.blink) : null;
   if (blink) OT.visHooks.push((hidden) => (hidden ? blink.stop() : blink.schedule()));
 
+  const face = scene.face ? new OT.Face(st, scene.face, blink) : null;
+  if (face) OT.visHooks.push((hidden) => hidden && face.back());
+
   const daylight = new OT.Daylight(st, scene);
   const clock = new OT.Clock(root);
-  const panel = new OT.Panel(root, daylight, clock);
+  const panel = new OT.Panel(root, daylight, clock, face);
 
   // ようすを見る（設定を開いているときだけ表示）
   let frames = 0, since = performance.now();
@@ -34,7 +37,7 @@ OT.start = () => {
   daylight.start();
   clock.start();
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
-  OT.debug = { st, fx, blink, daylight, clock, panel };
+  OT.debug = { st, fx, blink, face, daylight, clock, panel };
 };
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.start);

@@ -1,6 +1,6 @@
 // 設定：右下の小さなボタンから。置き時計モード・画面を消さない・時間のためし（試しの版だけ）
 OT.Panel = class {
-  constructor(root, daylight, clock) {
+  constructor(root, daylight, clock, face) {
     this.daylight = daylight;
     this.clock = clock;
     this.btn = OT.el("button", "panel-btn", root);
@@ -15,6 +15,8 @@ OT.Panel = class {
       <div class="row col"><span>時間のためし <b data-hour></b></span>
         <input type="range" min="0" max="24" step="0.25" data-k="hour">
         <button type="button" data-now>いまの時刻にもどす</button></div>
+      <div class="row col" data-face><span>表情のためし</span>
+        <div class="btns"><button type="button" data-look>こっちを見る</button><button type="button" data-talk>話す</button></div></div>
       <p class="meter" data-meter></p>`;
     this.q = (s) => this.box.querySelector(s);
     this.btn.addEventListener("click", (e) => { e.stopPropagation(); this.toggle(); });
@@ -36,6 +38,11 @@ OT.Panel = class {
     hour.addEventListener("input", () => { OT.timeOverride = +hour.value; this.showHour(); this.daylight.apply(true); this.clock.render(); });
     this.q("[data-now]").addEventListener("click", () => { OT.timeOverride = null; this.showHour(); this.daylight.apply(true); this.clock.render(); });
     this.showHour();
+
+    if (face) {
+      this.q("[data-look]").addEventListener("click", () => { this.toggle(false); face.look(); });
+      this.q("[data-talk]").addEventListener("click", () => { this.toggle(false); face.talk(); });
+    } else this.q("[data-face]").hidden = true;
   }
   toggle(force) {
     this.box.hidden = force == null ? !this.box.hidden : !force;

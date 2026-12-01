@@ -55,6 +55,38 @@ def edge_from_inside(rgb, alpha_raw, inner_at=0.98, depth=2):
     return np.where(inner[..., None], rgb, fixed)
 
 
+def face_patch(kv, layers, names, region, ellipses=None):
+    """names: {元の絵の名前: 層の ID}。同じ組は同じ大きさ・位置で切る。
+    ellipses を渡すと、変わった所ではなく、そのだ円（目のまわり）だけを使う（前髪の描きなおしで線が出ないように）"""
+    names = {n: i for n, i in names.items() if (SRC / f"{n}.png").exists()}
+    if not names:
+        return
+    y0, y1, x0, x1 = region
+    area = np.zeros(kv.shape[:2], bool)
+    area[y0:y1, x0:x1] = True
+    imgs = {n: load(n) for n in names}
+    changed = np.zeros(area.shape, bool)
+    for a in imgs.values():
+        changed |= area & (np.abs(a - kv).mean(2) > 18)
+    changed = ndimage.binary_opening(changed, iterations=1)
+    ys, xs = np.nonzero(changed)
+    box = np.zeros(area.shape, bool)
+    box[max(ys.min() - 10, y0):min(ys.max() + 11, y1), max(xs.min() - 10, x0):min(xs.max() + 11, x1)] = True
+    if ellipses:
+        yy, xx = np.mgrid[0:area.shape[0], 0:area.shape[1]]
+        core = np.zeros(area.shape, bool)
+        for cx, cy, rx, ry in ellipses:
+            core |= ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1
+        box = ndimage.binary_dilation(core, iterations=14)
+        alpha = np.clip(ndimage.gaussian_filter(core.astype(np.float32), 5) * 1.4, 0, 1) * box
+    else:
+        core = ndimage.binary_dilation(changed, iterations=8) & box
+        alpha = np.clip(ndimage.gaussian_filter(core.astype(np.float32), 4) * 1.6, 0, 1) * box
+    ring = box & ~ndimage.binary_dilation(changed, iterations=4)
+    for n, id_ in names.items():
+        save(id_, fit_color(imgs[n], kv, ring), alpha, layers)
+
+
 def fit_color(src, ref, mask):
     """色ごとに ref ≒ a*src + b を合わせる。"""
     out = src.copy()
@@ -158,26 +190,14 @@ def main():
     k = 1 - np.clip(np.clip(lum - inner_lum - 6, 0, None) / (lum + 1), 0, 0.6) * band
     save("CH01_READ_BASE_NIGHT", person_rgb * k[..., None], pa, layers)
 
-    # 瞬き（届いていれば）：目のまわりだけを切り、色を KV に合わせ、ふちをぼかして重ねる
-    blinks = [n for n in ("ch01-read-blink-02", "ch01-read-blink-03") if (SRC / f"{n}.png").exists()]
-    if blinks:
-        face = np.zeros(ra.shape, bool)
-        face[255:355, 775:980] = True  # 目のまわりだけを見る（眉より下・鼻より上）
-        changed = np.zeros(ra.shape, bool)
-        imgs = {n: load(n) for n in blinks}
-        for a in imgs.values():
-            changed |= face & (np.abs(a - kv).mean(2) > 18)
-        changed = ndimage.binary_opening(changed, iterations=1)
-        ys, xs = np.nonzero(changed)
-        y0, y1, x0, x1 = ys.min() - 10, ys.max() + 11, xs.min() - 10, xs.max() + 11
-        box = np.zeros(ra.shape, bool)
-        box[y0:y1, x0:x1] = True
-        core = ndimage.binary_dilation(changed, iterations=8) & box
-        alpha = np.clip(ndimage.gaussian_filter(core.astype(np.float32), 4) * 1.6, 0, 1) * box
-        for n, a in imgs.items():
-            ring = box & ~ndimage.binary_dilation(changed, iterations=4)
-            a_fit = fit_color(a, kv, ring)
-            save(n.upper().replace("-", "_"), a_fit, alpha, layers)
+    # 顔の差分（届いていれば）：変わった所のまわりだけを切り、色を KV に合わせ、ふちをぼかして重ねる
+    # 目と口は別々に切る（こっちを見る目と話す口を組み合わせられるように）
+    EYES = (240, 360, 775, 985)   # 眉の少し上〜鼻の上
+    MOUTH = (350, 430, 815, 965)  # 鼻の下〜あご
+    face_patch(kv, layers, {"ch01-read-blink-02": "CH01_READ_BLINK_02", "ch01-read-blink-03": "CH01_READ_BLINK_03"}, EYES)
+    EYE_SPOTS = [(828, 310, 44, 31), (933, 296, 46, 31)]  # 左目・右目（中心 x, y・半径 x, y）
+    face_patch(kv, layers, {"ch01-read-look": "CH01_READ_LOOK_EYES"}, EYES, ellipses=EYE_SPOTS)
+    face_patch(kv, layers, {"ch01-read-look": "CH01_READ_LOOK_MOUTH", "ch01-read-talk": "CH01_READ_TALK_MOUTH"}, MOUTH)
 
     meta ={"base_size": [1536, 1024], "from": "art/source（Codex の絵）・色は ch01-spring-kv", "desk_y": desk_y, "layers": layers}
     (OUT / "layers.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
