@@ -5,6 +5,12 @@
   ],
   "from": "art/source（Codex の絵）・色は ch01-spring-kv",
   "desk_y": 829,
+  "glass": [
+    908,
+    0,
+    628,
+    538
+  ],
   "layers": {
     "BG01_PROP_MUG": {
       "file": "BG01_PROP_MUG.png",

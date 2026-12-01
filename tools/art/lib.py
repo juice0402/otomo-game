@@ -1,0 +1,215 @@
+"""絵の層を作る道具（make_layers.py と measure.py が使う）。場面ごとのちがいは chars/<場面>/art.json に書く。
+
+くわしい考え方は docs/art-pipeline.md
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "art" / "source"
+OUT = ROOT / "art" / "layers"
+WEB = ROOT / "art" / "web"
+
+
+def load(name):
+    return np.asarray(Image.open(SRC / f"{name}.png").convert("RGB")).astype(np.float32)
+
+
+def matte(a, t0=30.0, t1=90.0):
+    """緑の強さから透明度を作る（1＝絵・0＝緑）。"""
+    s = a[..., 1] - np.maximum(a[..., 0], a[..., 2])
+    return 1.0 - np.clip((s - t0) / (t1 - t0), 0.0, 1.0)
+
+
+def despill(a):
+    out = a.copy()
+    out[..., 1] = np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2]) + 6)
+    return out
+
+
+def soften(alpha, grow=1, blur=0.7):
+    al = ndimage.grey_dilation(alpha, size=(2 * grow + 1, 2 * grow + 1)) if grow else alpha
+    return np.clip(ndimage.gaussian_filter(al, blur), 0.0, 1.0)
+
+
+def edge_from_inside(rgb, alpha_raw, inner_at=0.98, depth=2):
+    """ふち（半とうめい）の色を、いちばん近い内側の色にする。うしろの色の線が残らない。"""
+    inner = ndimage.binary_erosion(alpha_raw > inner_at, iterations=depth)
+    _, idx = ndimage.distance_transform_edt(~inner, return_indices=True)
+    fixed = rgb[idx[0], idx[1]]
+    return np.where(inner[..., None], rgb, fixed)
+
+
+def similarity(src_pts, dst_pts):
+    """src の点 → dst の点 の相似変換（拡大・回転・平行移動）を最小二乗で。dst ≒ M @ src + t（x, y）"""
+    s, d = np.asarray(src_pts, float), np.asarray(dst_pts, float)
+    sc, dc = s.mean(0), d.mean(0)
+    s0, d0 = s - sc, d - dc
+    n = (s0 ** 2).sum()
+    a = (s0 * d0).sum() / n
+    b = (s0[:, 0] * d0[:, 1] - s0[:, 1] * d0[:, 0]).sum() / n
+    M = np.array([[a, -b], [b, a]])
+    return M, dc - M @ sc
+
+
+def warp(img, M, t):
+    """img を dst の座標にうつす（M, t は similarity の結果。平行移動だけなら M＝単位行列）。"""
+    Mi = np.linalg.inv(M)
+    A = np.array([[Mi[1, 1], Mi[1, 0]], [Mi[0, 1], Mi[0, 0]]])  # (y, x) の順
+    o = -Mi @ t
+    return np.stack([ndimage.affine_transform(img[..., c], A, offset=(o[1], o[0]), order=3, mode="nearest") for c in range(3)], 2)
+
+
+def lid_shape(shape, corners, pad, up, down):
+    """目・口の形の領域（0〜1・ふちはぼかす）。corners＝両はしの点。up・down＝はしを結ぶ線から上・下へどこまで"""
+    (x0, y0), (x1, y1) = corners
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    ang = np.arctan2(y1 - y0, x1 - x0)
+    ra = np.hypot(x1 - x0, y1 - y0) / 2 + pad
+    yy, xx = np.mgrid[0:shape[0], 0:shape[1]].astype(np.float32)
+    u = (xx - cx) * np.cos(ang) + (yy - cy) * np.sin(ang)
+    v = -(xx - cx) * np.sin(ang) + (yy - cy) * np.cos(ang)
+    r = np.where(v < 0, up, down)
+    q = np.sqrt((u / ra) ** 2 + (v / r) ** 2)
+    return np.clip((1.0 - q) / 0.2, 0, 1)
+
+
+def fill_specks(img, box):
+    """線の上の小さな明るい点（元の絵のまま）を、まわりの線の色でうめる。box＝(x0, y0, x1, y1)"""
+    x0, y0, x1, y1 = box
+    part = img[y0:y1, x0:x1]
+    L = part.mean(2)
+    dark = L < np.percentile(L, 40)
+    color = np.median(part[dark], axis=0)
+    part[L > np.median(L[dark]) + 30] = color
+    return img
+
+
+def night_factor(width, tint, anchor=None):
+    """夜の色をかける倍率（列ごと・(width, 3)）。anchor＝色の帯をのばす人の層の [x, y, w, h]"""
+    x0, w = (anchor[0], anchor[2]) if anchor else (0, width)
+    pos = np.clip((np.arange(width) - x0) / max(w, 1), 0, 1)
+    p = [s for s, _ in tint["stops"]]
+    color = np.stack([np.interp(pos, p, [c[i] for _, c in tint["stops"]]) for i in range(3)], 1)
+    return 1 - tint["strength"] * (1 - color / 255.0)
+
+
+def feature_patch(kv, layers, src, id_, regions, M=np.eye(2), t=(0.0, 0.0), keep_hair=None, specks=(), night=None):
+    """目・口だけの差分：元の絵を KV の顔の位置にうつして（M, t）、regions（lid_shape の重ね）だけを使う。
+    輪郭・髪・耳・鼻は KV のまま。keep_hair を渡すと、その所（KV の髪の束）は KV を上に残す"""
+    img = load(src)
+    for box in specks:
+        img = fill_specks(img, box)
+    img = warp(img, M, np.asarray(t, float))
+    alpha = np.zeros(kv.shape[:2], np.float32)
+    for r in regions:
+        alpha = np.maximum(alpha, r)
+    if keep_hair is not None:
+        alpha *= 1 - keep_hair
+    # 色は、領域の中で両方とも肌の所（形がそろっている所）で KV に合わせる。
+    # 肌だけだと明るさの幅がせまく、傾きを合わせると暗い所がつぶれる → 色ごとのかけ算だけ（黒は黒のまま）
+    skin = (alpha > 0.02) & (kv.mean(2) > 175) & (img.mean(2) > 175) & (np.abs(img - kv).mean(2) < 25)
+    gain = (kv[skin] * img[skin]).sum(0) / ((img[skin] ** 2).sum(0) + 1e-6)
+    rgb = np.clip(img * gain, 0, 255)
+    save(id_, rgb, alpha, layers)
+    if night is not None:  # 夜の版（夜の人と同じ色をのせる）
+        save(id_ + "_NIGHT", rgb * night, alpha, layers)
+
+
+def hair_near(kv, area, eyes):
+    """area の中の KV の髪の束（暗い茶色）。eyes（KV の目の中）はのぞく。ふちは少しぼかす"""
+    L = kv.mean(2)
+    skin_l = np.median(L[area & (L > 175)])
+    hair = area & (L < skin_l - 45) & (eyes < 0.01)
+    hair = ndimage.binary_opening(hair, iterations=1)
+    return np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(hair, iterations=1).astype(np.float32), 0.8) * 1.3, 0, 1)
+
+
+def fit_color(src, ref, mask):
+    """色ごとに ref ≒ a*src + b を合わせる。"""
+    out = src.copy()
+    for c in range(3):
+        x, y = src[..., c][mask], ref[..., c][mask]
+        a, b = np.polyfit(x, y, 1)
+        out[..., c] = a * src[..., c] + b
+    return np.clip(out, 0, 255)
+
+
+def match_stats(src, ref, src_mask, ref_mask):
+    out = src.copy()
+    for c in range(3):
+        s, r = src[..., c][src_mask], ref[..., c][ref_mask]
+        out[..., c] = (src[..., c] - s.mean()) / (s.std() + 1e-6) * r.std() + r.mean()
+    return np.clip(out, 0, 255)
+
+
+def save(id_, rgb, alpha, layers, crop=True):
+    h, w = alpha.shape
+    if crop:
+        ys, xs = np.nonzero(alpha > 0.01)
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    else:
+        y0, y1, x0, x1 = 0, h, 0, w
+    rgba = np.dstack([rgb, alpha * 255.0])[y0:y1, x0:x1]
+    Image.fromarray(np.clip(rgba + 0.5, 0, 255).astype(np.uint8), "RGBA").save(OUT / f"{id_}.png", optimize=True)
+    layers[id_] = {"file": f"{id_}.png", "anchor": [int(x0), int(y0), int(x1 - x0), int(y1 - y0)]}
+    return y0, y1
+
+
+def prop_shadow(kv, room_l, raw, anchor, color, box=(40, 45, 30, 40)):
+    """小物の下の影：KV と部屋（小物なし）の明るさの比から取り出す。小物にかくれた所は近くの影でうめる。
+    box＝小物の下のふちから (上へ, 下へ, 左へ, 右へ) の範囲"""
+    x0, y0, w0, h0 = anchor
+    up, down, left, right = box
+    shadow = np.zeros(raw.shape, np.float32)
+    ys, ye, xs, xe = y0 + h0 - up, min(y0 + h0 + down, raw.shape[0]), x0 - left, x0 + w0 + right
+    shadow[ys:ye, xs:xe] = np.clip(1 - (kv[ys:ye, xs:xe].mean(2) + 1) / (room_l[ys:ye, xs:xe] + 1), 0, 1)
+    shadow = np.clip((shadow - 0.06) / 0.6, 0, 0.85)
+    hidden = raw > 0.02
+    _, idx = ndimage.distance_transform_edt(hidden, return_indices=True)
+    shadow = np.where(hidden, shadow[idx[0], idx[1]], shadow)
+    shadow = np.clip(ndimage.gaussian_filter(shadow, 1.5), 0, 1)
+    shadow[:ys] = 0
+    return np.zeros(kv.shape, np.float32) + np.array(color, np.float32), shadow
+
+
+def night_person(rgb, alpha, rim):
+    """夜の人：昼の窓の光で明るくなった髪・服のふちを、いちばん外（半分すけた所）まで内側の明るさにおさえる。形はそのまま。
+    rim: inner＝内側とみなす深さ(px)・full＝外からここまでは全部おさえる・fade＝そこから弱める幅・lift＝内側より明るくてよい量"""
+    inside = alpha > 0.5
+    dist = ndimage.distance_transform_edt(inside)  # 外までの近さ（外と半分すけたふちは 0）
+    lum = rgb.mean(2)
+    inner = (inside & (dist > rim["inner"])).astype(np.float32)
+
+    def local_mean(v, s):
+        return ndimage.gaussian_filter(v * inner, s) / (ndimage.gaussian_filter(inner, s) + 1e-3)
+
+    near, far = local_mean(lum, 12), local_mean(lum, 40)
+    w_near = np.clip(ndimage.gaussian_filter(inner, 12) / 0.15, 0, 1)  # 近くに内側がないとき（はなれた毛の束）は広く見る
+    inner_lum = near * w_near + far * (1 - w_near)
+    band = np.clip((rim["full"] + rim["fade"] - dist) / rim["fade"], 0, 1) * (alpha > 0.001)
+    k = np.minimum(1, (inner_lum + rim["lift"]) / (lum + 1e-3))
+    return rgb * (1 - band * (1 - k))[..., None]
+
+
+def glass_box(*alphas):
+    """部屋の絵が透けている所（窓のガラス）の外わく [x, y, w, h]。外の色を重ねる大きさに使う"""
+    see = np.zeros(alphas[0].shape, bool)
+    for a in alphas:
+        see |= a < 0.998
+    ys, xs = np.nonzero(see)
+    return [int(xs.min()), int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)]
+
+
+def export_web(layers, cfg):
+    """ゲームで読む形（試し）：WebP。最終の形式と画質は未決定（仕様書 §19）なので、計測のあとで決める"""
+    WEB.mkdir(parents=True, exist_ok=True)
+    for k, v in layers.items():
+        im = Image.open(OUT / v["file"])
+        lossless = any(k.endswith(s) for s in cfg.get("lossless", ["_SHADOW"]))
+        im.save(WEB / f"{k}.webp", "WEBP", quality=cfg.get("quality", 86), alpha_quality=cfg.get("alpha_quality", 90), method=6, lossless=lossless)
+        print(k, v["anchor"], f"{(WEB / f'{k}.webp').stat().st_size // 1024}KB")

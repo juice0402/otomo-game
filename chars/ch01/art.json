@@ -1,0 +1,43 @@
+{
+  "about": "しおり・春の午後の絵の作り方（tools/art/make_layers.py が読む）。座標はすべて KV（1536×1024）の上。書き方と測り方は docs/art-pipeline.md",
+  "kv": "ch01-spring-kv",
+  "props": [
+    {
+      "id": "BG01_PROP_MUG",
+      "src": "bg01-prop-mug",
+      "shadow": { "id": "BG01_PROP_MUG_SHADOW", "color": [38, 22, 12] },
+      "night": { "id": "BG01_PROP_MUG_NIGHT", "tint": "prop" }
+    }
+  ],
+  "person": {
+    "id": "CH01_READ_BASE",
+    "src": "ch01-read-base",
+    "night": { "id": "CH01_READ_BASE_NIGHT", "tint": "person", "rim": { "inner": 12, "full": 6, "fade": 8, "lift": 4 } }
+  },
+  "room": { "id": "BG01_ROOM_DAY", "src": "bg01-room-day", "night": { "id": "BG01_ROOM_NIGHT", "src": "bg01-room-night" } },
+  "window": { "id": "BG01_WINDOW_SPRING_DAY", "src": "bg01-window-spring-day", "night": { "id": "BG01_WINDOW_NIGHT", "src": "bg01-window-night" } },
+  "desk": { "id": "BG01_DESK_FG", "night": "BG01_DESK_FG_NIGHT", "above_person_bottom": 4 },
+  "tints": {
+    "person": { "stops": [[0, [255, 214, 172]], [0.45, [186, 152, 150]], [1, [92, 86, 118]]], "strength": 0.85, "span": "person" },
+    "prop": { "stops": [[0, [108, 92, 112]], [1, [108, 92, 112]]], "strength": 0.9 }
+  },
+  "face": {
+    "eyes": { "left": [[798, 318], [846, 321]], "right": [[897, 300], [950, 287.5]] },
+    "mouth": [[874.5, 383], [918, 374]],
+    "shapes": {
+      "eyes_inside": { "on": "eyes", "pad": 3, "up": 9, "down": [13, 17] },
+      "blink": { "on": "eyes", "pad": 5, "up": 12, "down": [15, 19] },
+      "open": { "on": "eyes", "pad": 5, "up": [16, 20], "down": [14, 18] },
+      "mouth": { "on": "mouth", "pad": 7, "up": 11, "down": 19 }
+    },
+    "parts": [
+      { "id": "CH01_READ_BLINK_02", "src": "ch01-read-blink-02", "shape": "blink" },
+      { "id": "CH01_READ_BLINK_03", "src": "ch01-read-blink-03", "shape": "blink", "specks": [[922, 307, 926, 310]] },
+      { "id": "CH01_READ_LOOK_EYES", "src": "ch01-read-look", "shape": "open", "eyes_in_src": { "left": [[798, 309], [849, 313]], "right": [[905, 290], [954, 284]] } },
+      { "id": "CH01_READ_LOOK_MOUTH", "src": "ch01-read-look", "shape": "mouth", "shift": [-3.75, 6.5] },
+      { "id": "CH01_READ_TALK_MOUTH", "src": "ch01-read-talk", "shape": "mouth", "shift": [0.5, 0.5] }
+    ]
+  },
+  "web": { "quality": 86, "alpha_quality": 90, "lossless": ["_SHADOW"] },
+  "check": { "about": "tools/check/check_art.py rim が昼と夜で並べる所（髪の右・肩・左の髪・頭の上）", "rim": [[985, 185, 1045, 320], [1100, 430, 1210, 560], [675, 150, 745, 330], [730, 75, 900, 140]] }
+}

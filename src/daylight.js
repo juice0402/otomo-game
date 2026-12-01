@@ -28,6 +28,9 @@ OT.Daylight = class {
     // 外の色はガラス（部屋の絵が透けている所の外わく）だけ・ランプの光は光がとどく円の外わくだけ
     this.outside = OT.el("div", "tint", st.slots.outsideTint);
     if (scene.glass) { this.outside.style.inset = "auto"; st.place(this.outside, scene.glass); }
+    // 空の色（朝焼け・夕焼け）：color で重ねるので、明るさは窓の絵のまま色だけ変わる
+    this.sky = OT.el("div", "tint sky", st.slots.outsideTint);
+    if (scene.glass) { this.sky.style.inset = "auto"; st.place(this.sky, scene.glass); }
     this.room = OT.el("div", "tint", st.slots.roomTint);
     this.lamp = OT.el("div", "lamp", st.slots.lamp);
     this.lampCfg = scene.lamp;
@@ -50,7 +53,7 @@ OT.Daylight = class {
     const a = K[i], b = K[i + 1];
     const t = OT.clamp((hour - a.h) / (b.h - a.h || 1), 0, 1);
     const mix = (p, q) => p.map((v, j) => OT.lerp(v, q[j], t));
-    return { outside: mix(a.outside, b.outside), room: mix(a.room, b.room), lamp: OT.lerp(a.lamp, b.lamp, t), night: OT.lerp(a.night, b.night, t) };
+    return { outside: mix(a.outside, b.outside), sky: mix(a.sky, b.sky), room: mix(a.room, b.room), lamp: OT.lerp(a.lamp, b.lamp, t), night: OT.lerp(a.night, b.night, t) };
   }
   apply(fast) {
     const v = this.at(OT.nowHours() % 24);
@@ -61,6 +64,7 @@ OT.Daylight = class {
     };
     document.documentElement.classList.toggle("fast-light", !!fast);
     set(this.outside, v.outside);
+    set(this.sky, v.sky);
     set(this.room, v.room);
     // ランプの近くは暗くしすぎない：部屋の色を、ランプのまわりだけ暖かく明るい色にする（multiply なので白に近いほど暗くならない）
     const { at, radius } = this.lampCfg;
