@@ -148,7 +148,7 @@ def main(cfg_path):
         fs = NH.get("floor_sigma", 6)
         floor_c = ndimage.gaussian_filter(cdist * far, fs) / np.maximum(ndimage.gaussian_filter(far, fs), 1e-3)  # 部屋の絵と原画のふだんのずれ（壁の日なたのふちなど）
         cd = ndimage.gaussian_filter(cdist, NH["alpha_smooth"]) if NH.get("alpha_smooth") else cdist  # ほんの少しだけならす（毛のふちが点々にならない）
-        a_kv = np.clip((cd - floor_c * NH.get("floor", 2.0)) / NH.get("full", 40), 0, 1)
+        num_w = cd - floor_c * NH.get("floor", 2.0)  # 毛らしさ（原画と部屋の絵のちがい − ふだんのずれ）
         d_in = ndimage.distance_transform_edt(inside)
         u_in = np.clip((d_in - NH.get("inner", [5, 4])[0]) / NH.get("inner", [5, 4])[1], 0, 1)  # 人の奥（Codex の絵のまま）
         # 窓の前（12/2 16:43「夜の窓際の切り抜きがおかしい」）：窓の外の絵は原画とずれが大きいので、うしろは「原画の窓の外をぼかした色」（毛のない所だけでぼかす）で見る
@@ -159,8 +159,9 @@ def main(cfg_path):
         cdg = np.sqrt(((kv - LPk) ** 2).sum(2))
         floor_g = ndimage.gaussian_filter(cdg * far, fs) / np.maximum(ndimage.gaussian_filter(far, fs), 1e-3)
         cdg = ndimage.gaussian_filter(cdg, NH["alpha_smooth"]) if NH.get("alpha_smooth") else cdg
-        a_g = np.clip((cdg - floor_g * NH.get("floor", 2.0)) / NH.get("full", 40), 0, 1)
-        a_kv = a_kv * rs + a_g * (1 - rs)
+        num_kv = num_w * rs + (cdg - floor_g * NH.get("floor", 2.0)) * (1 - rs)
+        # 人の形の外へ出た毛は、はなれるほどうすく（12/2 16:52「夜は違和感」：昼は窓の光で光る細い毛が、夜はこげ茶のひっかき線に見えた）
+        fade_out = np.where(d_in > 0, 1.0, 1 - NH.get("fade", 0.0) * np.clip(d_out / NH.get("fade_px", 8), 0, 1))
         B_dec = bg * rs[..., None] + LPk * (1 - rs[..., None])  # 取りのぞく部屋の色（壁は部屋の絵・窓の前は原画の窓の外をぼかした色）
         h0, h1 = NH.get("hair_rows", [415, 435])
         w_kv = (1 - u_in) * np.clip((h1 - np.arange(pm.shape[0], dtype=np.float32)) / (h1 - h0), 0, 1)[:, None]  # 髪だけ（セーターのふちはいままで）
@@ -198,6 +199,10 @@ def main(cfg_path):
                     bl = lambda v: np.stack([ndimage.gaussian_filter(v[..., c] * inner_m, 5) for c in range(3)], 2) / np.maximum(ndimage.gaussian_filter(inner_m, 5), 1e-3)[..., None]
                     nb = bl(np_rgb)[near_idx[0], near_idx[1]]
                     db3 = bl(day)[near_idx[0], near_idx[1]]
+                    # すけ具合：毛らしさを「内側の髪の色とうしろの色の差」で割る（ふちが原画どおりなめらか・ガタガタにならない）
+                    den = np.maximum(NH_.get("full", 40), np.sqrt(((db3 - B_dec) ** 2).sum(2)) * NH_.get("norm", 0.0))
+                    a_kv = np.clip(num_kv / den, 0, 1) * fade_out
+                    a_kv = np.where(d_in > 0, np.maximum(a_kv, np.clip((d_in - 1) / 2, 0, 1) * (a_tight > 0.5)), a_kv)  # 人の形の奥はすかさない
                     src = day * rs[..., None] + kv * (1 - rs[..., None])  # 窓の前は原画そのもの
                     F = np.where((d_in > 0)[..., None], day, B_dec + (src - B_dec) / np.maximum(a_kv, NH_.get("dec_min", 0.3))[..., None])  # 部屋の色を取りのぞいた毛の色
                     Fn = np.clip(F, 0, 255) * ((nb + 4) / (db3 + 4))  # 内側の髪の昼→夜の割合
