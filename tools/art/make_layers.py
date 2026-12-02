@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
-from lib import (OUT, ROOT, SRC, despill, edge_from_inside, export_web, feature_patch, fit_color, glass_box, hair_near,
+from lib import (OUT, ROOT, SRC, despill, edge_from_inside, export_web, feature_patch, fit_color, glass_box, hair_near, soften_hair_edge, tame_flyaways,
                  lid_shape, load, match_stats, matte, night_factor, night_person, prop_shadow, save, similarity, soften)
 
 
@@ -61,11 +61,16 @@ def main(cfg_path):
     R = cfg["person"]
     person = load(R["src"])
     pm = matte(person)
+    FA = R.get("flyaway")  # 髪のふちの細いハネを消す（服の絵も同じ）
+    if FA:
+        pm = tame_flyaways(pm, FA["r"], FA["keep"])
     pa = soften(pm, grow=0, blur=0.8)
     hidden = ndimage.binary_dilation(prop_alpha > 0.01, iterations=6)
     person_fit = fit_color(despill(person), kv, (pm > 0.99) & ~ndimage.binary_dilation(hidden, iterations=10))
     w = np.clip(ndimage.gaussian_filter(hidden.astype(np.float32), 3), 0, 1)[..., None]
     person_rgb = edge_from_inside(kv * (1 - w) + person_fit * w, pm)
+    if FA and FA.get("soft"):  # 髪のふちの明暗をやわらげる
+        person_rgb = soften_hair_edge(person_rgb, pm, **FA["soft"])
     # 人の下のふち（机にかくれる所）はすけさせない（12/2）：すけた所から部屋の絵（人のうしろの椅子）が見えて、人と机のあいだがすき間に見えた
     # すそは人の層に入れる（机の層に入れると、しおりが席をはずしたとき、すそだけ机のふちに残る）
     # （部屋の色合わせなどは、すけたままの pa を使う＝ほかの層は変わらない）
@@ -85,6 +90,8 @@ def main(cfg_path):
             continue
         img = load(O["src"])
         om = matte(img)
+        if FA:
+            om = tame_flyaways(om, FA["r"], FA["keep"])
         diff = np.abs(img - base_src).mean(2)
         same = (om > 0.99) & (pm > 0.99) & (diff < 12) & ~hidden
         o_fit = fit_color(despill(img), person_rgb, same)
@@ -101,6 +108,8 @@ def main(cfg_path):
         wo = np.maximum(wo, vert)
         raw = pm * (1 - wo) + om * wo
         o_rgb = edge_from_inside(person_rgb * (1 - wo[..., None]) + o_fit * wo[..., None], raw)
+        if FA and FA.get("soft"):
+            o_rgb = soften_hair_edge(o_rgb, raw, **FA["soft"])
         o_a = soften(raw, grow=0, blur=0.8)
         o_hard = o_a.copy()
         ob = int(np.where(o_a.max(1) > 0.001)[0].max())

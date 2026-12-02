@@ -12,6 +12,7 @@
   "person": {
     "id": "CH01_READ_BASE",
     "src": "ch01-read-base",
+    "flyaway": { "r": 3, "keep": 3, "soft": { "depth": 8, "below": 440, "amount": 0.75, "flat": 0.55 } },
     "night": { "id": "CH01_READ_BASE_NIGHT", "tint": "person", "rim": { "inner": 12, "full": 6, "fade": 8, "lift": 4 } }
   },
   "room": { "id": "BG01_ROOM_DAY", "src": "bg01-room-day", "night": { "id": "BG01_ROOM_NIGHT", "src": "bg01-room-night" } },

@@ -36,6 +36,30 @@ def soften(alpha, grow=1, blur=0.7):
     return np.clip(ndimage.gaussian_filter(al, blur), 0.0, 1.0)
 
 
+def tame_flyaways(alpha, r=3, keep=3, soft=1.2):
+    """髪のふちから飛び出した細い毛（ハネ）を消す（12/2 しょーくん「明暗を頑張って描写してるから、時間帯によっては浮く」）。
+    太い所（顔・髪のかたまり・手・本）はそのまま。r＝これより細い出っぱりを消す半径・keep＝かたまりのふちから残す幅（px）"""
+    yy, xx = np.ogrid[-r:r + 1, -r:r + 1]
+    body = ndimage.binary_opening(alpha > 0.6, structure=(xx * xx + yy * yy) <= r * r)
+    near = ndimage.binary_dilation(body, iterations=keep)
+    return alpha * np.clip(ndimage.gaussian_filter(near.astype(np.float32), soft) * 1.15, 0, 1)
+
+
+def soften_hair_edge(rgb, alpha, depth=8, below=440, amount=0.75, flat=0.55):
+    """髪のふち（外がわから depth px・below の行より上）の明暗をやわらげる：少しぼかして、まわりの色に近づける。
+    窓の光で強く描かれた毛先が、朝・夕方・夜にそこだけ浮くのをおさえる（12/2）"""
+    inside = alpha > 0.5
+    dist = ndimage.distance_transform_edt(inside)
+    zone = np.clip(1 - dist / depth, 0, 1) * inside
+    zone[below:] = 0
+    zone = ndimage.gaussian_filter(zone, 1.0)[..., None] * amount
+    blur = np.stack([ndimage.gaussian_filter(rgb[..., c], 1.2) for c in range(3)], 2)
+    w = np.maximum(alpha, 1e-3)
+    local = np.stack([ndimage.gaussian_filter(rgb[..., c] * alpha, 5) / ndimage.gaussian_filter(w, 5) for c in range(3)], 2)
+    calm = local + (blur - local) * flat
+    return rgb * (1 - zone) + calm * zone
+
+
 def edge_from_inside(rgb, alpha_raw, inner_at=0.98, depth=2):
     """ふち（半とうめい）の色を、いちばん近い内側の色にする。うしろの色の線が残らない。"""
     inner = ndimage.binary_erosion(alpha_raw > inner_at, iterations=depth)
