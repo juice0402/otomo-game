@@ -16,7 +16,7 @@
   },
   "room": { "id": "BG01_ROOM_DAY", "src": "bg01-room-day", "night": { "id": "BG01_ROOM_NIGHT", "src": "bg01-room-night" } },
   "window": { "id": "BG01_WINDOW_SPRING_DAY", "src": "bg01-window-spring-day", "night": { "id": "BG01_WINDOW_NIGHT", "src": "bg01-window-night" } },
-  "desk": { "id": "BG01_DESK_FG", "night": "BG01_DESK_FG_NIGHT", "above_person_bottom": 2 },
+  "desk": { "id": "BG01_DESK_FG", "night": "BG01_DESK_FG_NIGHT", "above_person_bottom": 0, "seam": { "rows": 0, "blend": 0, "pad": 30 } },
   "tints": {
     "person": { "stops": [[0, [255, 214, 172]], [0.45, [186, 152, 150]], [1, [92, 86, 118]]], "strength": 0.85, "span": "person" },
     "prop": { "stops": [[0, [108, 92, 112]], [1, [108, 92, 112]]], "strength": 0.9 }
