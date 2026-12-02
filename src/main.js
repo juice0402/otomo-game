@@ -38,6 +38,7 @@ OT.start = () => {
   if (wardrobe) wardrobe.follow(life, presence, scene.season); // 席をはずしたあいだに着がえる
   const sound = (OT.sound = new OT.Sound());
   sound.follow(presence, lifeCfg);
+  const bgm = new OT.Bgm(sound, daylight, pomo); // BGM（ポモドーロの波・昼夜でまぜる。src/bgm.js）
   const tasks = new OT.Tasks();
   const memory = new OT.Memory(lifeCfg.memory, life); // 覚えている話（src/memory.js）
   memory.attach(talk, bond, tasks);
@@ -94,7 +95,7 @@ OT.start = () => {
   OT.setup(root, lifeCfg, () => { presence.start(true); bond.start(); }); // はじめて開いたときは、関係性と起きる・寝る時刻を聞いてから
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
   if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
-  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, pomo, tasks, board, memory, wardrobe };
+  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, memory, wardrobe };
 };
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.start);

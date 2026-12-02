@@ -1,6 +1,6 @@
 // 設定の「生活」と「話す・音」のタブ（src/panel.js から呼ぶ）
 // 生活：いまのようす・関係（育つもの＝src/bond.js。段と呼び名だけ見せる・親密度の数は見せない）・平日と休日の7つの時刻（§4）・休みの曜日
-// 話す・音：自分から話す頻度（12/2 しょーくん：最初は控えめ）・音を出す・3つの音量
+// 話す・音：自分から話す頻度（12/2 しょーくん：最初は控えめ）・音を出す・3つの音量・BGM のリズムと「裏でも鳴らす」・クレジット
 OT.lifePanel = (panel, lifePane, talkPane) => {
   const { presence, talk, sound, bond } = panel.more;
   const S = OT.lifeSettings;
@@ -94,15 +94,24 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
     <label class="row"><span>自分から話す</span><select data-talk>${opts(OT.TALK_LEVELS, OT.settings.talk || "calm")}</select></label>
     <p class="note">作業の区切り・休憩・タスクが終わったときは、「話さない」でなければ話します。集中のあいだは話しません</p>
     <label class="row"><span>音を出す</span><input type="checkbox" data-snd></label>
-    <div class="row col"><span>BGM <small>（曲はこれから）</small></span><input type="range" min="0" max="1" step="0.05" data-v="bgm"></div>
+    <div class="row col"><span>BGM <small>（昼はピアノ・夜はエレピ）</small></span><input type="range" min="0" max="1" step="0.05" data-v="bgm"></div>
+    <label class="row"><span>リズム</span><input type="checkbox" data-bgm="bgmRhythm"></label>
+    <label class="row"><span>裏でも BGM を鳴らす</span><input type="checkbox" data-bgm="bgmBack"></label>
+    <p class="note">ほかのアプリを使っているあいだも BGM だけ鳴ります（環境音と生活音は止まります）</p>
     <div class="row col"><span>環境音 <small>（部屋・鳥）</small></span><input type="range" min="0" max="1" step="0.05" data-v="amb"></div>
-    <div class="row col"><span>生活音 <small>（ページ・カップ・椅子）</small></span><input type="range" min="0" max="1" step="0.05" data-v="life"></div>`;
+    <div class="row col"><span>生活音 <small>（ページ・カップ・椅子）</small></span><input type="range" min="0" max="1" step="0.05" data-v="life"></div>
+    <div class="row col credit"><span>クレジット</span><p class="note">ピアノの音：Salamander Grand Piano（Alexander Holm・CC BY 3.0）<br>楽器の音：FluidR3_GM（Frank Wen・MIT ライセンス）<br>曲：コードで作った曲</p></div>`;
   const t = (s) => talkPane.querySelector(s);
   t("[data-talk]").addEventListener("change", (e) => { OT.settings.talk = e.target.value; OT.saveSettings(); if (talk) talk.restart(); });
   const snd = t("[data-snd]");
   snd.checked = !!OT.settings.sound;
   snd.addEventListener("change", () => { if (sound) sound.toggle(snd.checked); if (panel.more.onSound) panel.more.onSound(); });
   panel.syncSound = () => (snd.checked = !!OT.settings.sound);
+  // BGM のリズム（はじめはオフ）と、裏でも鳴らすか（はじめはオン）。src/bgm.js
+  talkPane.querySelectorAll("[data-bgm]").forEach((c) => {
+    c.checked = !!OT.settings[c.dataset.bgm];
+    c.addEventListener("change", () => { OT.settings[c.dataset.bgm] = c.checked; OT.saveSettings(); if (sound && sound.bgm) sound.bgm.setting(); });
+  });
   talkPane.querySelectorAll("[data-v]").forEach((r) => {
     r.value = OT.settings.vol ? OT.settings.vol[r.dataset.v] : 0.6;
     r.addEventListener("input", () => { OT.settings.vol[r.dataset.v] = +r.value; if (sound) sound.volume(); });
