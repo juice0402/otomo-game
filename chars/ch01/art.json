@@ -57,6 +57,7 @@
     { "id": "CH01_READ_AUTUMN", "src": "ch01-read-autumn2", "below": 400 },
     { "id": "CH01_READ_WINTER", "src": "ch01-read-winter2", "below": 404, "band": 34 }
   ],
+  "motion": { "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）", "hair_below": 452, "hair_lum": 150, "chin": 412, "neck": [400, 455], "spill": 4, "soft": 3.0, "sway_rows": [240, 448], "still": [[780, 262, 975, 410]] },
   "web": { "quality": 86, "alpha_quality": 90, "lossless": ["_SHADOW"], "hq": ["CH01_"], "hq_quality": 96 },
   "check": { "about": "tools/check/check_art.py rim が昼と夜で並べる所（髪の右・肩・左の髪・頭の上）", "rim": [[985, 185, 1045, 320], [1100, 430, 1210, 560], [675, 150, 745, 330], [730, 75, 900, 140]] }
 }

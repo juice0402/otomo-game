@@ -21,6 +21,9 @@ OT.start = () => {
   let gaze = null; // 自分からこっちを見る（下で、色を決めてから作る）
   // 服（夜の部屋着・季節の服・好みの服。src/wardrobe.js）。絵を読む前に重ねる
   const wardrobe = scene.outfits && Object.keys(scene.outfits.list).length ? new OT.Wardrobe(st, scene.outfits) : null;
+  // 顔・髪・首の動き（src/motion.js）：服・顔の差分を重ねたあとに作る。点検（?check）では止める（同じ所で撮りくらべるため・OT.motionOff）
+  const motion = scene.motion ? new OT.Motion(st, scene.motion, wardrobe) : null;
+  if (OT.CHECK) OT.motionOff = true;
 
   st.bake.load(); // 絵を読む（瞬き・表情の差分も足したあと）
   const daylight = new OT.Daylight(st);
@@ -70,7 +73,7 @@ OT.start = () => {
   // ようすを見る（設定を開いているときだけ表示）
   let frames = 0, since = performance.now();
   const loop = OT.loop((dt) => {
-    if (presence.present) st.breathe(dt); // いないあいだは呼吸も止める
+    if (presence.present) { st.breathe(dt); if (motion) motion.step(dt); } // いないあいだは呼吸も動きも止める
     OT.stepTweens(dt);
     OT.wind.step(dt); // 花びら・陽だまり・空気の粒が同じ風で動く
     for (const f of fx) f.step(dt);
@@ -95,7 +98,7 @@ OT.start = () => {
   OT.setup(root, lifeCfg, () => { presence.start(true); bond.start(); }); // はじめて開いたときは、関係性と起きる・寝る時刻を聞いてから
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
   if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
-  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, memory, wardrobe };
+  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, memory, wardrobe, motion };
 };
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.start);
