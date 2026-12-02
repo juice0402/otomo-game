@@ -1,41 +1,69 @@
-// 表情：目と口のまわりだけの小さな絵を、呼吸する入れ物の中で差しかえる
+// 表情：目・頬・口のまわりだけの小さな絵を、呼吸する入れ物の中で差しかえる
 // look＝本から目を上げてこちらを見てほほえむ・talk＝その目で口を動かす。そのあいだ瞬きは休む
 // 自分から見るのは src/gaze.js（12/2 決まった）。話すのは src/talk.js から（12/2 頻度が決まった）と、設定の「ためし」
+// 12/2 関係の段で表情が変わる（しょーくん「全部おすすめで」）：気分（mood）＝look（ふつう）・soft（恋人のやわらかい目）・
+// shy（照れて目をそらす）・laugh（うれしくて目を細める）。組み合わせは scene の face.moods。絵がまだない気分は look で代わる
 OT.Face = class {
   constructor(st, cfg, blink) {
     const holder = st.holders[cfg.on];
     this.blink = blink;
     this.parts = {};
     for (const [key, f] of Object.entries(cfg.parts)) this.parts[key] = OT.part(st, holder, f);
+    this.moods = cfg.moods || { look: { eyes: ["lookEyes"], mouth: "lookMouth" } };
     this.timers = [];
+    this.now = null; // いまの気分（表情の最中だけ）
   }
   set(keys) {
     for (const [k, img] of Object.entries(this.parts)) img.style.display = keys.includes(k) ? "block" : "none";
   }
+  // その気分の絵がそろっているか（目の1枚めと口があればよい。頬はあれば出す）
+  has(mood) {
+    const m = this.moods[mood];
+    return !!(m && this.parts[m.eyes[0]] && this.parts[m.mouth]);
+  }
+  mood(m) { return this.has(m) ? this.moods[m] : this.moods.look; }
+  keys(m, mouth) { const x = this.mood(m); return [...x.eyes, mouth || x.mouth]; }
+  // 段で選ぶ：作業仲間はいつものほほえみ・友だちはときどき笑う・恋人はやわらかい目が多く、ときどき照れる
+  pick() {
+    const st = OT.bond ? OT.bond.stage : "work", r = Math.random();
+    if (st === "lover") return r < 0.6 ? "soft" : r < 0.78 ? "shy" : r < 0.88 ? "laugh" : "look";
+    if (st === "friend") return r < 0.88 ? "look" : "laugh";
+    return "look";
+  }
+  available() { return Object.keys(this.moods).filter((m) => this.has(m)); }
   get busy() { return this.timers.length > 0; } // 表情の最中
   later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
   clear() { this.timers.forEach(clearTimeout); this.timers = []; }
-  look(ms = 4200) {
-    if (!this.parts.lookEyes) return;
+  begin(mood) {
     this.clear();
     if (this.blink) this.blink.stop();
-    this.set(["lookEyes", "lookMouth"]);
+    this.now = this.has(mood) ? mood : "look";
+  }
+  look(ms = 4200, mood) {
+    if (!this.parts.lookEyes) return;
+    this.begin(mood || this.pick());
+    if (this.now === "shy") { // 照れる：まず目が合って（やわらかい目かいつもの目）、少しして目をそらす
+      this.set(this.keys(this.has("soft") ? "soft" : "look"));
+      this.later(() => this.set(this.keys("shy")), Math.min(1400, ms * 0.35));
+    } else this.set(this.keys(this.now));
     this.later(() => this.back(), ms);
   }
-  talk(ms = 1800) {
-    if (!this.parts.talkMouth) return this.look();
-    this.look(ms + 1600);
+  talk(ms = 1800, mood) {
+    if (!this.parts.talkMouth) return this.look(undefined, mood);
+    this.look(ms + 1600, mood);
+    const m = this.now === "shy" ? "shy" : this.now;
     let t = 500, open = false;
     while (t < 500 + ms) {
       open = !open;
-      const keys = ["lookEyes", open ? "talkMouth" : "lookMouth"];
+      const keys = this.keys(m, open ? "talkMouth" : null);
       this.later(() => this.set(keys), t);
       t += 130 + Math.random() * 120;
     }
-    this.later(() => this.set(["lookEyes", "lookMouth"]), t);
+    this.later(() => this.set(this.keys(m)), t);
   }
   back() {
     this.clear();
+    this.now = null;
     this.set([]);
     if (this.blink && !document.hidden) this.blink.schedule();
   }

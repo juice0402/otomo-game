@@ -12,7 +12,9 @@
   "person": {
     "id": "CH01_READ_BASE",
     "src": "ch01-read-base",
-    "night": { "id": "CH01_READ_BASE_NIGHT", "tint": "person", "rim": { "inner": 12, "full": 6, "fade": 8, "lift": 4 } }
+    "halo": { "out": 10, "feather": 8, "glass": true, "detail": 3.0, "strand_below": 460, "night": { "full": 45, "amount": 0.8, "depth": 12, "gloss": 0.35 } },
+    "rim_light": { "inner": 12, "full": 4, "fade": 8, "lift": 10, "smooth": 1.5 },
+    "night": { "id": "CH01_READ_BASE_NIGHT", "tint": "person", "rim": { "inner": 12, "full": 6, "fade": 8, "lift": 4, "keep": [0.08, 0.35], "hue": 0.85, "hue_span": 30, "hair_below": 440 } }
   },
   "room": { "id": "BG01_ROOM_DAY", "src": "bg01-room-day", "night": { "id": "BG01_ROOM_NIGHT", "src": "bg01-room-night" } },
   "window": { "id": "BG01_WINDOW_SPRING_DAY", "src": "bg01-window-spring-day", "night": { "id": "BG01_WINDOW_NIGHT", "src": "bg01-window-night" } },
@@ -28,16 +30,32 @@
       "eyes_inside": { "on": "eyes", "pad": 3, "up": 9, "down": [13, 17] },
       "blink": { "on": "eyes", "pad": 5, "up": 12, "down": [15, 19] },
       "open": { "on": "eyes", "pad": 5, "up": [16, 20], "down": [14, 18] },
-      "mouth": { "on": "mouth", "pad": 7, "up": 11, "down": 19 }
+      "mouth": { "on": "mouth", "pad": 7, "up": 11, "down": 19 },
+      "cheeks": { "on": "eyes", "pad": 12, "up": 16, "down": 18, "dy": 32, "tint": true },
+      "lashes": { "on": "eyes", "pad": 4, "up": 12, "down": [14, 18] },
+      "blink_big": { "on": "eyes", "pad": 8, "up": [17, 21], "down": [21, 25] },
+      "mouth_open": { "on": "mouth", "pad": 9, "up": 12, "down": 24 }
     },
     "parts": [
       { "id": "CH01_READ_BLINK_02", "src": "ch01-read-blink-02", "shape": "blink" },
       { "id": "CH01_READ_BLINK_03", "src": "ch01-read-blink-03", "shape": "blink", "specks": [[922, 307, 926, 310]] },
       { "id": "CH01_READ_LOOK_EYES", "src": "ch01-read-look", "shape": "open", "eyes_in_src": { "left": [[798, 309], [849, 313]], "right": [[905, 290], [954, 284]] } },
       { "id": "CH01_READ_LOOK_MOUTH", "src": "ch01-read-look", "shape": "mouth", "shift": [-3.75, 6.5] },
-      { "id": "CH01_READ_TALK_MOUTH", "src": "ch01-read-talk", "shape": "mouth", "shift": [0.5, 0.5] }
+      { "id": "CH01_READ_TALK_MOUTH", "src": "ch01-read-talk", "shape": "mouth", "shift": [0.5, 0.5] },
+      { "id": "CH01_READ_SOFT_EYES", "src": "ch01-read-soft", "shape": ["open", "cheeks"], "eye_core": "lashes", "eyes_in_src": { "left": [[801.75, 309.25], [849.75, 312.25]], "right": [[900.25, 291.25], [953.25, 278.75]] } },
+      { "id": "CH01_READ_SOFT_MOUTH", "src": "ch01-read-soft", "shape": "mouth", "shift": [-3.5, 5.5] },
+      { "id": "CH01_READ_SHY_EYES", "src": "ch01-read-shy", "shape": ["open", "cheeks"], "eye_core": "lashes", "eyes_in_src": { "left": [[797.75, 322.5], [845.75, 325.5]], "right": [[898.5, 306.25], [951.5, 293.75]] } },
+      { "id": "CH01_READ_SHY_MOUTH", "src": "ch01-read-shy", "shape": "mouth", "shift": [0.0, -3.0] },
+      { "id": "CH01_READ_LAUGH_EYES", "src": "ch01-read-laugh", "shape": ["blink_big", "cheeks"], "eye_core": "blink_big", "no_hair_in": "blink_big", "eyes_in_src": { "left": [[798.25, 319.5], [846.25, 322.5]], "right": [[899.5, 300.25], [952.5, 287.75]] } },
+      { "id": "CH01_READ_LAUGH_MOUTH", "src": "ch01-read-laugh", "shape": "mouth_open" }
     ]
   },
+  "outfits": [
+    { "id": "CH01_READ_ROOMWEAR", "src": "ch01-read-roomwear", "below": 400 },
+    { "id": "CH01_READ_SUMMER", "src": "ch01-read-summer", "below": 400 },
+    { "id": "CH01_READ_AUTUMN", "src": "ch01-read-autumn", "below": 400 },
+    { "id": "CH01_READ_WINTER", "src": "ch01-read-winter", "below": 404, "band": 34 }
+  ],
   "web": { "quality": 86, "alpha_quality": 90, "lossless": ["_SHADOW"] },
   "check": { "about": "tools/check/check_art.py rim が昼と夜で並べる所（髪の右・肩・左の髪・頭の上）", "rim": [[985, 185, 1045, 320], [1100, 430, 1210, 560], [675, 150, 745, 330], [730, 75, 900, 140]] }
 }

@@ -35,6 +35,7 @@ OT.Tasks = class {
       if (t.done) return false;
       t.day = today;
       t.told = false;
+      t.carried = true; // 前の日からの続き（思い出のひとことに。責めない）
       return true;
     });
     if (moved) this.save();

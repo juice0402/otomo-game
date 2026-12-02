@@ -12,7 +12,7 @@ const ASSETS = P("assets");
 // 読む順（core が最初・main が最後）
 const JS = [
   "src/core.js", "src/data/daylight.js", "src/data/rhythm.js", "src/bake.js", "src/stage.js", "src/fx.js", "src/light.js", "src/trees.js", "src/blink.js", "src/face.js", "src/gaze.js",
-  "src/daylight.js", "src/clock.js", "src/life.js", "src/presence.js", "src/talk.js", "src/sound.js", "src/bgm-score.js", "src/bgm.js", "src/bgm-play.js", "src/pomodoro.js", "src/tasks.js", "src/bond.js",
+  "src/daylight.js", "src/clock.js", "src/life.js", "src/presence.js", "src/talk.js", "src/memory.js", "src/wardrobe.js", "src/sound.js", "src/bgm-score.js", "src/bgm.js", "src/bgm-play.js", "src/pomodoro.js", "src/tasks.js", "src/bond.js",
   "src/board.js", "src/panel-life.js", "src/panel.js", "src/setup.js",
 ];
 const SCENES = ["chars/ch01/scene.json"];
@@ -41,7 +41,9 @@ const scenes = SCENES.map((f) => {
       if (L.optional) return null; // まだ届いていない絵（夜・瞬き）はとばす
       throw new Error(`layers.json に ${L.id} がない（tools/art/make_layers.py を先に）`);
     }
-    return { ...L, anchor: meta.anchor, src: asset(`art/web/${L.id}.webp`) };
+    const r = { ...L, anchor: meta.anchor, src: asset(`art/web/${L.id}.webp`) };
+    if (layers[`${L.id}_RIM`] && L.phase !== "night") r.rim = asset(`art/web/${L.id}_RIM.webp`); // 窓の光のふちだけの層（時間で強さと色を変える・src/bake.js）
+    return r;
   };
   s.layers = s.layers.map(resolve).filter(Boolean);
   for (const sun of (s.fx && s.fx.suns) || []) sun.mask = asset(sun.mask); // 陽だまりの形（tools/art/make_sun_mask.py）
@@ -52,6 +54,7 @@ const scenes = SCENES.map((f) => {
     const r = resolve({ id, optional: true });
     const n = r && resolve({ id: `${id}_NIGHT`, optional: true });
     if (n) r.night = { src: n.src, anchor: n.anchor };
+    if (r && layers[`${id}_RIM`]) r.rim = asset(`art/web/${id}_RIM.webp`);
     return r;
   };
   if (s.blink) {
@@ -66,16 +69,27 @@ const scenes = SCENES.map((f) => {
     }
     if (!Object.keys(s.face.parts).length) delete s.face;
   }
+  // 服（src/wardrobe.js）：絵がまだない服はとばす
+  if (s.outfits) {
+    for (const [k, o] of Object.entries(s.outfits.list)) {
+      const r = part(o.id);
+      if (r) s.outfits.list[k] = { ...o, ...r };
+      else delete s.outfits.list[k];
+    }
+  }
   return s;
 });
 
 // 台本の点検（台本を書きかえたときに、こわれた行で止まらないように）
 function checkLines(doc) {
   const WHEN = ["greet", "greet_long", "idle", "leave", "return", "focus_start", "focus_end", "break_end", "task_soon", "task_done", "all_done",
-    "stage_friend", "ask_name", "name_set", "name_skip", "confess", "confess_yes", "confess_stay", "tell_yes", "anniv"];
+    "stage_friend", "ask_name", "name_set", "name_skip", "confess", "confess_yes", "confess_stay", "tell_yes", "anniv", "memory"];
+  const FACE = ["look", "soft", "shy", "laugh"];
   const ids = new Set();
   for (const L of doc.lines) {
     if (!L.id || !L.text || !WHEN.includes(L.when)) throw new Error(`台本の行がおかしい：${JSON.stringify(L)}`);
+    if (L.when === "memory" && !(Array.isArray(L.mem) && L.mem.length)) throw new Error(`思い出の行に mem がない：${L.id}`);
+    if (L.face && !FACE.includes(L.face)) throw new Error(`台本の face がおかしい：${L.id}`);
     if (ids.has(L.id)) throw new Error(`台本の id がかさなっている：${L.id}`);
     ids.add(L.id);
   }
