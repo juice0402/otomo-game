@@ -1,10 +1,11 @@
 // 風・陽だまりのゆれ・空気の粒（12/2 しょーくん「木漏れ日が風と連動してゆれたら最高」「ほんの少しのオーブみたいな空気」）
 // 風は1つ（OT.wind）：花びら・陽だまり・空気の粒が同じ風で動く。ふだんはそよ風、ときどき（20〜40秒に1回）ふわっと強め
-// 陽だまり：完成画面に描いてある机の陽だまりの形（art/web/FX_SUN_MASK.png・tools/art/make_sun_mask.py）の中だけで、光と葉の影をゆらす。昼だけ
+// 陽だまり：絵に描いてある陽だまりの形（机・うしろの壁・本棚・ブランケット＝scene の fx.suns・tools/art/make_sun_mask.py）の中だけで、光と葉の影をゆらす。昼だけ
+// 壁・本棚・ブランケットは人より奥（roomsun）、机は机の手前の上（sun）。同じ風で、場所ごとに少しずれてゆれる
 // 空気の粒：窓のまわりと机の上にほんの少し。しおりの顔の前は通らない。夜はさらに少なく
 // どちらも設定の「画面」→「光のゆれと空気の粒」で消せる（OT.settings.light）
 const rnd = (a, b) => a + Math.random() * (b - a);
-const SLOW = 1 / 12; // 陽だまりと空気の粒はゆっくり動くので、1秒12こまで描けば十分（重さを半分に）
+const SLOW = 1 / 8; // 陽だまりと空気の粒はゆっくり動くので、1秒8こまで描けば十分（12/2 机・壁・本棚・ブランケットに広げたので 12 → 8）
 const due = (o, dt) => { o.acc = (o.acc || 0) + dt; if (o.acc < SLOW - 1e-3) return 0; const d = o.acc; o.acc = 0; return d; };
 OT.lightOn = () => OT.settings.light !== false;
 OT.sunLevel = () => { const b = OT.bake; return b && b.p ? 1 - b.p.night : 1; }; // 外の光の強さ（夜の絵の濃さの反対）
@@ -58,6 +59,7 @@ OT.Sun = class extends OT.FxCanvas {
     this.cfg = cfg;
     this.mask = new Image();
     this.mask.src = cfg.mask;
+    this.off = (cfg.rect[0] + cfg.rect[1]) / 500; // 場所ごとに少しずらす（風が部屋をわたる）
   }
   // 光と葉の影の模様を2枚（遠い枝・近い枝）。色は時間の色（bake）で作りなおす。机の幅より少し広く作り、ゆらしても端が出ないように
   paint(color) {
@@ -93,8 +95,8 @@ OT.Sun = class extends OT.FxCanvas {
       const dy = amp * k * 0.3 * Math.sin(ph * f * 1.6 + p0 + 1);
       g.drawImage(c, -P.M + dx, -P.M + dy, w + P.M * 2, h + P.M * 2);
     };
-    draw(P.far, 0.7, 1, 0);
-    draw(P.near, 1.2, 1.35, 2.1);
+    draw(P.far, 0.7, 1, this.off);
+    draw(P.near, 1.2, 1.35, 2.1 + this.off);
     // 風が強いときは、陽だまり全体も少し明るく（葉がゆれて日がさしこむ）
     g.globalAlpha = s * Math.max(0, v - 0.3) * 0.35;
     g.fillStyle = P.lt;

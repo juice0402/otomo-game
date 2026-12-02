@@ -130,54 +130,6 @@
       ],
       "res": 0.6
     },
-    "sun": {
-      "slot": "sun",
-      "rect": [
-        380,
-        846,
-        1156,
-        178
-      ],
-      "skip": [
-        [
-          1185,
-          695,
-          235,
-          225
-        ],
-        [
-          0,
-          700,
-          420,
-          330
-        ]
-      ],
-      "cloth": [
-        [
-          1150,
-          1024
-        ],
-        [
-          1536,
-          928
-        ]
-      ],
-      "scale": 0.5,
-      "mask": "art/web/FX_SUN_MASK.png",
-      "light": [
-        255,
-        242,
-        214
-      ],
-      "shade": [
-        58,
-        36,
-        22
-      ],
-      "bright": 0.42,
-      "dark": 0.3,
-      "res": 0.5
-    },
     "motes": {
       "slot": "near",
       "rect": [
@@ -219,7 +171,178 @@
       ],
       "res": 0.45,
       "dark": 4
-    }
+    },
+    "suns": [
+      {
+        "slot": "sun",
+        "rect": [
+          380,
+          846,
+          1156,
+          178
+        ],
+        "skip": [
+          [
+            1185,
+            695,
+            235,
+            225
+          ],
+          [
+            0,
+            700,
+            420,
+            330
+          ]
+        ],
+        "cloth": [
+          [
+            1150,
+            1024
+          ],
+          [
+            1536,
+            928
+          ]
+        ],
+        "scale": 0.5,
+        "mask": "art/web/FX_SUN_DESK.png",
+        "light": [
+          255,
+          242,
+          214
+        ],
+        "shade": [
+          58,
+          36,
+          22
+        ],
+        "bright": 0.42,
+        "dark": 0.3,
+        "res": 0.5,
+        "id": "FX_SUN_DESK",
+        "src": "desk",
+        "mode": "spots"
+      },
+      {
+        "slot": "roomsun",
+        "src": "room",
+        "light": [
+          255,
+          242,
+          214
+        ],
+        "shade": [
+          58,
+          36,
+          22
+        ],
+        "res": 0.35,
+        "scale": 0.4,
+        "id": "FX_SUN_WALL",
+        "rect": [
+          470,
+          0,
+          420,
+          480
+        ],
+        "mode": "spots",
+        "min_l": 0.5,
+        "bright": 0.42,
+        "dark": 0.3,
+        "mask": "art/web/FX_SUN_WALL.png"
+      },
+      {
+        "slot": "roomsun",
+        "src": "room",
+        "light": [
+          255,
+          242,
+          214
+        ],
+        "shade": [
+          58,
+          36,
+          22
+        ],
+        "res": 0.35,
+        "scale": 0.4,
+        "id": "FX_SUN_BACK",
+        "rect": [
+          470,
+          450,
+          930,
+          390
+        ],
+        "mode": "spots",
+        "min_l": 0.55,
+        "bright": 0.4,
+        "dark": 0.28,
+        "mask": "art/web/FX_SUN_BACK.png"
+      },
+      {
+        "slot": "roomsun",
+        "src": "room",
+        "light": [
+          255,
+          242,
+          214
+        ],
+        "shade": [
+          58,
+          36,
+          22
+        ],
+        "res": 0.35,
+        "scale": 0.4,
+        "id": "FX_SUN_SHELF",
+        "rect": [
+          0,
+          0,
+          480,
+          840
+        ],
+        "mode": "area",
+        "skip": [
+          [
+            0,
+            520,
+            210,
+            330
+          ]
+        ],
+        "bright": 0.2,
+        "dark": 0.16,
+        "mask": "art/web/FX_SUN_SHELF.png"
+      },
+      {
+        "slot": "roomsun",
+        "src": "room",
+        "light": [
+          255,
+          242,
+          214
+        ],
+        "shade": [
+          58,
+          36,
+          22
+        ],
+        "res": 0.35,
+        "scale": 0.4,
+        "id": "FX_SUN_BLANKET",
+        "rect": [
+          1384,
+          618,
+          152,
+          226
+        ],
+        "mode": "area",
+        "bright": 0.22,
+        "dark": 0.18,
+        "mask": "art/web/FX_SUN_BLANKET.png"
+      }
+    ]
   },
   "lamp": {
     "at": [

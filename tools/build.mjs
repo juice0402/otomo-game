@@ -43,7 +43,7 @@ const scenes = SCENES.map((f) => {
     return { ...L, anchor: meta.anchor, src: asset(`art/web/${L.id}.webp`) };
   };
   s.layers = s.layers.map(resolve).filter(Boolean);
-  if (s.fx && s.fx.sun && s.fx.sun.mask) s.fx.sun.mask = asset(s.fx.sun.mask); // 陽だまりの形（tools/art/make_sun_mask.py）
+  for (const sun of (s.fx && s.fx.suns) || []) sun.mask = asset(sun.mask); // 陽だまりの形（tools/art/make_sun_mask.py）
   if (!s.glass && meta.glass) s.glass = meta.glass; // 窓のガラスの外わく（make_layers.py が測る）
   // 差分（瞬き・表情）：<ID>_NIGHT があれば夜の版も（夜の人と同じ色をのせた絵）
   const part = (id) => {

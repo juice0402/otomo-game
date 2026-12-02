@@ -1,7 +1,7 @@
 // 舞台：層を重ねて、画面いっぱいに拡大する（cover）。大事な所（safe）は切らない
-// 重ねる順（仕様書 §14）：窓の外 → 外の粒（花びら）→ 部屋 → 人 → 机の手前 → 陽だまりのゆれ → 小物 → 手前の粒（湯気・空気の粒）
+// 重ねる順（仕様書 §14）：窓の外 → 外の粒（花びら）→ 部屋 → 部屋の陽だまりのゆれ（壁・本棚・ブランケット）→ 人 → 机の手前 → 机の陽だまりのゆれ → 小物 → 手前の粒（湯気・空気の粒）
 // 時間の色（外の色・空の色・部屋の色・ランプ）と昼夜の切りかえは、画面で重ねず絵に焼きこむ（bake.js）
-OT.SLOTS = ["window", "outside", "room", "char", "desk", "sun", "prop", "near"];
+OT.SLOTS = ["window", "outside", "room", "roomsun", "char", "desk", "sun", "prop", "near"];
 
 OT.buildStage = (root, scene) => {
   const [W, H] = scene.base;

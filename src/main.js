@@ -8,7 +8,7 @@ OT.start = () => {
   const fx = [];
   if (scene.fx.petals) fx.push(new OT.Petals(st.slots[scene.fx.petals.slot], scene.fx.petals));
   if (scene.fx.steam) fx.push(new OT.Steam(st.slots[scene.fx.steam.slot], scene.fx.steam));
-  if (scene.fx.sun) fx.push(new OT.Sun(st.slots[scene.fx.sun.slot], scene.fx.sun)); // 陽だまりのゆれ（src/light.js）
+  for (const sun of scene.fx.suns || []) fx.push(new OT.Sun(st.slots[sun.slot], sun)); // 陽だまりのゆれ（机・壁・本棚・ブランケット。src/light.js）
   if (scene.fx.motes) fx.push(new OT.Motes(st.slots[scene.fx.motes.slot], scene.fx.motes)); // 空気の粒
 
   const blink = scene.blink ? new OT.Blink(st, scene.blink) : null;
