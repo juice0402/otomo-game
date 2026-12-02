@@ -1,4 +1,4 @@
-// ビルド：src/ と chars/ と art/web/ → index.html ＋ assets/（名前に中身の印）。Node の標準だけ
+// ビルド：src/ と chars/ と art/web/ と audio/bgm/ → index.html ＋ assets/（名前に中身の印）。Node の標準だけ
 // 使い方: node tools/build.mjs
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync, copyFileSync, existsSync } from "node:fs";
@@ -12,12 +12,13 @@ const ASSETS = P("assets");
 // 読む順（core が最初・main が最後）
 const JS = [
   "src/core.js", "src/data/daylight.js", "src/data/rhythm.js", "src/bake.js", "src/stage.js", "src/fx.js", "src/light.js", "src/trees.js", "src/blink.js", "src/face.js", "src/gaze.js",
-  "src/daylight.js", "src/clock.js", "src/life.js", "src/presence.js", "src/talk.js", "src/sound.js", "src/pomodoro.js", "src/tasks.js", "src/bond.js",
+  "src/daylight.js", "src/clock.js", "src/life.js", "src/presence.js", "src/talk.js", "src/sound.js", "src/bgm-score.js", "src/bgm.js", "src/bgm-play.js", "src/pomodoro.js", "src/tasks.js", "src/bond.js",
   "src/board.js", "src/panel-life.js", "src/panel.js", "src/setup.js",
 ];
 const SCENES = ["chars/ch01/scene.json"];
 const LIFE = "chars/ch01/life.json"; // 生活（キャラごと）
 const LINES = "chars/ch01/lines.json"; // 台本（キャラごと・形は docs/lines.md）
+const BGM = "audio/bgm"; // BGM の部品（tools/bgm/make_parts.py --out audio/bgm）。mp3 は assets/ へ写して、場所を OT.BGM_PARTS に
 
 mkdirSync(ASSETS, { recursive: true });
 const used = new Set();
@@ -81,6 +82,16 @@ function checkLines(doc) {
   return { recent_hours: doc.recent_hours, lines: doc.lines };
 }
 
+// BGM の部品：1音ずつの音（{r} を高さに）とループ。ゲームは音を入れたときに fetch で読む（base64 にしない）
+function bgmParts() {
+  if (!existsSync(P(BGM, "bgm.json"))) return null;
+  const m = JSON.parse(readFileSync(P(BGM, "bgm.json"), "utf8"));
+  const notes = {}, loops = {};
+  for (const [k, n] of Object.entries(m.notes)) notes[k] = { roots: n.roots, db: n.db, files: n.roots.map((r) => asset(`${BGM}/${n.path.replace("{r}", r)}`)) };
+  for (const [k, l] of Object.entries(m.loops)) loops[k] = { file: asset(`${BGM}/${l.path}`), cycle: l.cycle };
+  return { bpm: m.bpm, loopPad: m.loopPad, notes, loops };
+}
+
 const font = asset("art/fonts/shippori-mincho-500-digits.woff2");
 const css = readFileSync(P("src/style.css"), "utf8").replace("{{FONT}}", font);
 const js = [
@@ -88,6 +99,7 @@ const js = [
   `// ---- chars（データ）\nOT.SCENE = ${JSON.stringify(scenes[0])};`,
   `OT.LIFE = ${JSON.stringify(JSON.parse(readFileSync(P(LIFE), "utf8")))};`,
   `OT.LINES = ${JSON.stringify(checkLines(JSON.parse(readFileSync(P(LINES), "utf8"))))};`,
+  `OT.BGM_PARTS = ${JSON.stringify(bgmParts())};`,
   `// ---- src/main.js\n` + readFileSync(P("src/main.js"), "utf8"),
 ].join("\n");
 

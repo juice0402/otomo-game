@@ -3,16 +3,20 @@
 部品：
 - 1音ずつの音（昼＝ピアノ・夜＝エレピ）… JS が音の高さをずらして並べる
 - きらめき（昼＝チェレスタ・夜＝ビブラフォン）… 高い音を1音ずつ
-- 土台の和音（パッド）のループ（昼・夜）… 8小節＝和音の1周
-- 休憩のつまびき（ギター）のループ … 8小節
-- やさしいリズムのループ … 2小節
+- 土台の和音（パッド）のループ（昼・夜）… 16小節＝和音の2周（2周目は重ね方を少し変える）
+- 休憩のつまびき（ギター）のループ … 16小節（2周目はつまむ順を変える）
+- やさしいリズムのループ … 24小節（8小節ずつ、終わりの所を少し変える）
+  ループの長さを層ごとにずらす（16・16・24 小節）ので、全部がそろってくり返すのは 48 小節ごと。
+  伴奏・主旋律・きらめきは JS がくじで並べるので、くり返さない
 
 ループのファイルは「1周の前に 0.5秒・後ろに 0.5秒」をつけて書く。
 鳴らすときは loopStart=0.5・loopEnd=0.5+1周。mp3 の頭のすき間があっても、
 つなぎ目がずれない。
+mp3：1音ずつとギターは 128kbps・パッドとリズム（高い所を切ってある）は 96kbps
 
 使い方:
   python3 make_parts.py --salamander <Salamander の mp3 のフォルダ> --sf2 <FluidR3_GM.sf2> --out <出口>
+  ゲームの部品は --out audio/bgm（tools/build.mjs が assets/ へ名前に印をつけて写す）
 """
 import argparse
 import json
@@ -36,6 +40,13 @@ PAD_CHORDS = [
     [43, 50, 54, 57, 59],       # Gmaj9
     [47, 54, 57, 61, 62],       # Bm9
     [45, 55, 59, 62, 64],       # A9sus4
+]
+# 2周目の重ね方（同じ和音・上の音を少し変える）
+PAD_CHORDS_B = [
+    [38, 50, 57, 64, 66, 69],   # Dmaj9
+    [43, 50, 57, 59, 62, 66],   # Gmaj9
+    [47, 54, 57, 61, 66],       # Bm9
+    [45, 52, 59, 62, 64, 67],   # A9sus4
 ]
 NOTE_ROOTS = [48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87]  # C3〜D#6（短3度ごと）
 SAL_NAMES = {48: "C3", 51: "Ds3", 54: "Fs3", 57: "A3", 60: "C4", 63: "Ds4", 66: "Fs4",
@@ -222,24 +233,25 @@ def main():
             levels.setdefault(name, []).append(rms_db(y))
         man["notes"][name] = {"roots": KIRA_NOTES, "path": name + "/n{r}.mp3", "db": levels[name]}
 
-    # 土台の和音（パッド）：3周鳴らして2周目を切る
-    cycle = 8 * BAR
+    # 土台の和音（パッド）：16小節（A の重ね方 → B の重ね方）。3周鳴らして2周目を切る
+    cycle = 16 * BAR
     for name, progs in [("pad_day", [(89, 62), (48, 40)]), ("pad_night", [(89, 60), (94, 46)])]:
         def b(m, progs=progs):
             for ch, (prog, vel) in enumerate(progs):
                 m.addProgramChange(0, ch, 0, prog)
                 for k in range(3):
-                    for i, chord in enumerate(PAD_CHORDS):
-                        start = (k * 8 + i * 2) * 4
-                        for j, n in enumerate(chord):
-                            v = vel - (8 if n < 48 else 0)
-                            m.addNote(0, ch, n, start + j * 0.06, 8 + 0.5, v)
+                    for half, chords in enumerate([PAD_CHORDS, PAD_CHORDS_B]):
+                        for i, chord in enumerate(chords):
+                            start = (k * 16 + half * 8 + i * 2) * 4
+                            for j, n in enumerate(chord):
+                                v = vel - (8 if n < 48 else 0) - (3 if half else 0)
+                                m.addNote(0, ch, n, start + j * 0.06, 8 + 0.5, v)
         x = render_midi(b, a.sf2, 3 * cycle + 4)
         x = lowpass(x, 3800)
         x = reverb(x, 0.35)
         x = loop_cut(x, cycle)
         x = x / np.sqrt((x ** 2).mean()) * db(-21)
-        peaks[name] = write_mp3(x, f"{out}/{name}.mp3")
+        peaks[name] = write_mp3(x, f"{out}/{name}.mp3", kbps=96)
         man["loops"][name] = {"path": name + ".mp3", "cycle": cycle}
 
     # 休憩：ギターのつまびき（Dmaj7 → Gmaj7 → Em9 → A7sus4・2小節ずつ）
@@ -249,18 +261,20 @@ def main():
         [40, 54, 55, 59, 62],  # Em9
         [45, 52, 55, 59, 62],  # A7sus4
     ]
-    pat = [(0, 0), (0.5, 2), (1, 3), (1.5, 4), (2, 1), (2.5, 3), (3, 2), (3.5, 4)]
+    pats = [[(0, 0), (0.5, 2), (1, 3), (1.5, 4), (2, 1), (2.5, 3), (3, 2), (3.5, 4)],
+            [(0, 0), (0.5, 3), (1, 2), (1.5, 4), (2, 1), (2.5, 4), (3, 3), (3.5, 2)]]  # 2周目はつまむ順を変える
 
     def b(m):
         m.addProgramChange(0, 0, 0, 24)
         for k in range(3):
             rng = np.random.default_rng(3)  # 毎周おなじゆらぎ
-            for i, chord in enumerate(BREAK):
-                for bar in range(2):
-                    base = (k * 8 + i * 2 + bar) * 4
-                    for t, idx in pat:
-                        v = int(52 + (8 if t in (0, 2) else 0) + rng.integers(-5, 5))
-                        m.addNote(0, 0, chord[idx], base + t + rng.uniform(0, 0.02), 1.4, v)
+            for half, pat in enumerate(pats):
+                for i, chord in enumerate(BREAK):
+                    for bar in range(2):
+                        base = (k * 16 + half * 8 + i * 2 + bar) * 4
+                        for t, idx in pat:
+                            v = int(52 + (8 if t in (0, 2) else 0) + rng.integers(-5, 5))
+                            m.addNote(0, 0, chord[idx], base + t + rng.uniform(0, 0.02), 1.4, v)
     x = render_midi(b, a.sf2, 3 * cycle + 4)
     x = reverb(x, 0.30)
     x = loop_cut(x, cycle)
@@ -268,24 +282,28 @@ def main():
     peaks["break"] = write_mp3(x, f"{out}/break.mp3")
     man["loops"]["break"] = {"path": "break.mp3", "cycle": cycle}
 
-    # やさしいリズム（2小節）：キック・リム・シェイカー
-    rcycle = 2 * BAR
+    # やさしいリズム（24小節＝2小節の形を12回）：キック・リム・シェイカー
+    # 8小節ごとの終わりはキックを減らしてリムを2つ。2つ目の8小節は、ときどき2つ目のキックをぬく
+    rcycle = 24 * BAR
 
     def b(m):
         for k in range(3):
-            base = k * 8
-            for t in (0, 2.5, 4, 6.5, 7.5):
-                m.addNote(0, 9, 36, base + t, 0.5, 58 if t in (0, 4) else 40)
-            for t in (1, 3, 5, 7):
-                m.addNote(0, 9, 37, base + t, 0.3, 34)
-            for i in range(16):
-                m.addNote(0, 9, 82, base + i * 0.5, 0.3, 30 if i % 2 else 40)
+            for u in range(12):
+                base = k * 96 + u * 8
+                end, mid = u % 4 == 3, u // 4 == 1 and u % 2 == 1
+                kicks = (0, 2.5, 4) if end else (0, 4, 6.5, 7.5) if mid else (0, 2.5, 4, 6.5, 7.5)
+                for t in kicks:
+                    m.addNote(0, 9, 36, base + t, 0.5, 58 if t in (0, 4) else 40)
+                for t in (1, 3, 5, 6.5, 7) if end else (1, 3, 5, 7):
+                    m.addNote(0, 9, 37, base + t, 0.3, 28 if t == 6.5 else 34)
+                for i in range(16):
+                    m.addNote(0, 9, 82, base + i * 0.5, 0.3, (26 if end else 30) if i % 2 else 40)
     x = render_midi(b, a.sf2, 3 * rcycle + 2)
     x = lowpass(x, 3000)
     x = reverb(x, 0.12)
     x = loop_cut(x, rcycle)
     x = x / np.abs(x).max() * db(-6)
-    peaks["rhythm"] = write_mp3(x, f"{out}/rhythm.mp3")
+    peaks["rhythm"] = write_mp3(x, f"{out}/rhythm.mp3", kbps=96)
     man["loops"]["rhythm"] = {"path": "rhythm.mp3", "cycle": rcycle}
 
     with open(f"{out}/bgm.json", "w") as f:
