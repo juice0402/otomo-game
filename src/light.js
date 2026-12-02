@@ -3,7 +3,7 @@
 // 陽だまり：絵に描いてある陽だまりの形（机・うしろの壁・本棚・ブランケット＝scene の fx.suns・tools/art/make_sun_mask.py）の中だけで、光と葉の影をゆらす。昼だけ
 // 壁・本棚・ブランケットは人より奥（roomsun）、机は机の手前の上（sun）。同じ風で、場所ごとに少しずれてゆれる
 // 空気の粒：窓のまわりと机の上にほんの少し。しおりの顔の前は通らない。夜はさらに少なく
-// どちらも設定の「画面」→「光のゆれと空気の粒」で消せる（OT.settings.light）
+// どちらも設定の「画面」→「風のゆれ（光・木・空気の粒）」で消せる（OT.settings.light・窓の外の木 src/trees.js も）
 const rnd = (a, b) => a + Math.random() * (b - a);
 const SLOW = 1 / 8; // 陽だまりと空気の粒はゆっくり動くので、1秒8こまで描けば十分（12/2 机・壁・本棚・ブランケットに広げたので 12 → 8）
 const due = (o, dt) => { o.acc = (o.acc || 0) + dt; if (o.acc < SLOW - 1e-3) return 0; const d = o.acc; o.acc = 0; return d; };

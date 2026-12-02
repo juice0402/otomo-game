@@ -10,6 +10,7 @@ OT.start = () => {
   if (scene.fx.steam) fx.push(new OT.Steam(st.slots[scene.fx.steam.slot], scene.fx.steam));
   for (const sun of scene.fx.suns || []) fx.push(new OT.Sun(st.slots[sun.slot], sun)); // 陽だまりのゆれ（机・壁・本棚・ブランケット。src/light.js）
   if (scene.fx.motes) fx.push(new OT.Motes(st.slots[scene.fx.motes.slot], scene.fx.motes)); // 空気の粒
+  if (scene.fx.trees) fx.push(new OT.Trees(st.slots[scene.fx.trees.slot], scene.fx.trees, st.bake)); // 窓の外の木のゆれ（src/trees.js）
 
   const blink = scene.blink ? new OT.Blink(st, scene.blink) : null;
   if (blink) OT.visHooks.push((hidden) => (hidden ? blink.stop() : blink.schedule()));
