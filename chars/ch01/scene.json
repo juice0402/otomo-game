@@ -623,5 +623,18 @@
         "season": "winter"
       }
     }
+  },
+  "motion": {
+    "about": "顔・髪・首の動き（src/motion.js）：人の層を WebGL で少しだけたわませる。地図は tools/art/make_person_flex.py。tilt＝首のかたむき（度）・period＝2つの波（秒）・lag＝毛先のおくれ（秒・倍）・sway＝毛先のゆれ（点・秒）・pivot＝首の中心（舞台の点）・cut＝この行より下は動かさない（2D の絵のまま）・reach＝首からいちばん遠い所（点。描きなおすかを決める）",
+    "on": "CH01_READ_BASE",
+    "flex": "art/web/FX_PERSON_FLEX.png",
+    "pivot": [900, 448],
+    "tilt": 0.5,
+    "period": [13, 19],
+    "lag": [0.7, 1.4],
+    "sway": [0.6, 4.2],
+    "fps": 8,
+    "cut": 472,
+    "reach": 300
   }
 }
