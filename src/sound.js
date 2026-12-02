@@ -1,8 +1,9 @@
-// 音：Web Audio で、コードで作った音だけ（音のファイルなし。出どころは docs/sounds.md）
+// 音：Web Audio で、コードで作った音だけ（環境音・生活音は音のファイルなし。出どころは docs/sounds.md）
 // 12/2 しょーくん：最初は音なし・ボタン1つで入れる。BGM・環境音・生活音の3つの音量（声は未決定なので枠なし）
 // ・生活音：ページをめくる音（仕事・読書のあいだ）・カップの音（お茶）・椅子の音（出かける・戻る）・ポモドーロの区切りの鈴
 // ・環境音：部屋の空気の音（とても小さく）・昼の鳥（春の朝から夕方）
-// ・BGM：曲はこれから（コードの曲か Lyria。しょーくんが聞いて決める）
+// ・BGM：src/bgm.js（自分の AudioContext）。ここの入れる・切る・音量・見える／見えないを this.bgm に伝える。
+//   ここの音（環境音・生活音）は裏で止めるが、BGM は設定「裏でも BGM を鳴らす」なら止めない
 OT.Sound = class {
   constructor() {
     if (OT.settings.sound == null) OT.settings.sound = false;
@@ -35,6 +36,7 @@ OT.Sound = class {
   volume() {
     if (!this.ctx) return;
     for (const k of ["bgm", "amb", "life"]) this.bus[k].gain.value = OT.settings.vol[k] * OT.settings.vol[k];
+    if (this.bgm) this.bgm.volume();
   }
   // 入れる・切る（ボタンから。ここでだけ音の入れ物を作る）
   toggle(on) {
@@ -44,6 +46,7 @@ OT.Sound = class {
     this.sync(document.hidden);
   }
   sync(hidden) {
+    if (this.bgm) this.bgm.sync(hidden);
     if (!this.ctx) { if (OT.settings.sound && !hidden) this.ensure(); if (!this.ctx) return; }
     const run = OT.settings.sound && !hidden;
     if (run && this.ctx.state !== "running") this.ctx.resume().catch(() => {});

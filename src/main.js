@@ -35,6 +35,7 @@ OT.start = () => {
   bond.attach(talk, presence);
   const sound = (OT.sound = new OT.Sound());
   sound.follow(presence, lifeCfg);
+  const bgm = new OT.Bgm(sound, daylight, pomo); // BGM（ポモドーロの波・昼夜でまぜる。src/bgm.js）
   const tasks = new OT.Tasks();
   const board = new OT.Board(root, pomo, tasks);
   let syncBtn = null;
@@ -82,7 +83,7 @@ OT.start = () => {
   OT.setup(root, lifeCfg, () => { presence.start(true); bond.start(); }); // はじめて開いたときは、関係性と起きる・寝る時刻を聞いてから
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
   if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
-  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, pomo, tasks, board };
+  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board };
 };
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.start);
