@@ -291,8 +291,9 @@ def night_person(rgb, alpha, rim):
         if rim.get("detail"):  # 12/2 15:47「夜の左の髪がぼやける」：ちぢめるのは「ふわっとした明るさ」（ぼかした明るさ）だけ。毛の線（細かいちがい）はそのまま残す
             low = ndimage.gaussian_filter(lum, rim["detail"])
             low2 = np.where(low > cap, cap + (low - cap) * kp, low)
-            new = np.maximum(low2 + (lum - low) * rim.get("detail_keep", 1.0), 0)
-            k = np.where(new < lum, new / (lum + 1e-3), 1.0)
+            # 12/2 16:02「左の髪が黒い」：線の明るさの差をそのまま残すと、暗くした髪の上で毛のすき間が黒くなった →
+            # 線は「割合」で残す（ぼかした明るさをちぢめた割合を、その所の色にかける＝毛の線の濃さの比は昼のまま・黒くならない）
+            k = np.clip(low2 / np.maximum(low, 1e-3), 0, 1) ** rim.get("detail_pow", 1.0)
         else:
             k = np.where(lum > cap, (cap + (lum - cap) * kp) / (lum + 1e-3), 1.0)
         scaled = rgb * k[..., None]
