@@ -141,8 +141,7 @@ def main(cfg_path):
     if HL and rn_c is not None and R.get("night"):
         NH = NH_
         hl = (D - LP).mean(2)
-        ms = np.clip(np.abs(hl) / NH.get("full", 45), 0, 1) * NH.get("amount", 0.85) * (1 - pa)
-        ms = ndimage.gaussian_filter(ms, 0.6)
+        ms = np.clip(np.abs(hl) / NH.get("full", 45), 0, 1) * NH.get("amount", 0.85) * (1 - pa)  # ぼかさない（夜の左の髪がぼやけて見えた＝12/2）
         ms *= np.clip((HL.get("strand_below", 460) - np.arange(ms.shape[0], dtype=np.float32)) / 20, 0, 1)[:, None]  # 髪だけ（セーターのふちは夜の部屋のまま）
         _, near_idx = ndimage.distance_transform_edt(~ndimage.binary_erosion(pm > 0.9, iterations=NH.get("depth", 6)), return_indices=True)  # ふちの光より内側の髪の色
 
@@ -178,11 +177,14 @@ def main(cfg_path):
                 if ms is not None:
                     # 毛先の色（12/2 夜の左の髪がクリーム色に浮いた）：内側の夜の髪の色（ぼかした色＝茶色）に、
                     # 昼の毛先が内側の髪よりどれだけ明るいか（光沢）を少しだけのせる＝内側の髪と同じ茶色で、もようだけ残る
+                    # 12/2 15:47「夜の左の髪だけぼやける」：毛先の色をぼかした色から作るとやわらかくなりすぎた →
+                    # 昼の原画の細かいちがい（毛先の明るい線と、そのまわりの暗い線）の明るさを、そのまま夜の部屋にたす（くっきり）。
+                    # 色は内側の夜の髪の色あい（茶色）。明るい線は pos 倍・暗い線は neg 倍
                     nb = np_blur[near_idx[0], near_idx[1]]
-                    rel = np.clip((day.mean(2) - day_blur[near_idx[0], near_idx[1]].mean(2)) / (day_blur[near_idx[0], near_idx[1]].mean(2) + 1e-3), -0.4, 1.0)
-                    sc = nb * np.clip(1 + rel * NH_.get("gloss", 0.35), 0.7, 1.3)[..., None]
-                    m3 = (ms * kw)[..., None]
-                    back_n = bg_night * (1 - m3) + sc * m3
+                    hue_v = nb / np.maximum(nb.mean(2, keepdims=True), 1e-3)
+                    det = hl * (1 - pa)
+                    det = np.where(det > 0, det * NH_.get("pos", 0.5), det * NH_.get("neg", 0.85))
+                    back_n = np.clip(bg_night + (det * kw)[..., None] * hue_v, 0, 255)
                 A = np.maximum(a_day, 1e-3)[..., None]
                 at = np.minimum(a_tight, a_day)[..., None]
                 np_rgb = np.where(a_day[..., None] > a_tight[..., None] + 1e-3, (np_rgb * at + back_n * (A - at)) / A, np_rgb)

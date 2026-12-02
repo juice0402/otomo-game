@@ -288,7 +288,13 @@ def night_person(rgb, alpha, rim):
             xs = np.nonzero(alpha.max(0) > 0.01)[0]
             t = np.clip((np.arange(alpha.shape[1], dtype=np.float32) - xs.min()) / max(1, xs.max() - xs.min()), 0, 1)
             kp = (kp[0] + (kp[1] - kp[0]) * t)[None, :]
-        k = np.where(lum > cap, (cap + (lum - cap) * kp) / (lum + 1e-3), 1.0)
+        if rim.get("detail"):  # 12/2 15:47「夜の左の髪がぼやける」：ちぢめるのは「ふわっとした明るさ」（ぼかした明るさ）だけ。毛の線（細かいちがい）はそのまま残す
+            low = ndimage.gaussian_filter(lum, rim["detail"])
+            low2 = np.where(low > cap, cap + (low - cap) * kp, low)
+            new = np.maximum(low2 + (lum - low) * rim.get("detail_keep", 1.0), 0)
+            k = np.where(new < lum, new / (lum + 1e-3), 1.0)
+        else:
+            k = np.where(lum > cap, (cap + (lum - cap) * kp) / (lum + 1e-3), 1.0)
         scaled = rgb * k[..., None]
         # 昼の窓の光で金色〜白に描かれたふちは、暗くするだけだとクリーム色に浮く（12/2 夜の左の髪）→ 明るい所ほど、内側の髪の色あいに（明るさの差＝光沢は残す）
         inner_rgb = np.stack([local_mean(rgb[..., c], 12) * w_near + local_mean(rgb[..., c], 40) * (1 - w_near) for c in range(3)], 2)
@@ -335,5 +341,8 @@ def export_web(layers, cfg):
     for k, v in layers.items():
         im = Image.open(OUT / v["file"])
         lossless = any(k.endswith(s) for s in cfg.get("lossless", ["_SHADOW"])) or k.endswith("_RIM")  # 光のふち：すけ具合を「人らしさ」に使うので、くずさない
-        im.save(WEB / f"{k}.webp", "WEBP", quality=cfg.get("quality", 86), alpha_quality=cfg.get("alpha_quality", 90), method=6, lossless=lossless)
+        hq = any(k.startswith(p) for p in cfg.get("hq", []))  # 人は高画質（12/2 しょーくん「人は高画質でいい」）
+        q = cfg.get("hq_quality", 96) if hq else cfg.get("quality", 86)
+        aq = 100 if hq else cfg.get("alpha_quality", 90)
+        im.save(WEB / f"{k}.webp", "WEBP", quality=q, alpha_quality=aq, method=6, lossless=lossless)
         print(k, v["anchor"], f"{(WEB / f'{k}.webp').stat().st_size // 1024}KB")
