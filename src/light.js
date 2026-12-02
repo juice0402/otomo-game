@@ -74,7 +74,7 @@ OT.Sun = class extends OT.FxCanvas {
       g.drawImage(blobs(W, H, n, lt, this.cfg.bright, r0 * q * 0.8, r1 * q * 0.8, seed + 7), 0, 0);
       return c;
     };
-    return { far: layer(11, 60, 10, 26), near: layer(29, 34, 16, 38), M, q };
+    return { far: layer(11, 60, 10, 26), near: layer(29, 34, 16, 38), M, q, lt: `rgb(${lt})` };
   }
   step(dt) {
     const s = OT.sunLevel();
@@ -84,7 +84,7 @@ OT.Sun = class extends OT.FxCanvas {
     if (!due(this, dt)) return;
     this.tone();
     const wd = OT.wind, ph = wd.phase, v = wd.v, P = this.img, [, , w, h] = this.rect;
-    const amp = 3 + 12 * v;
+    const amp = 8 + 26 * v;
     const g = this.ctx;
     this.clear();
     g.globalAlpha = s * (0.4 + 0.6 * Math.min(1, v * 1.4)) * (OT.settings.calm ? 0.7 : 1);
@@ -95,6 +95,10 @@ OT.Sun = class extends OT.FxCanvas {
     };
     draw(P.far, 0.7, 1, 0);
     draw(P.near, 1.2, 1.35, 2.1);
+    // 風が強いときは、陽だまり全体も少し明るく（葉がゆれて日がさしこむ）
+    g.globalAlpha = s * Math.max(0, v - 0.3) * 0.35;
+    g.fillStyle = P.lt;
+    g.fillRect(0, 0, w, h);
     g.globalAlpha = 1;
     g.globalCompositeOperation = "destination-in"; // 描いてある陽だまりの形の中だけ残す
     g.drawImage(this.mask, 0, 0, w, h);
@@ -136,9 +140,9 @@ OT.Motes = class extends OT.FxCanvas {
     const [zx, zy, zw, zh, zl] = Z.z, [rx, ry] = this.rect;
     for (let i = 0; i < 6; i++) { p.x = zx + Math.random() * zw - rx; p.y = zy + Math.random() * zh - ry; if (this.away(p.x + rx, p.y + ry) > 0.5) break; }
     p.big = Math.random() < 0.15;
-    p.r = p.big ? rnd(8, 15) : rnd(1.6, 3.2);
-    p.a = (p.big ? rnd(0.1, 0.18) : rnd(0.45, 0.8)) * zl;
-    p.vx = rnd(-3, 3); p.vy = rnd(-2.5, 1.5);
+    p.r = p.big ? rnd(10, 18) : rnd(2, 3.6);
+    p.a = (p.big ? rnd(0.16, 0.26) : rnd(0.6, 0.95)) * zl;
+    p.vx = rnd(-5, 5); p.vy = rnd(-4, 2);
     p.life = rnd(9, 20); p.age = anyAge ? Math.random() * p.life : 0;
     p.tw = rnd(0.8, 2.2); p.seed = Math.random() * 10;
     return p;
