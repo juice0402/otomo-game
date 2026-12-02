@@ -2,6 +2,7 @@
 OT.Daylight = class {
   constructor(st) {
     this.bake = st.bake;
+    this.dayAlpha = st.dayAlpha || [];
     this.timer = 0;
   }
   at(hour) {
@@ -21,6 +22,8 @@ OT.Daylight = class {
     const k = OT.lampScale == null ? 1 : OT.lampScale;
     const warm = [255, 222, 182].map((c, i) => OT.lerp(v.room[i], c, OT.clamp(v.lamp * 1.6 * k, 0, 1)) | 0);
     this.bake.set({ out: v.outside, sky: v.sky, room: v.room, warm, lamp: v.lamp * 0.45 * k, night: v.night });
+    // 昼はうすくする層（マグの影：日差しの中ではほかの影よりやわらかく。夜はランプの影として、そのまま）
+    for (const d of this.dayAlpha) d.el.style.opacity = OT.lerp(d.a, 1, v.night).toFixed(3);
   }
   start() {
     this.apply();

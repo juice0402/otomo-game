@@ -4,7 +4,7 @@
     1024
   ],
   "from": "art/source（Codex の絵）・色は ch01-spring-kv",
-  "desk_y": 829,
+  "desk_y": 833,
   "glass": [
     908,
     0,
@@ -61,9 +61,9 @@
       "file": "BG01_DESK_FG.png",
       "anchor": [
         0,
-        829,
+        833,
         1536,
-        195
+        191
       ]
     },
     "BG01_ROOM_NIGHT": {
@@ -79,9 +79,9 @@
       "file": "BG01_DESK_FG_NIGHT.png",
       "anchor": [
         0,
-        829,
+        833,
         1536,
-        195
+        191
       ]
     },
     "BG01_WINDOW_NIGHT": {
