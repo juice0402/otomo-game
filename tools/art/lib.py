@@ -36,22 +36,52 @@ def soften(alpha, grow=1, blur=0.7):
     return np.clip(ndimage.gaussian_filter(al, blur), 0.0, 1.0)
 
 
-def tame_flyaways(alpha, r=3, keep=0, soft=0.9, hair_r=None, hair_below=0):
-    """髪のふちから飛び出した細い毛（ハネ）を消す（12/2 しょーくん「明暗を頑張って描写してるから、時間帯によっては浮く」）。
-    太い所（顔・髪のかたまり・手・本）はそのまま。r＝これより細い出っぱりを消す半径。
-    かたまりのふちをなめらかにぼかした形で切る（短い切れはし・角ばった段を残さない＝12/2「キワを細部まで」）"""
-    def opened(rr):
-        yy, xx = np.ogrid[-rr:rr + 1, -rr:rr + 1]
-        return ndimage.binary_opening(alpha > 0.5, structure=(xx * xx + yy * yy) <= rr * rr)
-    body = opened(r)
-    if hair_r:  # 髪（hair_below の行より上）は、ぼかしてから切る形（出っぱりを丸くけずる・かぎ形や切れはしを残さない）
-        env = ndimage.gaussian_filter((alpha > 0.5).astype(np.float32), hair_r) > 0.5
-        env &= opened(max(3, int(hair_r * 0.8)))
-        body[:hair_below] = (body & env)[:hair_below]
-    if keep:
-        body = ndimage.binary_dilation(body, iterations=keep)
-    m = np.clip((ndimage.gaussian_filter(body.astype(np.float32), soft) - 0.3) / 0.4, 0, 1)  # 切り口はうすく長くのばさない（にじんだ影にならない）
-    return alpha * m
+def extract_strands(kv, pm, bg, cfg):
+    """原画（KV）から、人の形（pm＝Codex の絵）のまわりの細い毛先を切り出す（12/2 しょーくん「原画から線を切り出して整える」）。
+    KV と、うしろ（人のいない部屋と窓の外）の差を、毛の色（近くの内側の色）の方向に測って、すけ具合と色を出す。
+    うしろの絵が KV とずれている所（窓の外など＝ふだんの差が大きい所）は使わない。小さな切れはしは消す。
+    返す：a（0〜1・切り出した毛先だけ）・fg（うしろをのぞいた毛の色）"""
+    inside = pm > 0.5
+    d_out = ndimage.distance_transform_edt(~inside)
+    d_in = ndimage.distance_transform_edt(inside)
+    band = (d_out <= cfg["out"]) & (d_in <= cfg.get("in", 3))
+    band[cfg["below"]:] = False
+    core = inside & (d_in > cfg.get("in", 3))
+    _, idx = ndimage.distance_transform_edt(~core, return_indices=True)
+    F = kv[idx[0], idx[1]]  # 毛の色の見こみ
+    diff = np.sqrt(((kv - bg) ** 2).sum(2))
+    far = ((d_out > cfg["out"] + 4) & (d_out < cfg["out"] + 30)).astype(np.float32)
+    floor = ndimage.gaussian_filter(diff * far, 18) / np.maximum(ndimage.gaussian_filter(far, 18), 1e-3) * 1.4 + 6
+    v = F - bg
+    a = np.clip(((kv - bg) * v).sum(2) / np.maximum((v ** 2).sum(2), 1e-3), 0, 1)
+    a[(diff < floor * 0.7) | (np.sqrt((v ** 2).sum(2)) < 25)] = 0
+    a *= band * np.clip((cfg["max_floor"] - floor) / 10, 0, 1)  # うしろがずれている所は使わない
+    if cfg.get("boxes"):  # 切り出す所（うしろの絵が KV とそろっている壁の前）
+        m = np.zeros_like(a)
+        for x0, y0, x1, y1 in cfg["boxes"]:
+            m[y0:y1, x0:x1] = 1
+        a *= ndimage.gaussian_filter(m, 4)
+    a = ndimage.gaussian_filter(a, 0.5)  # 毛にそってつなげる（点々にしない）
+    a = np.clip((a - 0.06) / 0.6, 0, 1)  # 整える：うすいもやは消し、毛はくっきり
+    lab, n = ndimage.label(a > 0.15)
+    if n:
+        size = ndimage.sum(np.ones_like(a), lab, index=np.arange(1, n + 1))
+        touch = ndimage.maximum(ndimage.binary_dilation(inside, iterations=2).astype(np.float32), lab, index=np.arange(1, n + 1))
+        drop = np.zeros(n + 1, bool)
+        drop[1:] = (size < cfg.get("min_px", 10)) & (touch < 0.5)
+        a[drop[lab] | ((a > 0) & (lab == 0) & ~ndimage.binary_dilation(lab > 0, iterations=1))] = 0
+    ad = np.maximum(a, 0.4)[..., None]  # うすい所で割りすぎない（色がざらつく）
+    fg = np.clip((kv - (1 - ad) * bg) / ad, 0, 255)
+    return a, fg
+
+
+def crisp(rgb, alpha, amount=0.5, sigma=1.0):
+    """くっきり（アンシャープ）：明るさの細かい所だけ強める（色はにじませない）。すけている所の外は変えない"""
+    L = rgb.mean(2)
+    detail = L - ndimage.gaussian_filter(L, sigma)
+    m = ndimage.binary_erosion(alpha > 0.98, iterations=2).astype(np.float32)  # ふちはくっきりさせない（とげにならない）
+    m = ndimage.gaussian_filter(m, 1.0)
+    return np.clip(rgb + (amount * detail * m)[..., None], 0, 255)
 
 
 def mirror_bottom(rgb, alpha, src, rows=3, keep=4):
@@ -129,7 +159,7 @@ def night_factor(width, tint, anchor=None):
 
 
 def feature_patch(kv, layers, src, id_, regions, M=np.eye(2), t=(0.0, 0.0), keep_hair=None, specks=(), night=None,
-                  tint_regions=(), eye_core=None):
+                  tint_regions=(), eye_core=None, sharp=None):
     """目・口だけの差分：元の絵を KV の顔の位置にうつして（M, t）、regions（lid_shape の重ね）だけを使う。
     輪郭・髪・耳・鼻は KV のまま。keep_hair を渡すと、その所（KV の髪の束）は KV を上に残す。
     eye_core（目とまつげの所）を渡すと、その外の元の絵の髪の束は使わない（顔がずれた絵の前髪が二重・切れて見えないように）。
@@ -169,6 +199,8 @@ def feature_patch(kv, layers, src, id_, regions, M=np.eye(2), t=(0.0, 0.0), keep
         use = (alpha >= t_a)[..., None]
         rgb = np.where(use, rgb, t_rgb)
         alpha = np.maximum(alpha, t_a)
+    if sharp:
+        rgb = crisp(rgb, np.ones_like(alpha), sharp["amount"], sharp["sigma"])
     save(id_, rgb, alpha, layers)
     if night is not None:  # 夜の版（夜の人と同じ色をのせる）
         save(id_ + "_NIGHT", rgb * night, alpha, layers)
@@ -248,8 +280,11 @@ def night_person(rgb, alpha, rim):
     band = np.clip((rim["full"] + rim["fade"] - dist) / rim["fade"], 0, 1) * (alpha > 0.001)
     if rim.get("below") is not None:  # この行より下（体の下のほう）はおさえない
         band[rim["below"]:] = 0
+    if "smooth" not in rim:  # 夜の人（12/1 のまま）
+        k = np.minimum(1, (inner_lum + rim["lift"]) / (lum + 1e-3))
+        return rgb * (1 - band * (1 - k))[..., None]
     # もようを残す：1点ずつの明るさではなく、少しぼかした明るさで割る（全部が同じ明るさの平らな帯にならない＝12/2）
-    lum_s = ndimage.gaussian_filter(lum, rim.get("smooth", 2.0))
+    lum_s = ndimage.gaussian_filter(lum, rim["smooth"])
     cap = inner_lum + rim["lift"]
     k = np.minimum(1, cap / (lum_s + 1e-3))
     scaled = rgb * k[..., None]

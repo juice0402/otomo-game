@@ -35,7 +35,7 @@ OT.Bake = class {
     let X0 = box[0], Y0 = box[1], S = 1;
     if (o.group) { const g = o.group; X0 = g.ox + g.tx + g.s * (box[0] - g.ox); Y0 = g.oy + g.ty + g.s * (box[1] - g.oy); S = g.s; }
     const it = { el, ctx: el.getContext("2d"), w: box[2], h: box[3], sx: box[0] - ax, sy: box[1] - ay, iw: aw, ih: ah,
-      src: o.src, nightSrc: o.night || null, glass: !!o.glass, person: !!o.person, X0, Y0, S, day: null, night: null, out: null, baked: "" };
+      src: o.src, nightSrc: o.night || null, rimSrc: o.rim || null, glass: !!o.glass, person: !!o.person, X0, Y0, S, day: null, night: null, out: null, baked: "" };
     this.items.push(it);
     return it;
   }
@@ -59,8 +59,8 @@ OT.Bake = class {
         img.onerror = () => ok(null);
         img.src = src;
       });
-      Promise.all([read(it.src), it.nightSrc ? read(it.nightSrc) : null]).then(([d, n]) => {
-        it.day = d; it.night = n; it.ready = true;
+      Promise.all([read(it.src), it.nightSrc ? read(it.nightSrc) : null, it.rimSrc ? read(it.rimSrc) : null]).then(([d, n, rl]) => {
+        it.day = d; it.night = n; it.rim = rl; it.ready = true;
         if (!d && it.fallback) it.ctx.drawImage(it.fallback, -it.sx, -it.sy);
         if (d) it.out = it.ctx.createImageData(it.w, it.h);
         if (this.items.every((x) => x.ready)) { this.scratch = null; }
@@ -72,7 +72,7 @@ OT.Bake = class {
   // 色を決める（daylight.js から）。p: { out, sky, room（[r,g,b,強さ]）, warm（[r,g,b]）, lamp（強さ）, night（0〜1）}
   set(p) {
     const r = (v) => (Array.isArray(v) ? v.map(r) : Math.round(v * 1000) / 1000);
-    this.want = { p, key: JSON.stringify([p.out, p.sky, p.room, p.warm, p.lamp, p.night].map(r)) };
+    this.want = { p, key: JSON.stringify([p.out, p.sky, p.room, p.warm, p.lamp, p.night, p.rim || null].map(r)) };
     this.kick();
   }
 
@@ -121,22 +121,26 @@ OT.Bake = class {
       // 空の色は、昼の窓の絵の「空らしい所」（明るい青・白い雲。窓の上のほう）だけ強く、家や木には少しだけ
       ra: p.room[3], room: p.room.slice(0, 3).map((c) => c | 0), warm: p.warm, // 部屋の色：ランプから 0.18R までは暖かい色・R で部屋の色
       lo: p.lamp, lx: at[0], ly: at[1], r18: R * 0.18, R, r30: R * 0.3, r60: R * 0.6,
+      // 窓の光のふち（12/2）：昼の人の絵から、ふちの光を (1 − 強さ × 色) だけ引く。昼（強さ 1・白）は原画のまま
+      rf: p.rim ? [0, 1, 2].map((j) => 1 - p.rim[3] * p.rim[j]) : null,
     };
   }
 
   // 1行ぶん計算する
   row(it, P, y) {
     const D = it.day, N = it.night, O = it.out.data, w = it.w;
+    const RL = it.rim, rf = P.rf, rim = !!(RL && rf && (rf[0] > 0.004 || rf[1] > 0.004 || rf[2] > 0.004)); // ふちの光を時間に合わせる
     const n = N ? (it.person ? P.pn : P.n) : 0, Y = it.Y0 + it.S * y, dy = Y - P.ly, dy2 = dy * dy;
     const tint = P.ra > 0.0005, lamp = P.lo > 0.0005, glass = it.glass;
     const vert = OT.clamp((0.75 - (Y - P.gy) / P.gh) / 0.35, 0, 1); // 窓の上 4割は空・下 1/4 は道
     for (let x = 0, i = y * w * 4; x < w; x++, i += 4) {
-      let a, r, g, b;
-      if (n <= 0.001) { a = D[i + 3]; r = D[i]; g = D[i + 1]; b = D[i + 2]; }
+      let a, r, g, b, dr = D[i], dg = D[i + 1], db = D[i + 2];
+      if (rim) { dr -= RL[i] * rf[0]; dg -= RL[i + 1] * rf[1]; db -= RL[i + 2] * rf[2]; } // 昼の人の絵から、ふちの光を引く
+      if (n <= 0.001) { a = D[i + 3]; r = dr; g = dg; b = db; }
       else if (n >= 0.999) { a = N[i + 3]; r = N[i]; g = N[i + 1]; b = N[i + 2]; } // 夜は昼の絵を使わない（ふちから昼の色がすけない）
       else { // 昼と夜を濃さ n でまぜる（すけ具合も色も n の割合。上に重ねると、半分すけた毛先で昼の色が半分になり光って見えた＝12/2）
         const an = (n * N[i + 3]) / 255, ad = ((1 - n) * D[i + 3]) / 255, at = an + ad;
-        if (at > 0) { r = (N[i] * an + D[i] * ad) / at; g = (N[i + 1] * an + D[i + 1] * ad) / at; b = (N[i + 2] * an + D[i + 2] * ad) / at; }
+        if (at > 0) { r = (N[i] * an + dr * ad) / at; g = (N[i + 1] * an + dg * ad) / at; b = (N[i + 2] * an + db * ad) / at; }
         else { r = g = b = 0; }
         a = at * 255;
       }

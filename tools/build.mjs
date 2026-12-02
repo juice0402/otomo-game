@@ -41,7 +41,9 @@ const scenes = SCENES.map((f) => {
       if (L.optional) return null; // まだ届いていない絵（夜・瞬き）はとばす
       throw new Error(`layers.json に ${L.id} がない（tools/art/make_layers.py を先に）`);
     }
-    return { ...L, anchor: meta.anchor, src: asset(`art/web/${L.id}.webp`) };
+    const r = { ...L, anchor: meta.anchor, src: asset(`art/web/${L.id}.webp`) };
+    if (layers[`${L.id}_RIM`] && L.phase !== "night") r.rim = asset(`art/web/${L.id}_RIM.webp`); // 窓の光のふちだけの層（時間で強さと色を変える・src/bake.js）
+    return r;
   };
   s.layers = s.layers.map(resolve).filter(Boolean);
   for (const sun of (s.fx && s.fx.suns) || []) sun.mask = asset(sun.mask); // 陽だまりの形（tools/art/make_sun_mask.py）
@@ -52,6 +54,7 @@ const scenes = SCENES.map((f) => {
     const r = resolve({ id, optional: true });
     const n = r && resolve({ id: `${id}_NIGHT`, optional: true });
     if (n) r.night = { src: n.src, anchor: n.anchor };
+    if (r && layers[`${id}_RIM`]) r.rim = asset(`art/web/${id}_RIM.webp`);
     return r;
   };
   if (s.blink) {

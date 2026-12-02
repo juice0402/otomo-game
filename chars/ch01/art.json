@@ -12,9 +12,9 @@
   "person": {
     "id": "CH01_READ_BASE",
     "src": "ch01-read-base",
-    "flyaway": { "r": 3, "hair_r": 10, "hair_below": 420 },
-    "rim": { "inner": 10, "full": 2, "fade": 6, "lift": 22, "smooth": 2.0 },
-    "rim_hair": { "inner": 12, "full": 2, "fade": 6, "lift": 12, "smooth": 2.0, "below": 440 },
+    "sharp": { "amount": 0.5, "sigma": 1.0 },
+    "edge_blur": 0.6,
+    "rim_light": { "inner": 12, "full": 4, "fade": 8, "lift": 10, "smooth": 1.5 },
     "night": { "id": "CH01_READ_BASE_NIGHT", "tint": "person", "rim": { "inner": 12, "full": 6, "fade": 8, "lift": 4 } }
   },
   "room": { "id": "BG01_ROOM_DAY", "src": "bg01-room-day", "night": { "id": "BG01_ROOM_NIGHT", "src": "bg01-room-night" } },

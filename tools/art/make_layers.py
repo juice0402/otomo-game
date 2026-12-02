@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
-from lib import (OUT, ROOT, SRC, despill, edge_from_inside, export_web, feature_patch, fit_color, glass_box, hair_near, mirror_bottom, tame_flyaways,
+from lib import (OUT, ROOT, SRC, despill, edge_from_inside, export_web, feature_patch, fit_color, glass_box, hair_near, mirror_bottom, extract_strands, crisp,
                  lid_shape, load, match_stats, matte, night_factor, night_person, prop_shadow, save, similarity, soften)
 
 
@@ -61,40 +61,62 @@ def main(cfg_path):
     R = cfg["person"]
     person = load(R["src"])
     pm = matte(person)
-    FA = R.get("flyaway")  # 髪のふちの細いハネを消す（服の絵も同じ）
-    if FA:
-        pm = tame_flyaways(pm, FA["r"], FA.get("keep", 0), hair_r=FA.get("hair_r"), hair_below=FA.get("hair_below", 0))
-    pa = soften(pm, grow=0, blur=0.8)
+    pa0 = soften(pm, grow=0, blur=0.8)  # 部屋・窓・机はこの形で（承認済みの絵の層は変えない）
+    pa = soften(pm, grow=0, blur=R.get("edge_blur", 0.8))  # 人のふちのぼかし（小さいほどくっきり）
     hidden = ndimage.binary_dilation(prop_alpha > 0.01, iterations=6)
+
+    # 部屋：窓ガラスを透明に。消していない所で KV の色に合わせる
+    room = load(cfg["room"]["src"])
+    ra = soften(matte(room), grow=0, blur=0.6)
+    keep = (ra > 0.99) & ~ndimage.binary_dilation(pa0 > 0.01, iterations=12) & ~ndimage.binary_dilation(prop_alpha > 0.01, iterations=40)
+    room_c = fit_color(despill(room), kv, keep)
+    save(cfg["room"]["id"], room_c, ra, layers, crop=False)
+
+    # 窓の外：ガラスの所（人のうしろ以外）の色を KV に合わせる
+    glass = (ra < 0.01) & (pa0 < 0.01)
+    win_c = match_stats(load(cfg["window"]["src"]), kv, glass, glass)
+    save(cfg["window"]["id"], win_c, np.ones(ra.shape, np.float32), layers, crop=False)
+
     person_fit = fit_color(despill(person), kv, (pm > 0.99) & ~ndimage.binary_dilation(hidden, iterations=10))
     w = np.clip(ndimage.gaussian_filter(hidden.astype(np.float32), 3), 0, 1)[..., None]
     person_src = kv * (1 - w) + person_fit * w
     person_rgb = edge_from_inside(person_src, pm)
-    person_rgb = mirror_bottom(person_rgb, soften(pm, grow=0, blur=0.8), person_src, rows=5)  # 体の下のふちに縦の筋を出さない（層のいちばん下まで）
-    for key in ("rim", "rim_hair"):  # 昼のふちの光（窓の光で明るく描かれた髪・服のふち）を少しおさえる。もようは残す。髪はもう少し強く
-        if R.get(key):
-            person_rgb = night_person(person_rgb, pm, R[key])
+    person_rgb = mirror_bottom(person_rgb, pa0, person_src, rows=5)  # 体の下のふちに縦の筋を出さない（層のいちばん下まで）
+    # 原画から毛先を切り出す（12/2 しょーくん「原画ベースのほうが良さそう」「原画から線を切り出して整える」）
+    LX = R.get("strands")
+    strands = np.zeros(pm.shape, np.float32)
+    if LX:
+        bg = room_c * ra[..., None] + win_c * (1 - ra[..., None])  # しおりのうしろ（人のいない部屋と窓の外）
+        strands, fg = extract_strands(kv, pm, bg, LX)
+        use = (strands > pa)[..., None]
+        person_rgb = np.where(use, fg, person_rgb)
+        pa = np.maximum(pa, strands)
+    SH = R.get("sharp")  # くっきり（顔の差分・服も同じ）
+    if SH:
+        person_rgb = crisp(person_rgb, pa, SH["amount"], SH["sigma"])
     # 人の下のふち（机にかくれる所）はすけさせない（12/2）：すけた所から部屋の絵（人のうしろの椅子）が見えて、人と机のあいだがすき間に見えた
     # すそは人の層に入れる（机の層に入れると、しおりが席をはずしたとき、すそだけ机のふちに残る）
-    # （部屋の色合わせなどは、すけたままの pa を使う＝ほかの層は変わらない）
     hard = cfg["desk"].get("harden", 4)
     pa_person = pa.copy()
     bot = int(np.where(pa.max(1) > 0.001)[0].max())
     for y in range(bot - hard + 1, bot + 1):
         pa_person[y] = np.maximum(pa[y], pa[bot - hard])
     _, person_bottom = save(R["id"], person_rgb, pa_person, layers)
+    # 窓の光で明るく描かれたふち（髪・服）だけの層：時間で強さと色を変える（12/2「光の加減を状況に合わせてフィルター」・src/bake.js）
+    RL = R.get("rim_light")
+    if RL:
+        save(R["id"] + "_RIM", np.clip(person_rgb - night_person(person_rgb, pa, RL), 0, 255), pa_person, layers)
 
     # 服（12/2・src/wardrobe.js）：服の所だけ Codex の服の絵（色は顔・髪・手の同じ所で人の層＝KV に合わせる）。
     # 首から上（below より上）は人の層のまま＝服を変えても顔は同じ（表情・瞬きの差分がそのまま重なる）。下は服の絵（手・本も。着がえは席をはずしたときだけなので見えない）
     outfits = []
     base_src = load(R["src"])
+    pm_x = np.maximum(pm, strands)  # 切り出した毛先もふくむ人の形
     for O in cfg.get("outfits", []):
         if not has(O["src"]):
             continue
         img = load(O["src"])
         om = matte(img)
-        if FA:
-            om = tame_flyaways(om, FA["r"], FA.get("keep", 0), hair_r=FA.get("hair_r"), hair_below=FA.get("hair_below", 0))
         diff = np.abs(img - base_src).mean(2)
         same = (om > 0.99) & (pm > 0.99) & (diff < 12) & ~hidden
         o_fit = fit_color(despill(img), person_rgb, same)
@@ -109,31 +131,21 @@ def main(cfg_path):
         ch = ndimage.binary_closing(ndimage.binary_opening(ch, iterations=2), iterations=4)
         wo = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(ch, iterations=3).astype(np.float32), 2.0), 0, 1)
         wo = np.maximum(wo, vert)
-        raw = pm * (1 - wo) + om * wo
-        o_src = person_src * (1 - wo[..., None]) + o_fit * wo[..., None]
-        o_rgb = edge_from_inside(o_src, raw)
-        o_rgb = mirror_bottom(o_rgb, soften(raw, grow=0, blur=0.8), o_src, rows=5)
-        for key in ("rim", "rim_hair"):
-            if R.get(key):
-                o_rgb = night_person(o_rgb, raw, R[key])
-        o_a = soften(raw, grow=0, blur=0.8)
+        raw = pm_x * (1 - wo) + om * wo
+        o_fit_e = edge_from_inside(o_fit, om)
+        if SH:
+            o_fit_e = crisp(o_fit_e, om, SH["amount"], SH["sigma"])
+        o_rgb = person_rgb * (1 - wo[..., None]) + o_fit_e * wo[..., None]
+        o_a = np.maximum(soften(raw, grow=0, blur=R.get("edge_blur", 0.8)), strands * (1 - wo))
+        o_rgb = mirror_bottom(o_rgb, o_a, o_rgb, rows=5)
         o_hard = o_a.copy()
         ob = int(np.where(o_a.max(1) > 0.001)[0].max())
         for y in range(ob - hard + 1, ob + 1):
             o_hard[y] = np.maximum(o_a[y], o_a[ob - hard])
         save(O["id"], o_rgb, o_hard, layers)
+        if RL:
+            save(O["id"] + "_RIM", np.clip(o_rgb - night_person(o_rgb, o_a, RL), 0, 255), o_hard, layers)
         outfits.append((O, o_rgb, o_a, o_hard))
-
-    # 部屋：窓ガラスを透明に。消していない所で KV の色に合わせる
-    room = load(cfg["room"]["src"])
-    ra = soften(matte(room), grow=0, blur=0.6)
-    keep = (ra > 0.99) & ~ndimage.binary_dilation(pa > 0.01, iterations=12) & ~ndimage.binary_dilation(prop_alpha > 0.01, iterations=40)
-    room_c = fit_color(despill(room), kv, keep)
-    save(cfg["room"]["id"], room_c, ra, layers, crop=False)
-
-    # 窓の外：ガラスの所（人のうしろ以外）の色を KV に合わせる
-    glass = (ra < 0.01) & (pa < 0.01)
-    save(cfg["window"]["id"], match_stats(load(cfg["window"]["src"]), kv, glass, glass), np.ones(ra.shape, np.float32), layers, crop=False)
 
     # 机の手前：人の層の下のふち（机のふち）の少し上から下
     desk_y = int(person_bottom) - cfg["desk"]["above_person_bottom"]
@@ -143,7 +155,7 @@ def main(cfg_path):
     # → 人の幅の机の手前のいちばん上の帯を、KV の「机のふちの暗い線」にする（KV でマグにかくれていた所は、左どなりのふち）。下へなめらかに部屋の絵へ
     # すそは入れない（人の層の下のふちをすけさせない＝上の hard）
     S = cfg["desk"].get("seam", {"rows": 6, "blend": 3, "pad": 30})
-    px = np.where(pa.max(0) > 0.01)[0]
+    px = np.where(pa0.max(0) > 0.01)[0]
     x0, x1 = max(0, px.min() - S["pad"]), min(kv.shape[1], px.max() + 1 + S["pad"])
     wseam = np.zeros(ra.shape, np.float32)
     for i in range(S["rows"] + S["blend"]):
@@ -225,7 +237,7 @@ def main(cfg_path):
             hair = hair_near(kv, np.maximum.reduce(regions) > 0.001, inside) if on_eyes and part.get("keep_hair", True) else None
             core = np.maximum.reduce(shapes(part["eye_core"])) if "eye_core" in part else None  # 目とまつげの所（この外の元の絵の前髪は使わない）
             feature_patch(kv, layers, part["src"], part["id"], regions, M, t, keep_hair=hair, specks=part.get("specks", ()), night=night,
-                          tint_regions=tints, eye_core=core)
+                          tint_regions=tints, eye_core=core, sharp=R.get("sharp"))
 
     meta = {"base_size": [kv.shape[1], kv.shape[0]], "from": f"art/source（Codex の絵）・色は {cfg['kv']}", "desk_y": desk_y,
             "glass": glass_box(*glass_alphas), "layers": layers}
