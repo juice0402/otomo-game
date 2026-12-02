@@ -1,7 +1,7 @@
 // 舞台：層を重ねて、画面いっぱいに拡大する（cover）。大事な所（safe）は切らない
-// 重ねる順（仕様書 §14）：窓の外 → 外の粒（花びら）→ 部屋 → 人 → 机の手前 → 小物 → 手前の粒（湯気）
+// 重ねる順（仕様書 §14）：窓の外 → 外の粒（花びら）→ 部屋 → 部屋の陽だまりのゆれ（壁・本棚・ブランケット）→ 人 → 机の手前 → 机の陽だまりのゆれ → 小物 → 手前の粒（湯気・空気の粒）
 // 時間の色（外の色・空の色・部屋の色・ランプ）と昼夜の切りかえは、画面で重ねず絵に焼きこむ（bake.js）
-OT.SLOTS = ["window", "outside", "room", "char", "desk", "prop", "near"];
+OT.SLOTS = ["window", "outside", "room", "roomsun", "char", "desk", "sun", "prop", "near"];
 
 OT.buildStage = (root, scene) => {
   const [W, H] = scene.base;
@@ -21,6 +21,7 @@ OT.buildStage = (root, scene) => {
 
   // 夜の絵は、同じ入れ物の前の昼の層といっしょに1枚に焼く（昼と夜を重ねて出さない）
   const lastDay = new Map();
+  const dayAlpha = []; // 昼のこさ（scene の layer の day_alpha）。daylight.js が夜の濃さでまぜる
   scene.layers.forEach((L) => {
     let parent = slots[L.slot];
     if (L.in) parent = holders[L.in].el; // 呼吸する入れ物の中（夜の人など）
@@ -54,6 +55,7 @@ OT.buildStage = (root, scene) => {
     const crop = L.slot === "window" && scene.glass ? scene.glass : null; // 窓の外はガラスの所だけ見える
     const it = bake.add({ parent: box, src: L.src, anchor: L.anchor, fill: !!(L.breath || L.in), person: !!(L.breath || L.in), crop, glass: L.slot === "window", group });
     lastDay.set(box, it);
+    if (L.day_alpha != null) dayAlpha.push({ el: it.el, a: L.day_alpha }); // 昼はうすく・夜はそのまま（マグの影 12/2）
   });
 
   // 画面に合わせる：いっぱいに広げて、safe が入るように位置を決める
@@ -88,7 +90,7 @@ OT.buildStage = (root, scene) => {
     }
   };
 
-  return { el: stage, slots, holders, groups, view, fit, place, breathe, bake };
+  return { el: stage, slots, holders, groups, view, fit, place, breathe, bake, dayAlpha };
 };
 
 // 差分（瞬き・表情）の1枚：入れ物の中に、昼と夜を1枚に焼いた canvas。出す・かくすは入れ物ごと
