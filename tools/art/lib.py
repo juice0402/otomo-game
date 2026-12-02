@@ -36,28 +36,34 @@ def soften(alpha, grow=1, blur=0.7):
     return np.clip(ndimage.gaussian_filter(al, blur), 0.0, 1.0)
 
 
-def tame_flyaways(alpha, r=3, keep=3, soft=1.2):
+def tame_flyaways(alpha, r=3, keep=0, soft=0.9, hair_r=None, hair_below=0):
     """髪のふちから飛び出した細い毛（ハネ）を消す（12/2 しょーくん「明暗を頑張って描写してるから、時間帯によっては浮く」）。
-    太い所（顔・髪のかたまり・手・本）はそのまま。r＝これより細い出っぱりを消す半径・keep＝かたまりのふちから残す幅（px）"""
-    yy, xx = np.ogrid[-r:r + 1, -r:r + 1]
-    body = ndimage.binary_opening(alpha > 0.6, structure=(xx * xx + yy * yy) <= r * r)
-    near = ndimage.binary_dilation(body, iterations=keep)
-    return alpha * np.clip(ndimage.gaussian_filter(near.astype(np.float32), soft) * 1.15, 0, 1)
+    太い所（顔・髪のかたまり・手・本）はそのまま。r＝これより細い出っぱりを消す半径。
+    かたまりのふちをなめらかにぼかした形で切る（短い切れはし・角ばった段を残さない＝12/2「キワを細部まで」）"""
+    def opened(rr):
+        yy, xx = np.ogrid[-rr:rr + 1, -rr:rr + 1]
+        return ndimage.binary_opening(alpha > 0.5, structure=(xx * xx + yy * yy) <= rr * rr)
+    body = opened(r)
+    if hair_r:  # 髪（hair_below の行より上）は、ぼかしてから切る形（出っぱりを丸くけずる・かぎ形や切れはしを残さない）
+        env = ndimage.gaussian_filter((alpha > 0.5).astype(np.float32), hair_r) > 0.5
+        env &= opened(max(3, int(hair_r * 0.8)))
+        body[:hair_below] = (body & env)[:hair_below]
+    if keep:
+        body = ndimage.binary_dilation(body, iterations=keep)
+    m = np.clip((ndimage.gaussian_filter(body.astype(np.float32), soft) - 0.3) / 0.4, 0, 1)  # 切り口はうすく長くのばさない（にじんだ影にならない）
+    return alpha * m
 
 
-def soften_hair_edge(rgb, alpha, depth=8, below=440, amount=0.75, flat=0.55):
-    """髪のふち（外がわから depth px・below の行より上）の明暗をやわらげる：少しぼかして、まわりの色に近づける。
-    窓の光で強く描かれた毛先が、朝・夕方・夜にそこだけ浮くのをおさえる（12/2）"""
-    inside = alpha > 0.5
-    dist = ndimage.distance_transform_edt(inside)
-    zone = np.clip(1 - dist / depth, 0, 1) * inside
-    zone[below:] = 0
-    zone = ndimage.gaussian_filter(zone, 1.0)[..., None] * amount
-    blur = np.stack([ndimage.gaussian_filter(rgb[..., c], 1.2) for c in range(3)], 2)
-    w = np.maximum(alpha, 1e-3)
-    local = np.stack([ndimage.gaussian_filter(rgb[..., c] * alpha, 5) / ndimage.gaussian_filter(w, 5) for c in range(3)], 2)
-    calm = local + (blur - local) * flat
-    return rgb * (1 - zone) + calm * zone
+def mirror_bottom(rgb, alpha, src, rows=3, keep=4):
+    """体の下のふち（机にかくれる所）：いちばん下の rows 行は、その上の行を鏡うつしに（内側の色を下へのばすと縦の筋になった＝12/2）。
+    その上の keep 行は src（元の絵の色）のまま"""
+    bot = int(np.where(alpha.max(1) > 0.001)[0].max())
+    out = rgb.copy()
+    top = bot - rows
+    out[top - keep + 1:top + 1] = src[top - keep + 1:top + 1]
+    for i in range(1, rows + 1):
+        out[top + i] = out[top - i + 1]
+    return out
 
 
 def edge_from_inside(rgb, alpha_raw, inner_at=0.98, depth=2):
@@ -226,7 +232,7 @@ def prop_shadow(kv, room_l, raw, anchor, color, box=(40, 45, 30, 40)):
 
 
 def night_person(rgb, alpha, rim):
-    """夜の人：昼の窓の光で明るくなった髪・服のふちを、いちばん外（半分すけた所）まで内側の明るさにおさえる。形はそのまま。
+    """ふちの光をおさえる（夜の人・昼のふちの光も rim を弱くして使う）。夜の人：昼の窓の光で明るくなった髪・服のふちを、いちばん外（半分すけた所）まで内側の明るさにおさえる。形はそのまま。
     rim: inner＝内側とみなす深さ(px)・full＝外からここまでは全部おさえる・fade＝そこから弱める幅・lift＝内側より明るくてよい量"""
     inside = alpha > 0.5
     dist = ndimage.distance_transform_edt(inside)  # 外までの近さ（外と半分すけたふちは 0）
@@ -240,8 +246,21 @@ def night_person(rgb, alpha, rim):
     w_near = np.clip(ndimage.gaussian_filter(inner, 12) / 0.15, 0, 1)  # 近くに内側がないとき（はなれた毛の束）は広く見る
     inner_lum = near * w_near + far * (1 - w_near)
     band = np.clip((rim["full"] + rim["fade"] - dist) / rim["fade"], 0, 1) * (alpha > 0.001)
-    k = np.minimum(1, (inner_lum + rim["lift"]) / (lum + 1e-3))
-    return rgb * (1 - band * (1 - k))[..., None]
+    if rim.get("below") is not None:  # この行より下（体の下のほう）はおさえない
+        band[rim["below"]:] = 0
+    # もようを残す：1点ずつの明るさではなく、少しぼかした明るさで割る（全部が同じ明るさの平らな帯にならない＝12/2）
+    lum_s = ndimage.gaussian_filter(lum, rim.get("smooth", 2.0))
+    cap = inner_lum + rim["lift"]
+    k = np.minimum(1, cap / (lum_s + 1e-3))
+    scaled = rgb * k[..., None]
+    # 白く光ったふちは、暗くするだけだと灰色になる（12/2）→ とても明るい所は、まわりの内側の色あいで cap の明るさに
+    inner_rgb = np.stack([near_c * w_near + far_c * (1 - w_near) for near_c, far_c in
+                          ((local_mean(rgb[..., c], 12), local_mean(rgb[..., c], 40)) for c in range(3))], 2)
+    hue = inner_rgb * (cap / (inner_lum + 1e-3))[..., None]
+    over = np.clip((lum_s - cap) / 40.0, 0, 1)[..., None]
+    fixed = scaled * (1 - over) + hue * over
+    b3 = band[..., None]
+    return rgb * (1 - b3) + fixed * b3
 
 
 def glass_box(*alphas):
