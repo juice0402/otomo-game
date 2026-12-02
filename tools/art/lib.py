@@ -233,10 +233,11 @@ def match_stats(src, ref, src_mask, ref_mask):
     return np.clip(out, 0, 255)
 
 
-def save(id_, rgb, alpha, layers, crop=True):
+def save(id_, rgb, alpha, layers, crop=True, like=None):
+    """like＝この すけ具合 と同じ四角で切る（昼・夜・光のふちを同じ四角にそろえる）"""
     h, w = alpha.shape
     if crop:
-        ys, xs = np.nonzero(alpha > 0.01)
+        ys, xs = np.nonzero((alpha if like is None else like) > 0.01)
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
     else:
         y0, y1, x0, x1 = 0, h, 0, w
@@ -312,6 +313,6 @@ def export_web(layers, cfg):
     WEB.mkdir(parents=True, exist_ok=True)
     for k, v in layers.items():
         im = Image.open(OUT / v["file"])
-        lossless = any(k.endswith(s) for s in cfg.get("lossless", ["_SHADOW"]))
+        lossless = any(k.endswith(s) for s in cfg.get("lossless", ["_SHADOW"])) or k.endswith("_RIM")  # 光のふち：すけ具合を「人らしさ」に使うので、くずさない
         im.save(WEB / f"{k}.webp", "WEBP", quality=cfg.get("quality", 86), alpha_quality=cfg.get("alpha_quality", 90), method=6, lossless=lossless)
         print(k, v["anchor"], f"{(WEB / f'{k}.webp').stat().st_size // 1024}KB")

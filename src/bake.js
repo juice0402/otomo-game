@@ -136,6 +136,7 @@ OT.Bake = class {
     for (let x = 0, i = y * w * 4; x < w; x++, i += 4) {
       let a, r, g, b, dr = D[i], dg = D[i + 1], db = D[i + 2];
       if (rim) { dr -= RL[i] * rf[0]; dg -= RL[i + 1] * rf[1]; db -= RL[i + 2] * rf[2]; } // 昼の人の絵から、ふちの光を引く
+      const gw = RL ? OT.clamp((255 - RL[i + 3]) / 127.5, 0, 1) : 0; // 人のまわりのふちどりのうち、窓の前の所（窓の外と同じ色のフィルター）
       if (n <= 0.001) { a = D[i + 3]; r = dr; g = dg; b = db; }
       else if (n >= 0.999) { a = N[i + 3]; r = N[i]; g = N[i + 1]; b = N[i + 2]; } // 夜は昼の絵を使わない（ふちから昼の色がすけない）
       else { // 昼と夜を濃さ n でまぜる（すけ具合も色も n の割合。上に重ねると、半分すけた毛先で昼の色が半分になり光って見えた＝12/2）
@@ -145,6 +146,21 @@ OT.Bake = class {
         a = at * 255;
       }
       if (a <= 0) { O[i + 3] = 0; continue; }
+      if (gw > 0.004 && !glass) { // ふちどりの窓の前：窓の層と同じ（外の色と空の色）をまぜる
+        let gr = r * P.out[0], gg = g * P.out[1], gb = b * P.out[2];
+        const sky = P.skyA > 0.0005 ? P.skyA * (P.low + (1 - P.low) * skyness(D[i], D[i + 1], D[i + 2]) * vert) : 0;
+        if (sky > 0.0005) {
+          const l = (0.3 * gr + 0.59 * gg + 0.11 * gb) / 255;
+          let cr = P.sky[0], cg = P.sky[1], cb = P.sky[2];
+          const d = l - (0.3 * cr + 0.59 * cg + 0.11 * cb);
+          cr += d; cg += d; cb += d;
+          const lo = Math.min(cr, cg, cb), hi = Math.max(cr, cg, cb);
+          if (lo < 0) { const k = l / (l - lo); cr = l + (cr - l) * k; cg = l + (cg - l) * k; cb = l + (cb - l) * k; }
+          if (hi > 1) { const k = (1 - l) / (hi - l); cr = l + (cr - l) * k; cg = l + (cg - l) * k; cb = l + (cb - l) * k; }
+          gr = gr * (1 - sky) + cr * 255 * sky; gg = gg * (1 - sky) + cg * 255 * sky; gb = gb * (1 - sky) + cb * 255 * sky;
+        }
+        r += (gr - r) * gw; g += (gg - g) * gw; b += (gb - b) * gw;
+      }
       if (glass) {
         r *= P.out[0]; g *= P.out[1]; b *= P.out[2];
         const sky = P.skyA > 0.0005 ? P.skyA * (P.low + (1 - P.low) * skyness(D[i], D[i + 1], D[i + 2]) * vert) : 0;
