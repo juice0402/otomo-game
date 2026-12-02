@@ -294,19 +294,19 @@
     "CH01_READ_LAUGH_EYES": {
       "file": "CH01_READ_LAUGH_EYES.png",
       "anchor": [
-        798,
-        280,
-        164,
-        90
+        794,
+        272,
+        168,
+        98
       ]
     },
     "CH01_READ_LAUGH_EYES_NIGHT": {
       "file": "CH01_READ_LAUGH_EYES_NIGHT.png",
       "anchor": [
-        798,
-        280,
-        164,
-        90
+        794,
+        272,
+        168,
+        98
       ]
     },
     "CH01_READ_LAUGH_MOUTH": {
