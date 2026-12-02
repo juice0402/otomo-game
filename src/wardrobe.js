@@ -24,7 +24,7 @@ OT.Wardrobe = class {
   follow(life, presence, season) {
     this.life = life;
     this.season = season;
-    presence.hooks.push((cur, prev, how) => { if (how === "arrive" || how === "set") this.update(); return 0; });
+    presence.hooks.push((cur, prev, how) => { if (how === "arrive" || how === "set" || how === "test") this.update(); return 0; }); // test＝設定「ためし」で時刻を動かしたとき
   }
   list() { return Object.entries(this.cfg.list).map(([k, o]) => ({ key: k, ...o })); }
   // 昼の服（季節の服など・夜の部屋着でないもの）

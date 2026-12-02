@@ -29,6 +29,20 @@ OT.Presence = class {
   }
   update(instant) {
     if (OT.CHECK) return this.show(true);
+    // 設定「ためし」で時刻を動かしているあいだは、席をはずさない（12/3 しょーくん「姿の確認ができない」）。服はその時刻の服に（wardrobe が "test" で着がえる）
+    if (OT.timeOverride != null) {
+      const key = Math.round(OT.timeOverride * 60);
+      if (this.testKey === key && this.present) return;
+      this.testKey = key;
+      this.cur = { ...this.life.now(), away: null, test: true };
+      this.renderNote();
+      this.syncLamp();
+      clearTimeout(this.pending);
+      this.show(true, true);
+      this.emit(null, "test");
+      return;
+    }
+    if (this.testKey != null) { this.testKey = null; this.cur = null; instant = true; } // ためしから「いまの時刻」にもどしたら、いまのようすへすぐに
     let s = this.life.now();
     if (this.held(s)) s = { ...(this.cur || s), away: null, held: true, act: (this.cur && this.cur.act) || "work", b: s.a };
     const prev = this.cur;
