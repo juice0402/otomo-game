@@ -168,6 +168,30 @@ def main(cfg_path):
 
     RL = R.get("rim_light")
     NR = R.get("night")
+    LA = R.get("light_add")
+
+    def window_light(a):
+        """窓の光をあとから足す（12/2 描きなおし：人の絵は光の向きなしで描いてもらい、光は Claude が足す）。
+        人の形のふちの細い光（窓のほうを向いたふちほど強い）＋窓のほうのやわらかい光。足したぶんは光のふちの層にも入れる＝時間の表の rim で強さと色が変わる（夜は 0）"""
+        if not LA:
+            return 0.0
+        a = np.clip(a, 0, 1).astype(np.float32)
+        din = ndimage.distance_transform_edt(a > 0.5)
+        sm = ndimage.gaussian_filter(a, LA.get("normal_blur", 4.0))
+        gy, gx = np.gradient(sm)
+        n = np.sqrt(gx ** 2 + gy ** 2) + 1e-6
+        L = np.array(LA.get("dir", [0.85, -0.5]), np.float32); L /= np.linalg.norm(L)
+        facing = np.clip((-gx / n) * L[0] + (-gy / n) * L[1], 0, 1)  # 外向きの向きと光の向き
+        facing = ndimage.gaussian_filter(facing, 2.0)
+        base = LA.get("base", 0.25)
+        w = base + (1 - base) * facing
+        r0, r1 = LA.get("rows", [470, 560])
+        w *= np.clip((r1 - np.arange(a.shape[0], dtype=np.float32)) / (r1 - r0), 0, 1)[:, None]  # 本・手・机のふちは光らせない
+        amt = np.exp(-din / LA.get("width", 2.5)) * LA.get("amount", 70)
+        sw, sa = LA.get("soft", [14, 18])
+        amt = amt + np.exp(-din / sw) * sa * facing
+        col = np.array(LA.get("color", [255, 238, 210]), np.float32) / 255
+        return (amt * w * a)[..., None] * col
 
     def finish(id_, rgb, a_tight, rows=None):
         """人の層（いつもの服・ほかの服）を仕上げる：昼・夜・光のふちを同じ四角で保存。rows＝ふちどりはこの行より上だけ（服で形が変わる所はふちどらない）"""
@@ -180,11 +204,13 @@ def main(cfg_path):
         for y in range(bot_ - hard + 1, bot_ + 1):  # 人の下のふちはすけさせない
             a_day[y] = np.maximum(a_day[y], a_day[bot_ - hard])
         day = rgb * (1 - kw[..., None]) + kv_use * kw[..., None]
-        save(id_, day, a_day, layers)
+        add = window_light(a_tight)
+        save(id_, np.clip(day + add, 0, 255), a_day, layers)
         who = np.maximum(a_tight, st)  # 人らしさ（光のふちのおさえ・昼と夜のまぜ方）
         if RL:  # 窓の光で明るく描かれたふち（髪・服）だけの層。すけ具合＝人らしさ（壁は 0）
             H = np.clip(day - night_person(day, who, RL), 0, 255) * (1 - kw[..., None] * (1 - pa[..., None]))
             H = H + halo_rim * kw[..., None]  # ふちどりの壁の上の毛先は、明るいぶんをそのまま（夜明け・夕方は弱く＝白く浮かない）
+            H = H + add  # 足した窓の光（時間で強さと色が変わる）
             g = glassy * kw  # すけ具合に「窓の前」の印：1（ふつう）〜 0.5（窓の前）。半分より下にしない（色をくずさない）
             save(id_ + "_RIM", np.clip(H, 0, 255), (a_day > 0.001) * (1 - 0.5 * g), layers, like=a_day)
         if NR:  # 夜：人は明るいふちをおさえて夜の色。ふちどりの壁は夜の部屋の絵

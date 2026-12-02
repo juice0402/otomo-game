@@ -3,7 +3,7 @@
     1536,
     1024
   ],
-  "from": "art/source（Codex の絵）・色は ch01-spring-kv",
+  "from": "art/source（Codex の絵）・色は ch01-spring-kv3a",
   "desk_y": 833,
   "glass": [
     908,
@@ -24,9 +24,9 @@
     "BG01_PROP_MUG_SHADOW": {
       "file": "BG01_PROP_MUG_SHADOW.png",
       "anchor": [
-        1068,
+        1060,
         898,
-        235,
+        257,
         87
       ]
     },
@@ -51,136 +51,136 @@
     "CH01_READ_BASE": {
       "file": "CH01_READ_BASE.png",
       "anchor": [
-        537,
-        62,
-        683,
-        771
+        540,
+        66,
+        679,
+        767
       ]
     },
     "CH01_READ_BASE_RIM": {
       "file": "CH01_READ_BASE_RIM.png",
       "anchor": [
-        537,
-        62,
-        683,
-        771
+        540,
+        66,
+        679,
+        767
       ]
     },
     "CH01_READ_BASE_NIGHT": {
       "file": "CH01_READ_BASE_NIGHT.png",
       "anchor": [
-        537,
-        62,
-        683,
-        771
+        540,
+        66,
+        679,
+        767
       ]
     },
     "CH01_READ_ROOMWEAR": {
       "file": "CH01_READ_ROOMWEAR.png",
       "anchor": [
-        553,
-        62,
-        654,
-        772
+        557,
+        66,
+        647,
+        768
       ]
     },
     "CH01_READ_ROOMWEAR_RIM": {
       "file": "CH01_READ_ROOMWEAR_RIM.png",
       "anchor": [
-        553,
-        62,
-        654,
-        772
+        557,
+        66,
+        647,
+        768
       ]
     },
     "CH01_READ_ROOMWEAR_NIGHT": {
       "file": "CH01_READ_ROOMWEAR_NIGHT.png",
       "anchor": [
-        553,
-        62,
-        654,
-        772
+        557,
+        66,
+        647,
+        768
       ]
     },
     "CH01_READ_SUMMER": {
       "file": "CH01_READ_SUMMER.png",
       "anchor": [
-        582,
-        62,
-        599,
-        770
+        601,
+        66,
+        571,
+        767
       ]
     },
     "CH01_READ_SUMMER_RIM": {
       "file": "CH01_READ_SUMMER_RIM.png",
       "anchor": [
-        582,
-        62,
-        599,
-        770
+        601,
+        66,
+        571,
+        767
       ]
     },
     "CH01_READ_SUMMER_NIGHT": {
       "file": "CH01_READ_SUMMER_NIGHT.png",
       "anchor": [
-        582,
-        62,
-        599,
-        770
+        601,
+        66,
+        571,
+        767
       ]
     },
     "CH01_READ_AUTUMN": {
       "file": "CH01_READ_AUTUMN.png",
       "anchor": [
-        557,
-        62,
-        636,
-        771
+        559,
+        66,
+        634,
+        767
       ]
     },
     "CH01_READ_AUTUMN_RIM": {
       "file": "CH01_READ_AUTUMN_RIM.png",
       "anchor": [
-        557,
-        62,
-        636,
-        771
+        559,
+        66,
+        634,
+        767
       ]
     },
     "CH01_READ_AUTUMN_NIGHT": {
       "file": "CH01_READ_AUTUMN_NIGHT.png",
       "anchor": [
-        557,
-        62,
-        636,
-        771
+        559,
+        66,
+        634,
+        767
       ]
     },
     "CH01_READ_WINTER": {
       "file": "CH01_READ_WINTER.png",
       "anchor": [
         554,
-        62,
-        655,
-        771
+        66,
+        648,
+        767
       ]
     },
     "CH01_READ_WINTER_RIM": {
       "file": "CH01_READ_WINTER_RIM.png",
       "anchor": [
         554,
-        62,
-        655,
-        771
+        66,
+        648,
+        767
       ]
     },
     "CH01_READ_WINTER_NIGHT": {
       "file": "CH01_READ_WINTER_NIGHT.png",
       "anchor": [
         554,
-        62,
-        655,
-        771
+        66,
+        648,
+        767
       ]
     },
     "BG01_DESK_FG": {
