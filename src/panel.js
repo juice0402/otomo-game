@@ -20,6 +20,8 @@ OT.Panel = class {
         <p class="note">陽だまりと窓の外の木が風でゆれ、窓のまわりに空気の粒が浮かびます</p>
         <label class="row"><span>画面を消さない</span><input type="checkbox" data-k="wake"></label>
         <p class="note" data-wake-note></p>
+        <div class="btns" data-full-row hidden><button type="button" data-full>全画面にする</button></div>
+        <p class="note" data-full-row hidden>Android では、全画面のあいだ横向きに固定されます。縦に持っているときは、画面ごと回して横で出します</p>
       </div>
       <div class="pane" data-pane="test">
         <div class="row col"><span>時間のためし <b data-hour></b></span>
@@ -53,6 +55,22 @@ OT.Panel = class {
     if (!("wakeLock" in navigator)) { wake.disabled = true; this.q("[data-wake-note]").textContent = "この端末では使えません"; }
     this.applyWake();
     OT.visHooks.push((hidden) => !hidden && this.applyWake());
+
+    // 全画面と横固定（12/3）：ブラウザが全画面を使えるときだけ出す（アーティファクトの中や iPhone では出ない）。Android は全画面のあいだ横に固定できる
+    const de = document.documentElement;
+    if (document.fullscreenEnabled && de.requestFullscreen) {
+      this.box.querySelectorAll("[data-full-row]").forEach((e) => { e.hidden = false; });
+      const full = this.q("[data-full]");
+      const label = () => { full.textContent = document.fullscreenElement ? "全画面をやめる" : "全画面にする"; };
+      full.addEventListener("click", () => {
+        if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+        de.requestFullscreen({ navigationUI: "hide" })
+          .then(() => (screen.orientation && screen.orientation.lock ? screen.orientation.lock("landscape") : null))
+          .catch(() => {});
+      });
+      document.addEventListener("fullscreenchange", label);
+      label();
+    }
 
     const hour = this.q('[data-k="hour"]');
     const moved = () => { this.showHour(); this.daylight.apply(true); this.clock.render(); if (this.more.presence) this.more.presence.update(false); if (this.onChange) this.onChange(); };
