@@ -44,8 +44,35 @@
       "anchor": [
         553,
         77,
-        655,
+        654,
         757
+      ]
+    },
+    "CH01_READ_SUMMER": {
+      "file": "CH01_READ_SUMMER.png",
+      "anchor": [
+        582,
+        77,
+        599,
+        755
+      ]
+    },
+    "CH01_READ_AUTUMN": {
+      "file": "CH01_READ_AUTUMN.png",
+      "anchor": [
+        557,
+        77,
+        636,
+        756
+      ]
+    },
+    "CH01_READ_WINTER": {
+      "file": "CH01_READ_WINTER.png",
+      "anchor": [
+        554,
+        77,
+        655,
+        756
       ]
     },
     "BG01_ROOM_DAY": {
@@ -116,8 +143,35 @@
       "anchor": [
         553,
         77,
-        655,
+        654,
         757
+      ]
+    },
+    "CH01_READ_SUMMER_NIGHT": {
+      "file": "CH01_READ_SUMMER_NIGHT.png",
+      "anchor": [
+        582,
+        77,
+        599,
+        755
+      ]
+    },
+    "CH01_READ_AUTUMN_NIGHT": {
+      "file": "CH01_READ_AUTUMN_NIGHT.png",
+      "anchor": [
+        557,
+        77,
+        636,
+        756
+      ]
+    },
+    "CH01_READ_WINTER_NIGHT": {
+      "file": "CH01_READ_WINTER_NIGHT.png",
+      "anchor": [
+        554,
+        77,
+        655,
+        756
       ]
     },
     "BG01_PROP_MUG_NIGHT": {

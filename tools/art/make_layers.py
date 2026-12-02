@@ -77,7 +77,7 @@ def main(cfg_path):
     _, person_bottom = save(R["id"], person_rgb, pa_person, layers)
 
     # 服（12/2・src/wardrobe.js）：服の所だけ Codex の服の絵（色は顔・髪・手の同じ所で人の層＝KV に合わせる）。
-    # 首から上（below より上）と、変わっていない所（手・本）は人の層のまま＝服を変えても顔は同じ（表情・瞬きの差分がそのまま重なる）
+    # 首から上（below より上）は人の層のまま＝服を変えても顔は同じ（表情・瞬きの差分がそのまま重なる）。下は服の絵（手・本も。着がえは席をはずしたときだけなので見えない）
     outfits = []
     base_src = load(R["src"])
     for O in cfg.get("outfits", []):
@@ -88,10 +88,17 @@ def main(cfg_path):
         diff = np.abs(img - base_src).mean(2)
         same = (om > 0.99) & (pm > 0.99) & (diff < 12) & ~hidden
         o_fit = fit_color(despill(img), person_rgb, same)
+        # below より下はぜんぶ服の絵（色が近い服でも前の服が透けて残らないように＝12/2 夏・秋でカーディガンの柄が残った）。
+        # 境い目は 12px でなめらかに。below の少し上（band）は、変わった所だけ（えり・タートルネックのふち）
+        yy = np.arange(img.shape[0], dtype=np.float32)[:, None]
+        vert = np.clip((yy - O["below"]) / 12.0, 0, 1) * np.ones((1, img.shape[1]), np.float32)
         ch = (diff > O.get("thresh", 28)) | (np.abs(om - pm) > 0.5)
-        ch[: O["below"]] = False
+        band = O.get("band", 30)
+        ch[: O["below"] - band] = False
+        ch[O["below"]:] = False
         ch = ndimage.binary_closing(ndimage.binary_opening(ch, iterations=2), iterations=4)
         wo = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(ch, iterations=3).astype(np.float32), 2.0), 0, 1)
+        wo = np.maximum(wo, vert)
         raw = pm * (1 - wo) + om * wo
         o_rgb = edge_from_inside(person_rgb * (1 - wo[..., None]) + o_fit * wo[..., None], raw)
         o_a = soften(raw, grow=0, blur=0.8)

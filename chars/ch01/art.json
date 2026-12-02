@@ -52,7 +52,7 @@
     { "id": "CH01_READ_ROOMWEAR", "src": "ch01-read-roomwear", "below": 400 },
     { "id": "CH01_READ_SUMMER", "src": "ch01-read-summer", "below": 400 },
     { "id": "CH01_READ_AUTUMN", "src": "ch01-read-autumn", "below": 400 },
-    { "id": "CH01_READ_WINTER", "src": "ch01-read-winter", "below": 370 }
+    { "id": "CH01_READ_WINTER", "src": "ch01-read-winter", "below": 404, "band": 34 }
   ],
   "web": { "quality": 86, "alpha_quality": 90, "lossless": ["_SHADOW"] },
   "check": { "about": "tools/check/check_art.py rim が昼と夜で並べる所（髪の右・肩・左の髪・頭の上）", "rim": [[985, 185, 1045, 320], [1100, 430, 1210, 560], [675, 150, 745, 330], [730, 75, 900, 140]] }
