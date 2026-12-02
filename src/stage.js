@@ -21,6 +21,7 @@ OT.buildStage = (root, scene) => {
 
   // 夜の絵は、同じ入れ物の前の昼の層といっしょに1枚に焼く（昼と夜を重ねて出さない）
   const lastDay = new Map();
+  const dayAlpha = []; // 昼のこさ（scene の layer の day_alpha）。daylight.js が夜の濃さでまぜる
   scene.layers.forEach((L) => {
     let parent = slots[L.slot];
     if (L.in) parent = holders[L.in].el; // 呼吸する入れ物の中（夜の人など）
@@ -54,6 +55,7 @@ OT.buildStage = (root, scene) => {
     const crop = L.slot === "window" && scene.glass ? scene.glass : null; // 窓の外はガラスの所だけ見える
     const it = bake.add({ parent: box, src: L.src, anchor: L.anchor, fill: !!(L.breath || L.in), person: !!(L.breath || L.in), crop, glass: L.slot === "window", group });
     lastDay.set(box, it);
+    if (L.day_alpha != null) dayAlpha.push({ el: it.el, a: L.day_alpha }); // 昼はうすく・夜はそのまま（マグの影 12/2）
   });
 
   // 画面に合わせる：いっぱいに広げて、safe が入るように位置を決める
@@ -88,7 +90,7 @@ OT.buildStage = (root, scene) => {
     }
   };
 
-  return { el: stage, slots, holders, groups, view, fit, place, breathe, bake };
+  return { el: stage, slots, holders, groups, view, fit, place, breathe, bake, dayAlpha };
 };
 
 // 差分（瞬き・表情）の1枚：入れ物の中に、昼と夜を1枚に焼いた canvas。出す・かくすは入れ物ごと

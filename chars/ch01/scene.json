@@ -66,7 +66,8 @@
     {
       "id": "BG01_PROP_MUG_SHADOW",
       "slot": "prop",
-      "group": "mug"
+      "group": "mug",
+      "day_alpha": 0.5
     },
     {
       "id": "BG01_PROP_MUG",
