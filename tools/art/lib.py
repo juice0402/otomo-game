@@ -281,7 +281,17 @@ def night_person(rgb, alpha, rim):
     band = np.clip((rim["full"] + rim["fade"] - dist) / rim["fade"], 0, 1) * (alpha > 0.001)
     if rim.get("below") is not None:  # この行より下（体の下のほう）はおさえない
         band[rim["below"]:] = 0
-    if "smooth" not in rim:  # 夜の人（12/1 のまま）
+    if "keep" in rim:  # 夜の人（12/2）：髪は明るいふちを「切る」のではなく「ちぢめる」（光沢のもようが残る）。服（hair_below より下）はぼかした明るさで割る（ふちに明るい線を残さない）
+        cap = inner_lum + rim["lift"]
+        k = np.where(lum > cap, (cap + (lum - cap) * rim["keep"]) / (lum + 1e-3), 1.0)
+        out = rgb * (1 - band * (1 - k))[..., None]
+        hb = rim.get("hair_below")
+        if hb is not None:  # 服は 12/2 の v29 のおさえ方（もようを残す・白いふちは内側の色あい）
+            r2 = {kk: vv for kk, vv in rim.items() if kk not in ("keep", "hair_below")}
+            r2["smooth"] = 1.5
+            out[hb:] = night_person(rgb, alpha, r2)[hb:]
+        return out
+    if "smooth" not in rim:  # 夜の人（12/1）
         k = np.minimum(1, (inner_lum + rim["lift"]) / (lum + 1e-3))
         return rgb * (1 - band * (1 - k))[..., None]
     # もようを残す：1点ずつの明るさではなく、少しぼかした明るさで割る（全部が同じ明るさの平らな帯にならない＝12/2）

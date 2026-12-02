@@ -36,9 +36,11 @@ def main(cfg_path):
     layers = {}
     has = lambda name: (SRC / f"{name}.png").exists()  # まだ届いていない絵はとばす
 
+    spans = {}  # 夜の色の幅（人＝人の形の四角。ふちどりで層が広がっても、夜の色の幅は人の形のまま）
+
     def tint(name):
         t = cfg["tints"][name]
-        span = layers[cfg[t["span"]]["id"]]["anchor"] if t.get("span") else None
+        span = (spans.get(t["span"]) or layers[cfg[t["span"]]["id"]]["anchor"]) if t.get("span") else None
         return night_factor(kv.shape[1], t, span)
 
     # 小物：形は Codex、色は KV。動かすので、ふちの色は内側から広げて机の色を残さない。影は KV と部屋の明るさの比から
@@ -62,6 +64,8 @@ def main(cfg_path):
     person = load(R["src"])
     pm = matte(person)
     pa0 = pa = soften(pm, grow=0, blur=0.8)
+    ys_, xs_ = np.nonzero(pa > 0.01)
+    spans["person"] = [int(xs_.min()), int(ys_.min()), int(xs_.max() + 1 - xs_.min()), int(ys_.max() + 1 - ys_.min())]
     hidden = ndimage.binary_dilation(prop_alpha > 0.01, iterations=6)
 
     # 部屋：窓ガラスを透明に。消していない所で KV の色に合わせる
@@ -130,6 +134,17 @@ def main(cfg_path):
     bg_night = None
     if rn_c is not None:
         bg_night = rn_c * rna[..., None] + (wn if wn is not None else rn_c) * (1 - rna[..., None])
+    # 夜のふちどりの毛先（12/2「夜は光沢も消えきって、髪とふちどりが別物」）：
+    # 原画との細かいちがい（毛先）の強さ ms で、すぐ内側の夜の髪の色（光沢つき）をうしろの夜の部屋にのせる＝毛先が内側の髪とつながる
+    ms = None
+    NH_ = (HL or {}).get("night", {})
+    if HL and rn_c is not None and R.get("night"):
+        NH = NH_
+        hl = (D - LP).mean(2)
+        ms = np.clip(np.abs(hl) / NH.get("full", 45), 0, 1) * NH.get("amount", 0.85) * (1 - pa)
+        ms = ndimage.gaussian_filter(ms, 0.6)
+        ms *= np.clip((HL.get("strand_below", 460) - np.arange(ms.shape[0], dtype=np.float32)) / 20, 0, 1)[:, None]  # 髪だけ（セーターのふちは夜の部屋のまま）
+        _, near_idx = ndimage.distance_transform_edt(~ndimage.binary_erosion(pm > 0.9, iterations=NH.get("depth", 6)), return_indices=True)  # ふちの光より内側の髪の色
 
     RL = R.get("rim_light")
     NR = R.get("night")
@@ -154,10 +169,19 @@ def main(cfg_path):
             save(id_ + "_RIM", np.clip(H, 0, 255), (a_day > 0.001) * (1 - 0.5 * g), layers, like=a_day)
         if NR:  # 夜：人は明るいふちをおさえて夜の色。ふちどりの壁は夜の部屋の絵
             np_rgb = night_person(rgb, a_tight, NR["rim"]) * tint(NR["tint"])
-            if bg_night is not None:  # ふちどりのうしろは夜の部屋と夜の窓の外
+            if bg_night is not None:  # ふちどりのうしろは夜の部屋と夜の窓の外（毛先は内側の夜の髪の色で）
+                back_n = bg_night
+                if ms is not None:
+                    # 毛先の色：昼の原画の毛先に、夜の人と同じ夜の色（内側の髪と同じ光沢になる）。明るすぎる所だけ、内側の髪の明るさの近くへちぢめる
+                    sc = day * tint(NR["tint"])
+                    ln = (np_rgb[near_idx[0], near_idx[1]]).mean(2) * NH_.get("cap", 1.3)
+                    ls = sc.mean(2)
+                    k = np.where(ls > ln, (ln + (ls - ln) * NH_.get("keep", 0.35)) / np.maximum(ls, 1e-3), 1.0)[..., None]
+                    m3 = (ms * kw)[..., None]
+                    back_n = bg_night * (1 - m3) + sc * k * m3
                 A = np.maximum(a_day, 1e-3)[..., None]
                 at = np.minimum(a_tight, a_day)[..., None]
-                np_rgb = np.where(a_day[..., None] > a_tight[..., None] + 1e-3, (np_rgb * at + bg_night * (A - at)) / A, np_rgb)
+                np_rgb = np.where(a_day[..., None] > a_tight[..., None] + 1e-3, (np_rgb * at + back_n * (A - at)) / A, np_rgb)
             save(id_ + "_NIGHT", np_rgb, a_day, layers, like=a_day)
         return a_day
 
