@@ -606,6 +606,21 @@
         "id": "CH01_READ_ROOMWEAR",
         "label": "夜の部屋着",
         "when": "after_bath"
+      },
+      "summer": {
+        "id": "CH01_READ_SUMMER",
+        "label": "夏のブラウス",
+        "season": "summer"
+      },
+      "autumn": {
+        "id": "CH01_READ_AUTUMN",
+        "label": "秋のニットベスト",
+        "season": "autumn"
+      },
+      "winter": {
+        "id": "CH01_READ_WINTER",
+        "label": "冬のセーター",
+        "season": "winter"
       }
     }
   }
