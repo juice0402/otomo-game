@@ -1,7 +1,7 @@
 """窓の外の木のゆれ方の地図（src/trees.js が読む）
 
 - R＝ゆれる大きさ（0〜1）：木の場所（scene.json の fx.trees.zones）× 幹のつけね（base）から遠いほど大きく。color が green の所は黄緑の葉だけ
-- G＝ゆれのずれ（0〜1）：場所ごとに少しずつずらす（ふわっとした低い波）
+- G＝ゆれのずれ（0〜1）：木ごとの phase（木の中はいっしょにゆれる。場所ごとにずらすと、さざなみに見えた 12/2）＋枝先ほどほんの少しおくれる
 - 家・電柱・塀と道（fx.trees.keep）は 0（動かさない）。keep_any は色で見分けない木（桜）だけに効く（枝先のうしろの家）
 - 座標はガラスの外わくの中。scale 倍の細かさの PNG（ゆれはなめらかなので小さくてよい）
 
@@ -37,6 +37,7 @@ def main():
 
     keep_any = keep_mask(cfg.get("keep_any", []))  # 色で見分けない所（桜）だけ外す所：桜の枝先のうしろの左の家
     R = np.zeros((gh, gw), np.float32)
+    P = np.zeros((gh, gw), np.float32)  # ずれ（木ごと）
     for z in cfg["zones"]:
         x, y, w, h = z["box"]
         if z["shape"] == "ellipse":
@@ -47,12 +48,12 @@ def main():
         d = np.hypot(xx - z["base"][0], yy - z["base"][1])
         far = np.clip((d - 40) / (z["dmax"] - 40), 0, 1) ** 0.8
         col = green if z["color"] == "green" else keep_any
-        R = np.maximum(R, inside * far * col * z["w"])
+        c = inside * far * col * z["w"]
+        P = np.where(c > R, z.get("phase", 0.0) + 0.08 * far, P)
+        R = np.maximum(R, c)
     R *= keep_mask(cfg["keep"])
     R = gaussian_filter(R, 4)
-    rng = np.random.default_rng(5)
-    G = gaussian_filter(rng.standard_normal((gh, gw)), 45)
-    G = (G - G.min()) / (G.max() - G.min() + 1e-6) * 0.7 + (xx / gw) * 0.3
+    G = gaussian_filter(P, 20)  # 木と木のさかいもなめらかに
     s = cfg.get("scale", 0.5)
     size = (round(gw * s), round(gh * s))
     rgba = np.zeros((gh, gw, 4), np.uint8)

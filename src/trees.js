@@ -1,7 +1,7 @@
 // 窓の外の木のゆれ（12/2 しょーくん「外の背景の木とかも動かないかな」）
 // 窓の外の絵（時間の色を焼いた 2D の canvas）を WebGL で、木の所だけほんの少したわませる。切りぬいて動かすと、うしろの元の木がにじむため
 // ゆれ方の地図 FX_TREE_FLEX（tools/art/make_tree_flex.py）：R＝大きさ（幹のつけねから遠いほど大きい）・G＝場所ごとのずれ。家・電柱・塀・道は 0
-// 風は OT.wind（花びら・陽だまりと同じ）。そよ風でほんの少し、強い風で少し大きく、少し左へかたむく（花びらと同じ向き）
+// 風は OT.wind（花びら・陽だまりと同じ）。「あれ、揺れてる？」くらい（12/2 しょーくん）：そよ風で 1 点もないくらい・強い風で 2 点くらい・少し左へ。木の中はいっしょに、ゆっくり
 // 2D の canvas は下にそのまま残し、上に重ねる（WebGL が使えない端末・設定で切ったとき・点検の compare は 2D の止まった絵）
 OT.Trees = class {
   constructor(slotEl, cfg, bake) {
@@ -27,7 +27,7 @@ OT.Trees = class {
     gl.attachShader(p, sh(gl.FRAGMENT_SHADER, [
       "precision mediump float;varying vec2 v;uniform sampler2D img,flex;uniform float t,amp,lean;uniform vec2 px;",
       "void main(){vec4 f=texture2D(flex,v);float k=f.r,ph=f.g*6.2832;",
-      "float dx=amp*k*(sin(t+ph)+.45*sin(t*2.3+ph*1.7))+lean*k;float dy=amp*k*.35*sin(t*1.4+ph+1.);",
+      "float dx=amp*k*(sin(t*.7+ph)+.15*sin(t*1.9+ph*1.3))+lean*k;float dy=amp*k*.25*sin(t*.9+ph+1.);",
       "gl_FragColor=texture2D(img,v+vec2(dx,dy)*px);}",
     ].join("")));
     gl.linkProgram(p);

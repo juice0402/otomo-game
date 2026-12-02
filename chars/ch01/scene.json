@@ -348,12 +348,12 @@
       "flex": "art/web/FX_TREE_FLEX.png",
       "scale": 0.5,
       "amp": [
-        1.2,
-        4.5
+        0.35,
+        1.2
       ],
-      "lean": 3,
+      "lean": 0.8,
       "calm": 0.6,
-      "_note": "窓の外の木のゆれ（src/trees.js・tools/art/make_tree_flex.py）。座標はガラスの外わくの中（左上が 0,0）。base＝幹のつけね（ここから遠いほど大きくゆれる）",
+      "_note": "窓の外の木のゆれ（src/trees.js・tools/art/make_tree_flex.py）。座標はガラスの外わくの中（左上が 0,0）。base＝幹のつけね（ここから遠いほど大きくゆれる）。phase＝木ごとのずれ（木の中はいっしょにゆれる＝波にしない）。12/2 しょーくん「さざなみみたい → アハ体験レベルで」",
       "zones": [
         {
           "name": "桜",
@@ -370,7 +370,8 @@
           ],
           "dmax": 430,
           "w": 1.0,
-          "color": "any"
+          "color": "any",
+          "phase": 0.0
         },
         {
           "name": "桜の右",
@@ -387,7 +388,8 @@
           ],
           "dmax": 430,
           "w": 1.0,
-          "color": "any"
+          "color": "any",
+          "phase": 0.0
         },
         {
           "name": "黄緑の木",
@@ -404,7 +406,8 @@
           ],
           "dmax": 440,
           "w": 0.9,
-          "color": "green"
+          "color": "green",
+          "phase": 0.35
         },
         {
           "name": "植えこみ",
@@ -421,7 +424,8 @@
           ],
           "dmax": 160,
           "w": 0.45,
-          "color": "green"
+          "color": "green",
+          "phase": 0.6
         },
         {
           "name": "右の植えこみ",
@@ -438,7 +442,8 @@
           ],
           "dmax": 140,
           "w": 0.4,
-          "color": "green"
+          "color": "green",
+          "phase": 0.15
         }
       ],
       "keep": [
