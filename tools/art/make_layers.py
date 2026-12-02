@@ -169,16 +169,20 @@ def main(cfg_path):
             save(id_ + "_RIM", np.clip(H, 0, 255), (a_day > 0.001) * (1 - 0.5 * g), layers, like=a_day)
         if NR:  # 夜：人は明るいふちをおさえて夜の色。ふちどりの壁は夜の部屋の絵
             np_rgb = night_person(rgb, a_tight, NR["rim"]) * tint(NR["tint"])
+            if ms is not None:  # 内側の髪のぼかした色（夜・昼）。毛先の色に使う
+                inner_m = (a_tight > 0.9).astype(np.float32)
+                bl = lambda v: np.stack([ndimage.gaussian_filter(v[..., c] * inner_m, 5) for c in range(3)], 2) / np.maximum(ndimage.gaussian_filter(inner_m, 5), 1e-3)[..., None]
+                np_blur, day_blur = bl(np_rgb), bl(day)
             if bg_night is not None:  # ふちどりのうしろは夜の部屋と夜の窓の外（毛先は内側の夜の髪の色で）
                 back_n = bg_night
                 if ms is not None:
-                    # 毛先の色：昼の原画の毛先に、夜の人と同じ夜の色（内側の髪と同じ光沢になる）。明るすぎる所だけ、内側の髪の明るさの近くへちぢめる
-                    sc = day * tint(NR["tint"])
-                    ln = (np_rgb[near_idx[0], near_idx[1]]).mean(2) * NH_.get("cap", 1.3)
-                    ls = sc.mean(2)
-                    k = np.where(ls > ln, (ln + (ls - ln) * NH_.get("keep", 0.35)) / np.maximum(ls, 1e-3), 1.0)[..., None]
+                    # 毛先の色（12/2 夜の左の髪がクリーム色に浮いた）：内側の夜の髪の色（ぼかした色＝茶色）に、
+                    # 昼の毛先が内側の髪よりどれだけ明るいか（光沢）を少しだけのせる＝内側の髪と同じ茶色で、もようだけ残る
+                    nb = np_blur[near_idx[0], near_idx[1]]
+                    rel = np.clip((day.mean(2) - day_blur[near_idx[0], near_idx[1]].mean(2)) / (day_blur[near_idx[0], near_idx[1]].mean(2) + 1e-3), -0.4, 1.0)
+                    sc = nb * np.clip(1 + rel * NH_.get("gloss", 0.35), 0.7, 1.3)[..., None]
                     m3 = (ms * kw)[..., None]
-                    back_n = bg_night * (1 - m3) + sc * k * m3
+                    back_n = bg_night * (1 - m3) + sc * m3
                 A = np.maximum(a_day, 1e-3)[..., None]
                 at = np.minimum(a_tight, a_day)[..., None]
                 np_rgb = np.where(a_day[..., None] > a_tight[..., None] + 1e-3, (np_rgb * at + back_n * (A - at)) / A, np_rgb)

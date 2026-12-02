@@ -283,8 +283,19 @@ def night_person(rgb, alpha, rim):
         band[rim["below"]:] = 0
     if "keep" in rim:  # 夜の人（12/2）：髪は明るいふちを「切る」のではなく「ちぢめる」（光沢のもようが残る）。服（hair_below より下）はぼかした明るさで割る（ふちに明るい線を残さない）
         cap = inner_lum + rim["lift"]
-        k = np.where(lum > cap, (cap + (lum - cap) * rim["keep"]) / (lum + 1e-3), 1.0)
-        out = rgb * (1 - band * (1 - k))[..., None]
+        kp = rim["keep"]
+        if isinstance(kp, list):  # [左, 右]：人の幅で左から右へ（左はランプの暖かい色で暗くならないので、光沢を少なめに＝12/2）
+            xs = np.nonzero(alpha.max(0) > 0.01)[0]
+            t = np.clip((np.arange(alpha.shape[1], dtype=np.float32) - xs.min()) / max(1, xs.max() - xs.min()), 0, 1)
+            kp = (kp[0] + (kp[1] - kp[0]) * t)[None, :]
+        k = np.where(lum > cap, (cap + (lum - cap) * kp) / (lum + 1e-3), 1.0)
+        scaled = rgb * k[..., None]
+        # 昼の窓の光で金色〜白に描かれたふちは、暗くするだけだとクリーム色に浮く（12/2 夜の左の髪）→ 明るい所ほど、内側の髪の色あいに（明るさの差＝光沢は残す）
+        inner_rgb = np.stack([local_mean(rgb[..., c], 12) * w_near + local_mean(rgb[..., c], 40) * (1 - w_near) for c in range(3)], 2)
+        hue = inner_rgb * (scaled.mean(2) / (inner_lum + 1e-3))[..., None]
+        over = np.clip((lum - cap) / rim.get("hue_span", 30.0), 0, 1)[..., None] * rim.get("hue", 0.0)
+        fixed = scaled * (1 - over) + hue * over
+        out = rgb * (1 - band[..., None]) + fixed * band[..., None]
         hb = rim.get("hair_below")
         if hb is not None:  # 服は 12/2 の v29 のおさえ方（もようを残す・白いふちは内側の色あい）
             r2 = {kk: vv for kk, vv in rim.items() if kk not in ("keep", "hair_below")}
