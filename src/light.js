@@ -1,0 +1,176 @@
+// 風・陽だまりのゆれ・空気の粒（12/2 しょーくん「木漏れ日が風と連動してゆれたら最高」「ほんの少しのオーブみたいな空気」）
+// 風は1つ（OT.wind）：花びら・陽だまり・空気の粒が同じ風で動く。ふだんはそよ風、ときどき（20〜40秒に1回）ふわっと強め
+// 陽だまり：完成画面に描いてある机の陽だまりの形（art/web/FX_SUN_MASK.png・tools/art/make_sun_mask.py）の中だけで、光と葉の影をゆらす。昼だけ
+// 空気の粒：窓のまわりと机の上にほんの少し。しおりの顔の前は通らない。夜はさらに少なく
+// どちらも設定の「画面」→「光のゆれと空気の粒」で消せる（OT.settings.light）
+const rnd = (a, b) => a + Math.random() * (b - a);
+const SLOW = 1 / 12; // 陽だまりと空気の粒はゆっくり動くので、1秒12こまで描けば十分（重さを半分に）
+const due = (o, dt) => { o.acc = (o.acc || 0) + dt; if (o.acc < SLOW - 1e-3) return 0; const d = o.acc; o.acc = 0; return d; };
+OT.lightOn = () => OT.settings.light !== false;
+OT.sunLevel = () => { const b = OT.bake; return b && b.p ? 1 - b.p.night : 1; }; // 外の光の強さ（夜の絵の濃さの反対）
+
+OT.Wind = class {
+  constructor() {
+    this.t = 0;
+    this.v = 0.25;      // 0〜1 くらい（そよ風 0.25 前後）
+    this.phase = 0;     // ゆれの進み（風が強いほど速く進む）
+    this.next = rnd(8, 18);
+    this.gust = null;
+  }
+  step(dt) {
+    this.t += dt;
+    const base = 0.25 + 0.06 * Math.sin(this.t * 0.11) + 0.04 * Math.sin(this.t * 0.037 + 1.3);
+    this.next -= dt;
+    if (this.next <= 0 && !this.gust) { this.gust = { age: 0, len: rnd(4, 8), amp: rnd(0.4, 0.7) }; this.next = rnd(20, 40); }
+    let g = 0;
+    if (this.gust) {
+      const p = this.gust.age / this.gust.len;
+      g = this.gust.amp * Math.sin(Math.PI * Math.min(p, 1)) ** 2;
+      this.gust.age += dt;
+      if (p >= 1) this.gust = null;
+    }
+    this.v = base + g;
+    this.phase += dt * (0.5 + 1.4 * this.v);
+  }
+};
+OT.wind = new OT.Wind();
+
+const blobs = (w, h, n, rgb, alpha, rmin, rmax, seed) => {
+  let s = seed;
+  const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+  const g = c.getContext("2d");
+  for (let i = 0; i < n; i++) {
+    const x = R() * w, y = R() * h, r = rmin + R() * (rmax - rmin);
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(${rgb},${alpha})`);
+    gr.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = gr;
+    g.beginPath(); g.ellipse(x, y, r * 1.25, r * 0.8, R() * Math.PI, 0, Math.PI * 2); g.fill();
+  }
+  return c;
+};
+
+OT.Sun = class extends OT.FxCanvas {
+  constructor(slotEl, cfg) {
+    super(slotEl, cfg.rect);
+    this.cfg = cfg;
+    this.mask = new Image();
+    this.mask.src = cfg.mask;
+  }
+  // 光と葉の影の模様を2枚（遠い枝・近い枝）。色は時間の色（bake）で作りなおす。机の幅より少し広く作り、ゆらしても端が出ないように
+  paint(color) {
+    const [x, y, w, h] = this.rect, M = 40, q = 0.5;
+    const X = x + w * 0.6, Y = y + h * 0.4;
+    const lt = color(this.cfg.light, X, Y, false).map((v) => v | 0).join(",");
+    const sh = color(this.cfg.shade, X, Y, false).map((v) => v | 0).join(",");
+    const W = (w + M * 2) * q, H = (h + M * 2) * q;
+    const layer = (seed, n, r0, r1) => {
+      const c = document.createElement("canvas");
+      c.width = Math.round(W); c.height = Math.round(H);
+      const g = c.getContext("2d");
+      g.drawImage(blobs(W, H, n, sh, this.cfg.dark, r0 * q, r1 * q, seed), 0, 0);
+      g.drawImage(blobs(W, H, n, lt, this.cfg.bright, r0 * q * 0.8, r1 * q * 0.8, seed + 7), 0, 0);
+      return c;
+    };
+    return { far: layer(11, 60, 10, 26), near: layer(29, 34, 16, 38), M, q };
+  }
+  step(dt) {
+    const s = OT.sunLevel();
+    const on = OT.lightOn() && s > 0.02 && this.mask.complete && this.mask.naturalWidth;
+    if (!on) { if (this.canvas.style.display !== "none") { this.clear(); this.canvas.style.display = "none"; } return; }
+    this.canvas.style.display = "";
+    if (!due(this, dt)) return;
+    this.tone();
+    const wd = OT.wind, ph = wd.phase, v = wd.v, P = this.img, [, , w, h] = this.rect;
+    const amp = 3 + 12 * v;
+    const g = this.ctx;
+    this.clear();
+    g.globalAlpha = s * (0.4 + 0.6 * Math.min(1, v * 1.4)) * (OT.settings.calm ? 0.7 : 1);
+    const draw = (c, k, f, p0) => {
+      const dx = amp * k * (Math.sin(ph * f + p0) + 0.35 * Math.sin(ph * f * 2.7 + p0 * 2));
+      const dy = amp * k * 0.3 * Math.sin(ph * f * 1.6 + p0 + 1);
+      g.drawImage(c, -P.M + dx, -P.M + dy, w + P.M * 2, h + P.M * 2);
+    };
+    draw(P.far, 0.7, 1, 0);
+    draw(P.near, 1.2, 1.35, 2.1);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = "destination-in"; // 描いてある陽だまりの形の中だけ残す
+    g.drawImage(this.mask, 0, 0, w, h);
+    g.globalCompositeOperation = "source-over";
+  }
+};
+
+OT.Motes = class extends OT.FxCanvas {
+  constructor(slotEl, cfg) {
+    super(slotEl, cfg.rect);
+    this.cfg = cfg;
+    this.list = [];
+    this.t = 0;
+    this.scale = 1;
+    const tot = cfg.zones.reduce((a, z) => a + z[2] * z[3] * z[4], 0);
+    this.zones = cfg.zones.map((z) => ({ z, p: (z[2] * z[3] * z[4]) / tot }));
+  }
+  resize(stageScale) { super.resize(stageScale); this.scale = stageScale; }
+  paint(color) {
+    const [r, g, b] = color([255, 246, 226], 1150, 520, false).map((v) => v | 0);
+    return sprite(32, 32, (ctx, w) => {
+      const gr = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+      gr.addColorStop(0, `rgba(${r},${g},${b},1)`);
+      gr.addColorStop(0.35, `rgba(${r},${g},${b},0.55)`);
+      gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, 0, w, w);
+    });
+  }
+  // しおりの顔のまわり（だ円）の中は見えないように
+  away(x, y) {
+    const [cx, cy, rx, ry] = this.cfg.avoid;
+    const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+    return OT.clamp((d - 0.7) / 0.6, 0, 1);
+  }
+  spawn(p, anyAge) {
+    let u = Math.random(), Z = this.zones[0];
+    for (const z of this.zones) { if (u < z.p) { Z = z; break; } u -= z.p; }
+    const [zx, zy, zw, zh, zl] = Z.z, [rx, ry] = this.rect;
+    for (let i = 0; i < 6; i++) { p.x = zx + Math.random() * zw - rx; p.y = zy + Math.random() * zh - ry; if (this.away(p.x + rx, p.y + ry) > 0.5) break; }
+    p.big = Math.random() < 0.15;
+    p.r = p.big ? rnd(8, 15) : rnd(1.6, 3.2);
+    p.a = (p.big ? rnd(0.1, 0.18) : rnd(0.45, 0.8)) * zl;
+    p.vx = rnd(-3, 3); p.vy = rnd(-2.5, 1.5);
+    p.life = rnd(9, 20); p.age = anyAge ? Math.random() * p.life : 0;
+    p.tw = rnd(0.8, 2.2); p.seed = Math.random() * 10;
+    return p;
+  }
+  step(dt) {
+    const s = OT.sunLevel();
+    if (!OT.lightOn()) { if (this.canvas.style.display !== "none") { this.clear(); this.canvas.style.display = "none"; } return; }
+    this.canvas.style.display = "";
+    dt = due(this, dt);
+    if (!dt) return;
+    this.tone();
+    const want = s < 0.3 ? this.cfg.dark : OT.settings.calm ? this.cfg.calm : this.cfg.count;
+    while (this.list.length < want) this.list.push(this.spawn({}, true));
+    if (this.list.length > want) this.list.length = want;
+    this.t += dt;
+    const v = OT.wind.v, g = this.ctx, [rx, ry] = this.rect, minR = 1 / Math.max(this.scale, 0.2);
+    this.clear();
+    for (const p of this.list) {
+      p.age += dt;
+      if (p.age > p.life) this.spawn(p, false);
+      p.vx += (Math.random() - 0.5) * 6 * dt - v * 1.6 * dt; // ゆらゆら＋風で少し左へ（花びらと同じ向き）
+      p.vy += (Math.random() - 0.5) * 6 * dt;
+      p.vx *= 1 - 0.35 * dt; p.vy *= 1 - 0.35 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      const life = Math.sin(Math.PI * OT.clamp(p.age / p.life, 0, 1));
+      const tw = 0.7 + 0.3 * Math.sin(this.t * p.tw + p.seed);
+      const a = p.a * life * tw * (0.35 + 0.65 * s) * this.away(p.x + rx, p.y + ry);
+      if (a < 0.004) continue;
+      const r = Math.max(p.r, minR);
+      g.globalAlpha = a;
+      g.drawImage(this.img, p.x - r * 2, p.y - r * 2, r * 4, r * 4);
+    }
+    g.globalAlpha = 1;
+  }
+};

@@ -16,6 +16,8 @@ OT.Panel = class {
       <div class="pane" data-pane="view">
         <label class="row"><span>置き時計モード</span><input type="checkbox" data-k="calm"></label>
         <p class="note">粒を減らして、動きをゆっくりにします（電池にやさしい）</p>
+        <label class="row"><span>光のゆれと空気の粒</span><input type="checkbox" data-k="light"></label>
+        <p class="note">机の陽だまりが風でゆれ、窓のまわりに空気の粒が浮かびます</p>
         <label class="row"><span>画面を消さない</span><input type="checkbox" data-k="wake"></label>
         <p class="note" data-wake-note></p>
       </div>
@@ -39,6 +41,10 @@ OT.Panel = class {
     calm.checked = !!OT.settings.calm;
     calm.addEventListener("change", () => { OT.settings.calm = calm.checked; OT.saveSettings(); this.applyCalm(); });
     this.applyCalm();
+
+    const light = this.q('[data-k="light"]');
+    light.checked = OT.lightOn();
+    light.addEventListener("change", () => { OT.settings.light = light.checked; OT.saveSettings(); });
 
     const wake = this.q('[data-k="wake"]');
     wake.checked = !!OT.settings.wake;

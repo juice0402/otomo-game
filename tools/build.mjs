@@ -11,7 +11,7 @@ const ASSETS = P("assets");
 
 // 読む順（core が最初・main が最後）
 const JS = [
-  "src/core.js", "src/data/daylight.js", "src/data/rhythm.js", "src/bake.js", "src/stage.js", "src/fx.js", "src/blink.js", "src/face.js", "src/gaze.js",
+  "src/core.js", "src/data/daylight.js", "src/data/rhythm.js", "src/bake.js", "src/stage.js", "src/fx.js", "src/light.js", "src/blink.js", "src/face.js", "src/gaze.js",
   "src/daylight.js", "src/clock.js", "src/life.js", "src/presence.js", "src/talk.js", "src/sound.js", "src/pomodoro.js", "src/tasks.js", "src/bond.js",
   "src/board.js", "src/panel-life.js", "src/panel.js", "src/setup.js",
 ];
@@ -43,6 +43,7 @@ const scenes = SCENES.map((f) => {
     return { ...L, anchor: meta.anchor, src: asset(`art/web/${L.id}.webp`) };
   };
   s.layers = s.layers.map(resolve).filter(Boolean);
+  if (s.fx && s.fx.sun && s.fx.sun.mask) s.fx.sun.mask = asset(s.fx.sun.mask); // 陽だまりの形（tools/art/make_sun_mask.py）
   if (!s.glass && meta.glass) s.glass = meta.glass; // 窓のガラスの外わく（make_layers.py が測る）
   // 差分（瞬き・表情）：<ID>_NIGHT があれば夜の版も（夜の人と同じ色をのせた絵）
   const part = (id) => {

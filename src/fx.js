@@ -1,4 +1,4 @@
-// 粒：桜の花びら（窓の外）と湯気（マグの上）。要る所だけの小さな canvas・24fps まで・数十粒まで
+// 粒：桜の花びら（窓の外・風で速さが変わる）と湯気（マグの上）。要る所だけの小さな canvas・24fps まで・数十粒まで
 OT.FxCanvas = class {
   constructor(slotEl, rect) {
     this.rect = rect;
@@ -98,9 +98,10 @@ OT.Petals = class extends OT.FxCanvas {
     const [, , w, h] = this.rect;
     this.clear();
     const g = this.ctx;
+    const wv = OT.wind ? OT.wind.v : 0.25; // 風（src/light.js）
     for (const p of this.list) {
-      p.x += (p.vx + Math.sin(this.t * 1.3 + p.seed) * p.sway) * dt;
-      p.y += p.vy * dt;
+      p.x += (p.vx * (0.55 + 1.8 * wv) + Math.sin(this.t * 1.3 + p.seed) * p.sway * (0.6 + 1.6 * wv)) * dt;
+      p.y += p.vy * (0.85 + 0.6 * wv) * dt;
       p.rot += p.vr * dt;
       p.flip += p.vf * dt;
       if (p.y > h + 12 || p.x < -14) this.spawn(p, false);

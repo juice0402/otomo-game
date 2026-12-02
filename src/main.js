@@ -8,6 +8,8 @@ OT.start = () => {
   const fx = [];
   if (scene.fx.petals) fx.push(new OT.Petals(st.slots[scene.fx.petals.slot], scene.fx.petals));
   if (scene.fx.steam) fx.push(new OT.Steam(st.slots[scene.fx.steam.slot], scene.fx.steam));
+  if (scene.fx.sun) fx.push(new OT.Sun(st.slots[scene.fx.sun.slot], scene.fx.sun)); // 陽だまりのゆれ（src/light.js）
+  if (scene.fx.motes) fx.push(new OT.Motes(st.slots[scene.fx.motes.slot], scene.fx.motes)); // 空気の粒
 
   const blink = scene.blink ? new OT.Blink(st, scene.blink) : null;
   if (blink) OT.visHooks.push((hidden) => (hidden ? blink.stop() : blink.schedule()));
@@ -55,6 +57,7 @@ OT.start = () => {
   const loop = OT.loop((dt) => {
     if (presence.present) st.breathe(dt); // いないあいだは呼吸も止める
     OT.stepTweens(dt);
+    OT.wind.step(dt); // 花びら・陽だまり・空気の粒が同じ風で動く
     for (const f of fx) f.step(dt);
     frames++;
     const now = performance.now();
