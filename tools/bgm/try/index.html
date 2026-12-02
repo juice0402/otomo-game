@@ -128,16 +128,16 @@ function note(bus,set,midi,when,vel,opt={}){const S=SETS[set];if(!S)return;let b
  const src=ctx.createBufferSource();src.buffer=S.bufs[bi];src.playbackRate.value=2**((midi-S.roots[bi])/12);
  const g=ctx.createGain(),lv=vel**1.5*10**((-21-S.db[bi])*.6/20);g.gain.setValueAtTime(lv,when);
  src.connect(g);let out=g;if(opt.pan){const p=ctx.createStereoPanner();p.pan.value=opt.pan;g.connect(p);out=p}
- out.connect(BUS[bus]);src.start(Math.max(when,ctx.currentTime));
+ out.connect(opt.dest||BUS[bus]);src.start(Math.max(when,ctx.currentTime));
  if(opt.rel){g.gain.setValueAtTime(lv,when+opt.rel);g.gain.linearRampToValueAtTime(0,when+opt.rel+.9);src.stop(when+opt.rel+1)}events.push({k:bus,t:when,m:midi,v:vel})}
 
 function planBar(b,t){const ch=CH[Math.floor(b/2)%4],ins=PAL[pal].note;
  if(P.arp&&Math.random()<P.arpP){let d=P.arp;if(d==='m'&&Math.random()<.2)d='f';if(d==='s'&&Math.random()<.15)d='m';
-  for(const[bt,i]of pick(ARP[d]))note('arp',ins,ch.a[i],t+bt*BEAT+rnd(-.008,.008),.5+rnd(0,.15)-(bt%1?.08:0),{rel:2.4,pan:rnd(-.15,.15)})}
+  for(const[bt,i]of pick(ARP[d]))note('arp',ins,ch.a[i],t+bt*BEAT+rnd(-.008,.008),.5+rnd(0,.15)-(bt%1?.08:0),{rel:2.4})}
  if(P.mel&&b>=melNext&&b%2===0){let i;do{i=Math.floor(Math.random()*CARDS.length)}while(recent.includes(i));recent=[...recent,i].slice(-3);
   const c=CARDS[i],len=Math.max(...c.map(n=>n[0]+n[2])),bars=Math.ceil(len/8)*2,oct=Math.random()<.15&&Math.min(...c.map(n=>n[1]))>=66?-12:0,pan=rnd(-.3,.3),amp=rnd(.85,1.05);
-  BUS.melF.frequency.setTargetAtTime(rnd(2200,3800),t,.4);
-  c.forEach(([bt,m,du],j)=>note('mel',ins,m+oct,t+bt*BEAT+rnd(-.012,.012),amp*(.62+rnd(0,.12)-(j===c.length-1?.06:0)),{rel:du*BEAT+.7,pan}));
+  BUS.melF.frequency.setTargetAtTime(rnd(2200,3800),t,.4);const pn=ctx.createStereoPanner();pn.pan.value=pan;pn.connect(BUS.mel);
+  c.forEach(([bt,m,du],j)=>note('mel',ins,m+oct,t+bt*BEAT+rnd(-.012,.012),amp*(.62+rnd(0,.12)-(j===c.length-1?.06:0)),{rel:du*BEAT+.7,dest:pn}));
   melNext=b+bars+Math.round(rnd(P.mel[0],P.mel[1]));melNext+=melNext%2;
   const show=()=>{melLabel='カード '+(i+1)+(oct?'（低め）':'');$('sMel').textContent=melLabel};setTimeout(show,Math.max(0,(t-ctx.currentTime)*1000))}
  if(Math.random()<P.kira){const n=1+Math.floor(Math.random()*3);for(let k=0;k<n;k++)note('kira',PAL[pal].kira,pick(KIRA),t+Math.floor(Math.random()*8)*BEAT/2,rnd(.4,.65),{pan:rnd(-.5,.5)})}}
@@ -161,7 +161,7 @@ function startLoop(n,bus,when){const s=ctx.createBufferSource(),c=MAN.loops[n].c
 function swapPad(when){const old=padSrc;padSrc=startLoop(PAL[pal].pad,'pad',when);
  if(old){padSrc.g.gain.setValueAtTime(0,when);padSrc.g.gain.linearRampToValueAtTime(1,when+3);old.g.gain.setValueAtTime(1,when);old.g.gain.linearRampToValueAtTime(0,when+3);old.s.stop(when+3.1)}}
 
-async function boot(){ctx=new(window.AudioContext||window.webkitAudioContext)();
+async function boot(){const AC=window.AudioContext||window.webkitAudioContext;try{ctx=new AC({latencyHint:'playback'})}catch(e){ctx=new AC()}
  const master=ctx.createGain(),comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=3;comp.attack.value=.02;comp.release.value=.3;
  master.gain.value=$('vol').value/50;master.connect(comp);comp.connect(ctx.destination);BUS.master=master;
  const arpF=ctx.createBiquadFilter(),melF=ctx.createBiquadFilter();arpF.frequency.value=3000;melF.frequency.value=3000;arpF.Q.value=.5;melF.Q.value=.5;arpF.connect(master);melF.connect(master);BUS.melF=melF;
@@ -194,7 +194,7 @@ const cv=$('cv'),cx=cv.getContext('2d');let COL={},W=0,H=0,dpr=1;
 function readCols(){const cs=getComputedStyle(document.documentElement);for(const[k]of LANES)COL[k]=cs.getPropertyValue('--c-'+k).trim();COL.ink=cs.getPropertyValue('--ink').trim();COL.sub=cs.getPropertyValue('--sub').trim();COL.line=cs.getPropertyValue('--line').trim()}
 function size(){dpr=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;if(!playing)draw()}
 const ro=new ResizeObserver(size);ro.observe(cv);readCols();
-function draw(){cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+let lastDraw=0;function draw(ts){if(playing&&ts&&ts-lastDraw<32){requestAnimationFrame(draw);return}lastDraw=ts||0;cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
  const lw=W<520?78:104,pad=10,lh=(H-pad*2)/LANES.length,x1=W-14,win=W<520?12:20,pps=(x1-lw)/win,now=ctx?ctx.currentTime:0;
  cx.font='500 13px "Zen Maru Gothic",sans-serif';cx.textBaseline='middle';
  LANES.forEach(([k,label],i)=>{const y=pad+i*lh;
