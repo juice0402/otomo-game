@@ -27,7 +27,8 @@ OT.Panel = class {
           <button type="button" data-now>いまの時刻にもどす</button></div>
         <p class="note">生活も、この時刻で動きます</p>
         <div class="row col" data-face><span>表情のためし</span>
-          <div class="btns"><button type="button" data-look>こっちを見る</button><button type="button" data-talk>話す</button></div></div>
+          <div class="btns"><button type="button" data-look>こっちを見る</button><button type="button" data-talk>話す</button></div>
+          <div class="btns" data-moods></div></div>
         <p class="meter" data-meter></p>
       </div>`;
     this.q = (s) => this.box.querySelector(s);
@@ -60,8 +61,16 @@ OT.Panel = class {
     this.showHour();
 
     if (face) {
-      this.q("[data-look]").addEventListener("click", () => { this.toggle(false); face.look(); });
+      this.q("[data-look]").addEventListener("click", () => { this.toggle(false); face.look(undefined, "look"); });
       this.q("[data-talk]").addEventListener("click", () => { this.toggle(false); face.talk(); });
+      // 段で変わる表情（絵が届いた気分だけ）
+      const MOOD = { soft: "やわらかい目", shy: "照れる", laugh: "笑う" };
+      for (const m of face.available().filter((x) => MOOD[x])) {
+        const b = OT.el("button", "", this.q("[data-moods]"));
+        b.type = "button";
+        b.textContent = MOOD[m];
+        b.addEventListener("click", () => { this.toggle(false); face.look(5200, m); });
+      }
     } else this.q("[data-face]").hidden = true;
     if (OT.lifePanel) OT.lifePanel(this, this.q('[data-pane="life"]'), this.q('[data-pane="talk"]'));
   }

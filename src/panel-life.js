@@ -11,6 +11,8 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
     <p class="now"><span>${name}との関係</span><b data-rel></b></p>
     <label class="row" data-name-row><span>呼び名</span><input type="text" maxlength="12" data-name placeholder="まだ聞かれていません" aria-label="呼び名"></label>
     <button type="button" class="tell" data-tell hidden>${name}に気持ちを伝える</button>
+    <label class="row" data-wear-row hidden><span>お休みの日の服</span><select data-wear></select></label>
+    <div class="row col" data-diary-row hidden><span>思い出の日</span><ul class="diary" data-diary></ul></div>
     <div class="seg" role="tablist"><button type="button" data-day="weekday">平日</button><button type="button" data-day="holiday">休日</button></div>
     <div class="times">${OT.RHYTHM_KEYS.map(([k, label]) => `<label class="row"><span>${label}</span><input type="time" data-t="${k}"></label>`).join("")}</div>
     <p class="note" data-hnote></p>
@@ -36,7 +38,16 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
     nameIn.disabled = !bond.s.asked;
     if (document.activeElement !== nameIn) nameIn.value = bond.name;
     q("[data-tell]").hidden = bond.s.offer !== "stay" || bond.stage === "lover";
+    // 思い出の日（数ではなく日づけだけ。src/memory.js）
+    const days = OT.memory ? OT.memory.diary() : [];
+    q("[data-diary-row]").hidden = days.length < 2;
+    q("[data-diary]").innerHTML = days.map(([d, label]) => `<li><b>${+d.slice(5, 7)}/${+d.slice(8)}</b>${label}</li>`).join("");
+    // 好みの服（恋人になってから・昼の服がいつもの服のほかにあるときだけ。src/wardrobe.js）
+    const W = OT.wardrobe, outs = W ? W.dayOutfits() : [];
+    q("[data-wear-row]").hidden = !(outs.length && bond.stage === "lover");
+    if (outs.length) q("[data-wear]").innerHTML = opts([["", "いつもの服"], ...outs.map((o) => [o.key, o.label])], W.pref.holiday || "");
   };
+  q("[data-wear]").addEventListener("change", (e) => { if (OT.wardrobe) OT.wardrobe.setPref(e.target.value); });
   q("[data-name]").addEventListener("change", (e) => { const v = e.target.value.trim().slice(0, 12); if (v && bond) bond.setName(v); else showBond(); });
   q("[data-tell]").addEventListener("click", () => { panel.toggle(false); if (bond) bond.become("tell_yes"); });
   if (bond) bond.hooks.push(showBond);
@@ -51,6 +62,17 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
     row.querySelector("[data-breset]").addEventListener("click", () => { bond.testReset(); bt(); });
     bond.hooks.push(bt);
     bt();
+    // 思い出のひとこと（台本の読みあわせ）・服の切りかえ
+    const mrow = OT.el("div", "row col", test);
+    mrow.innerHTML = `<span>思い出と服のためし</span><div class="btns" data-mbtns><button type="button" data-mem>思い出のひとこと</button></div>`;
+    mrow.querySelector("[data-mem]").addEventListener("click", () => { panel.toggle(false); if (OT.memory) OT.memory.testSay(); });
+    const W = OT.wardrobe;
+    if (W) for (const [k, label] of [["base", "いつもの服"], ...W.list().map((o) => [o.key, o.label])]) {
+      const b = OT.el("button", "", mrow.querySelector("[data-mbtns]"));
+      b.type = "button";
+      b.textContent = label;
+      b.addEventListener("click", () => { panel.toggle(false); W.test(k); });
+    }
   }
   lifePane.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => { day = b.dataset.day; showDay(); }));
   lifePane.querySelectorAll("[data-t]").forEach((inp) => inp.addEventListener("change", () => {

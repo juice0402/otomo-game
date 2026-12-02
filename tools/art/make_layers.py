@@ -10,7 +10,8 @@
 - 人と小物は、Codex の絵の形だけを使い、色は承認済みの完成画面（KV）からとる（Codex の編集で色が濃く・赤くなる）
 - 部屋は消していない所で KV の色に合わせる・窓の外はガラスの所の色を KV に合わせる・机の手前は人の下のふちから下
 - 夜：部屋・窓・机は夜の絵。人は明るいふちをおさえて夜の色をのせる。小物と表情の差分も夜の色をのせた _NIGHT
-- 表情の差分は目と口の形のまわりだけ。表情の絵の目・口を KV の目じり・目がしら・口の角に合わせてうつす
+- 表情の差分は目と口の形のまわりだけ（頬の赤みは目の下の形を足す）。表情の絵の目・口を KV の目じり・目がしら・口の角に合わせてうつす
+- 服（outfits）は首から下の服の所だけ Codex の絵。顔・髪・手・本は人の層のまま
 """
 import json
 import sys
@@ -75,6 +76,32 @@ def main(cfg_path):
         pa_person[y] = np.maximum(pa[y], pa[bot - hard])
     _, person_bottom = save(R["id"], person_rgb, pa_person, layers)
 
+    # 服（12/2・src/wardrobe.js）：服の所だけ Codex の服の絵（色は顔・髪・手の同じ所で人の層＝KV に合わせる）。
+    # 首から上（below より上）と、変わっていない所（手・本）は人の層のまま＝服を変えても顔は同じ（表情・瞬きの差分がそのまま重なる）
+    outfits = []
+    base_src = load(R["src"])
+    for O in cfg.get("outfits", []):
+        if not has(O["src"]):
+            continue
+        img = load(O["src"])
+        om = matte(img)
+        diff = np.abs(img - base_src).mean(2)
+        same = (om > 0.99) & (pm > 0.99) & (diff < 12) & ~hidden
+        o_fit = fit_color(despill(img), person_rgb, same)
+        ch = (diff > O.get("thresh", 28)) | (np.abs(om - pm) > 0.5)
+        ch[: O["below"]] = False
+        ch = ndimage.binary_closing(ndimage.binary_opening(ch, iterations=2), iterations=4)
+        wo = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(ch, iterations=3).astype(np.float32), 2.0), 0, 1)
+        raw = pm * (1 - wo) + om * wo
+        o_rgb = edge_from_inside(person_rgb * (1 - wo[..., None]) + o_fit * wo[..., None], raw)
+        o_a = soften(raw, grow=0, blur=0.8)
+        o_hard = o_a.copy()
+        ob = int(np.where(o_a.max(1) > 0.001)[0].max())
+        for y in range(ob - hard + 1, ob + 1):
+            o_hard[y] = np.maximum(o_a[y], o_a[ob - hard])
+        save(O["id"], o_rgb, o_hard, layers)
+        outfits.append((O, o_rgb, o_a, o_hard))
+
     # 部屋：窓ガラスを透明に。消していない所で KV の色に合わせる
     room = load(cfg["room"]["src"])
     ra = soften(matte(room), grow=0, blur=0.6)
@@ -134,6 +161,10 @@ def main(cfg_path):
     # 夜の人：明るいふちをおさえて、夜の色を絵にのせる（画面で色を重ねると、半分すけたふちに色がぬられて光る線になる）
     if R.get("night"):
         save(R["night"]["id"], night_person(person_rgb, pa, R["night"]["rim"]) * tint(R["night"]["tint"]), pa_person, layers)
+    # 服の夜：人と同じ（明るいふちをおさえて夜の色）
+    for O, o_rgb, o_a, o_hard in outfits:
+        if R.get("night"):
+            save(O["id"] + "_NIGHT", night_person(o_rgb, o_a, R["night"]["rim"]) * tint(R["night"]["tint"]), o_hard, layers)
     # 小物の夜：夜の色をのせる
     for p, rgb, a in props:
         if p.get("night"):
@@ -145,10 +176,14 @@ def main(cfg_path):
         eyes = [F["eyes"]["left"], F["eyes"]["right"]]
 
         def shapes(name):
+            if isinstance(name, list):  # いくつかの形を1枚に（目と頬など）
+                return [r for n in name for r in shapes(n)]
             s = F["shapes"][name]
+            dy = s.get("dy", 0)  # はしを結ぶ線を下へずらす（頬＝目の下）
             if s["on"] == "mouth":
                 return [lid_shape(kv.shape, F["mouth"], s["pad"], s["up"], s["down"])]
-            return [lid_shape(kv.shape, c, pick(s["pad"], i), pick(s["up"], i), pick(s["down"], i)) for i, c in enumerate(eyes)]
+            return [lid_shape(kv.shape, [[x, y + pick(dy, i)] for x, y in c], pick(s["pad"], i), pick(s["up"], i), pick(s["down"], i))
+                    for i, c in enumerate(eyes)]
 
         kv_eyes = np.maximum.reduce(shapes("eyes_inside"))  # KV の目の中（ここは髪の束として残さない）
         night = tint(R["night"]["tint"]) if R.get("night") else None  # 差分の夜の版にも人と同じ色
@@ -156,12 +191,15 @@ def main(cfg_path):
             if not has(part["src"]):
                 continue
             regions = shapes(part["shape"])
-            on_eyes = F["shapes"][part["shape"]]["on"] == "eyes"
+            names = part["shape"] if isinstance(part["shape"], list) else [part["shape"]]
+            on_eyes = any(F["shapes"][n]["on"] == "eyes" for n in names)
             M, t = np.eye(2), part.get("shift", (0.0, 0.0))
             if "eyes_in_src" in part:  # 目じり・目がしらが KV と重なるようにうつす（相似変換）
                 src_pts = part["eyes_in_src"]["left"] + part["eyes_in_src"]["right"]
                 M, t = similarity(src_pts, eyes[0] + eyes[1])
-            hair = hair_near(kv, np.maximum.reduce(regions) > 0.001, kv_eyes) if on_eyes and part.get("keep_hair", True) else None
+            # 目の中（髪の束として残さない所）：閉じた笑い目は KV の上のまつげも消す（no_hair_in＝もっと大きい形の名前）
+            inside = np.maximum.reduce(shapes(part["no_hair_in"])) if "no_hair_in" in part else kv_eyes
+            hair = hair_near(kv, np.maximum.reduce(regions) > 0.001, inside) if on_eyes and part.get("keep_hair", True) else None
             feature_patch(kv, layers, part["src"], part["id"], regions, M, t, keep_hair=hair, specks=part.get("specks", ()), night=night)
 
     meta = {"base_size": [kv.shape[1], kv.shape[0]], "from": f"art/source（Codex の絵）・色は {cfg['kv']}", "desk_y": desk_y,

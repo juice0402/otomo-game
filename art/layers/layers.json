@@ -39,6 +39,15 @@
         756
       ]
     },
+    "CH01_READ_ROOMWEAR": {
+      "file": "CH01_READ_ROOMWEAR.png",
+      "anchor": [
+        553,
+        77,
+        655,
+        757
+      ]
+    },
     "BG01_ROOM_DAY": {
       "file": "BG01_ROOM_DAY.png",
       "anchor": [
@@ -100,6 +109,15 @@
         77,
         656,
         756
+      ]
+    },
+    "CH01_READ_ROOMWEAR_NIGHT": {
+      "file": "CH01_READ_ROOMWEAR_NIGHT.png",
+      "anchor": [
+        553,
+        77,
+        655,
+        757
       ]
     },
     "BG01_PROP_MUG_NIGHT": {
@@ -199,6 +217,114 @@
         367,
         58,
         31
+      ]
+    },
+    "CH01_READ_SOFT_EYES": {
+      "file": "CH01_READ_SOFT_EYES.png",
+      "anchor": [
+        794,
+        273,
+        162,
+        94
+      ]
+    },
+    "CH01_READ_SOFT_EYES_NIGHT": {
+      "file": "CH01_READ_SOFT_EYES_NIGHT.png",
+      "anchor": [
+        794,
+        273,
+        162,
+        94
+      ]
+    },
+    "CH01_READ_SOFT_MOUTH": {
+      "file": "CH01_READ_SOFT_MOUTH.png",
+      "anchor": [
+        868,
+        367,
+        58,
+        31
+      ]
+    },
+    "CH01_READ_SOFT_MOUTH_NIGHT": {
+      "file": "CH01_READ_SOFT_MOUTH_NIGHT.png",
+      "anchor": [
+        868,
+        367,
+        58,
+        31
+      ]
+    },
+    "CH01_READ_SHY_EYES": {
+      "file": "CH01_READ_SHY_EYES.png",
+      "anchor": [
+        794,
+        273,
+        162,
+        94
+      ]
+    },
+    "CH01_READ_SHY_EYES_NIGHT": {
+      "file": "CH01_READ_SHY_EYES_NIGHT.png",
+      "anchor": [
+        794,
+        273,
+        162,
+        94
+      ]
+    },
+    "CH01_READ_SHY_MOUTH": {
+      "file": "CH01_READ_SHY_MOUTH.png",
+      "anchor": [
+        868,
+        367,
+        58,
+        31
+      ]
+    },
+    "CH01_READ_SHY_MOUTH_NIGHT": {
+      "file": "CH01_READ_SHY_MOUTH_NIGHT.png",
+      "anchor": [
+        868,
+        367,
+        58,
+        31
+      ]
+    },
+    "CH01_READ_LAUGH_EYES": {
+      "file": "CH01_READ_LAUGH_EYES.png",
+      "anchor": [
+        794,
+        280,
+        162,
+        87
+      ]
+    },
+    "CH01_READ_LAUGH_EYES_NIGHT": {
+      "file": "CH01_READ_LAUGH_EYES_NIGHT.png",
+      "anchor": [
+        794,
+        280,
+        162,
+        87
+      ]
+    },
+    "CH01_READ_LAUGH_MOUTH": {
+      "file": "CH01_READ_LAUGH_MOUTH.png",
+      "anchor": [
+        866,
+        366,
+        62,
+        37
+      ]
+    },
+    "CH01_READ_LAUGH_MOUTH_NIGHT": {
+      "file": "CH01_READ_LAUGH_MOUTH_NIGHT.png",
+      "anchor": [
+        866,
+        366,
+        62,
+        37
       ]
     }
   }

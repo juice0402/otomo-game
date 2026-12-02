@@ -4,7 +4,7 @@
 // ・集中中（ポモドーロ）は話さない。同じセリフはしばらく出さない。返事はいらない
 // ・話すときだけ口の絵を少し動かす（src/face.js の talk）
 // ・関係（段）と呼び名と親密度は src/bond.js。段の出来事・記念日のセリフは、話さないの設定でも言う（force）
-// 台本の形は docs/lines.md（12/2〜 Claude が書く）
+// 台本の形は docs/lines.md（12/2〜 Claude が書く）。思い出の話（when＝memory）は src/memory.js・行の face で表情を選ぶ
 const LINES_KEY = "otomo.lines.v1"; // 最近出したセリフ（端末の中だけ）
 const FOCUS_OK = ["focus_start"]; // 集中中でも言うもの（始めた直後のひとことだけ）
 
@@ -46,13 +46,14 @@ OT.Talk = class {
       weather: "clear", // 天気はまだない
       kind: s.kind, act: s.act,
       bond: OT.bond ? OT.bond.value : 0,
+      wear: OT.wardrobe ? OT.wardrobe.now : "base", // いま着ている服（src/wardrobe.js）
       ...extra,
     };
   }
   match(L, when, c) {
     if (L.when !== when) return false;
     if (!c.name && L.text.includes("{name}")) return false; // 呼び名を聞くまでは、名前を呼ぶ行は出さない
-    for (const k of ["rel", "time", "season", "weather", "kind", "act", "away", "anniv"]) {
+    for (const k of ["rel", "time", "season", "weather", "kind", "act", "away", "anniv", "mem", "wear"]) {
       if (Array.isArray(L[k]) && L[k].length && !L[k].includes(c[k])) return false;
     }
     if (Array.isArray(L.bond) && (c.bond < L.bond[0] || c.bond > L.bond[1])) return false;
@@ -84,7 +85,8 @@ OT.Talk = class {
     try { localStorage.setItem(LINES_KEY, JSON.stringify(this.seen)); } catch (e) { /* 何もしない */ }
     const ms = OT.clamp(2400 + text.length * 110, 3500, 8000);
     this.show(text, ms);
-    if (this.face) this.face.talk(OT.clamp(text.length * 90, 900, 2400));
+    if (this.face) this.face.talk(OT.clamp(text.length * 90, 900, 2400), L.face); // 行に表情があればその表情（なければ段で選ぶ）
+    if ((when === "greet" || when === "greet_long") && OT.memory) OT.memory.afterGreet(); // 少しして思い出のひとこと
     if (when !== "idle") this.arm(this.pick()); // 話したばかりなので、ひとことの方は数えなおす
     return ms;
   }
@@ -118,7 +120,7 @@ OT.Talk = class {
   fire() {
     if (this.face && this.face.busy) return this.arm(30000); // 目線の最中なら少しあとに
     if ((OT.pomo && OT.pomo.focusing()) || !this.presence.present) return this.arm(this.pick());
-    this.say("idle");
+    if (!(OT.memory && OT.memory.idle())) this.say("idle"); // ときどき思い出の話（src/memory.js）
     this.arm(this.pick());
   }
   pause() {

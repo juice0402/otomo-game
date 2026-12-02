@@ -52,7 +52,7 @@
     "read": [35, 80]
   },
   "bond": {
-    "_note": "関係が育つ（src/bond.js）。gain＝[1回の点, 1日の上限]・day_cap＝1日の上限・time_every＝いっしょにいた何分ごとに time・at＝段の点（friend＝友だち・name＝呼び名を聞く・special＝特別な一歩）・anniv＝出会ってから何日目を祝うか・birthday＝キャラの誕生日",
+    "_note": "関係が育つ（src/bond.js）。gain＝[1回の点, 1日の上限]・day_cap＝1日の上限・time_every＝いっしょにいた何分ごとに time・at＝段の点（friend＝友だち・name＝呼び名を聞く・special＝特別な一歩）・anniv＝出会ってから何日目を祝うか・birthday＝キャラの誕生日・lover_days＝恋人になってから何日目を祝うか（毎月の同じ日・半年・1年はべつに src/bond.js）",
     "gain": {
       "open": [2, 2],
       "time": [1, 6],
@@ -67,6 +67,20 @@
       "special": 360
     },
     "anniv": [7, 30, 100, 365],
-    "birthday": "4-12"
+    "birthday": "4-12",
+    "lover_days": [7, 100, 500, 1000]
+  },
+  "memory": {
+    "_note": "覚えている話（src/memory.js）。行間を残す＝数字や時刻をそのまま言わず、気づいていることだけ伝える。chance＝自分からのひとことのうち思い出を話す割合（段ごと）・greet_after＝おはよう・おかえりのあと何秒で思い出を話すか・late＝遅くまでいたと思う時刻（分）・many_focus＝たくさん集中したと思う回数・streak・focus_total・task_total＝区切りの数・book_days＝しおりが1冊を読む日数・keep_days＝覚えておく日数",
+    "chance": { "work": 0.15, "friend": 0.3, "lover": 0.45 },
+    "greet_after": 40,
+    "late": 1410,
+    "many_focus": 4,
+    "streak": [3, 7, 14, 30, 50, 100, 200, 365],
+    "focus_total": [10, 30, 50, 100, 200, 300, 500, 1000],
+    "task_total": [10, 30, 50, 100, 200, 500],
+    "met_days": [10, 45, 120, 200, 300],
+    "book_days": 7,
+    "keep_days": 60
   }
 }

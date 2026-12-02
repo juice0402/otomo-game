@@ -19,6 +19,8 @@ OT.start = () => {
   const face = scene.face ? new OT.Face(st, scene.face, blink) : null;
   if (face) OT.visHooks.push((hidden) => hidden && face.back());
   let gaze = null; // 自分からこっちを見る（下で、色を決めてから作る）
+  // 服（夜の部屋着・季節の服・好みの服。src/wardrobe.js）。絵を読む前に重ねる
+  const wardrobe = scene.outfits && Object.keys(scene.outfits.list).length ? new OT.Wardrobe(st, scene.outfits) : null;
 
   st.bake.load(); // 絵を読む（瞬き・表情の差分も足したあと）
   const daylight = new OT.Daylight(st);
@@ -33,9 +35,12 @@ OT.start = () => {
   const bond = new OT.Bond({ ...lifeCfg.bond, who: lifeCfg.name }, root); // 関係が育つ（段・呼び名・記念日）
   const talk = new OT.Talk(face, OT.LINES, presence, scene);
   bond.attach(talk, presence);
+  if (wardrobe) wardrobe.follow(life, presence, scene.season); // 席をはずしたあいだに着がえる
   const sound = (OT.sound = new OT.Sound());
   sound.follow(presence, lifeCfg);
   const tasks = new OT.Tasks();
+  const memory = new OT.Memory(lifeCfg.memory, life); // 覚えている話（src/memory.js）
+  memory.attach(talk, bond, tasks);
   const board = new OT.Board(root, pomo, tasks);
   let syncBtn = null;
   const panel = new OT.Panel(root, daylight, clock, face, { presence, talk, sound, bond, onSound: () => syncBtn && syncBtn() });
@@ -44,14 +49,21 @@ OT.start = () => {
   pomo.hooks.push((how) => {
     if (how === "tick") return;
     if (how === "focus_end" || how === "break_end") sound.chime();
-    if (how === "focus_end") bond.gain("focus");
+    if (how === "focus_end") { bond.gain("focus"); memory.focus(); }
     presence.update(false);
     if (how === "start") talk.say("focus_start");
-    if ((how === "focus_end" || how === "break_end") && presence.present && !(presence.cur && presence.cur.away)) talk.say(how); // 出かけるときは、そのひとことだけ
+    if ((how === "focus_end" || how === "break_end") && presence.present && !(presence.cur && presence.cur.away)) { // 出かけるときは、そのひとことだけ
+      if (!(how === "focus_end" && memory.milestone("focus"))) talk.say(how); // 10回目などは、思い出のひとことで
+    }
   });
   tasks.hooks.push((how, t) => {
     if (how === "soon" && !talk.say("task_soon", { task: t.name })) talk.notice(`${t.time} ・ ${t.name}`);
-    if (how === "done" || how === "all_done") { talk.say(how); bond.gain("task"); }
+    if (how === "done" || how === "all_done") {
+      memory.task(t);
+      if (how === "all_done") memory.all();
+      if (how === "all_done" || !memory.milestone("task")) talk.say(how);
+      bond.gain("task");
+    }
   });
 
   // ようすを見る（設定を開いているときだけ表示）
@@ -82,7 +94,7 @@ OT.start = () => {
   OT.setup(root, lifeCfg, () => { presence.start(true); bond.start(); }); // はじめて開いたときは、関係性と起きる・寝る時刻を聞いてから
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
   if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
-  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, pomo, tasks, board };
+  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, pomo, tasks, board, memory, wardrobe };
 };
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.start);
