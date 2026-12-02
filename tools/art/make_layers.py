@@ -6,7 +6,7 @@
          art/web/<ID>.webp（ゲームで読む形・試し）
 考え方・新しい表情やキャラの足し方・点検は docs/art-pipeline.md
 
-- 机の手前のいちばん上（人の幅）は KV と同じ「すそ → 机のふち」の帯（部屋の絵の椅子の柄がすき間に見えないように）
+- 人の下のふちはすけさせない・机の手前は KV の机のふち（の暗い線）から始め、人の幅のいちばん上の帯は KV のふちの色（部屋の絵の椅子の柄がすき間に見えないように）
 - 人と小物は、Codex の絵の形だけを使い、色は承認済みの完成画面（KV）からとる（Codex の編集で色が濃く・赤くなる）
 - 部屋は消していない所で KV の色に合わせる・窓の外はガラスの所の色を KV に合わせる・机の手前は人の下のふちから下
 - 夜：部屋・窓・机は夜の絵。人は明るいふちをおさえて夜の色をのせる。小物と表情の差分も夜の色をのせた _NIGHT
@@ -65,7 +65,15 @@ def main(cfg_path):
     person_fit = fit_color(despill(person), kv, (pm > 0.99) & ~ndimage.binary_dilation(hidden, iterations=10))
     w = np.clip(ndimage.gaussian_filter(hidden.astype(np.float32), 3), 0, 1)[..., None]
     person_rgb = edge_from_inside(kv * (1 - w) + person_fit * w, pm)
-    _, person_bottom = save(R["id"], person_rgb, pa, layers)
+    # 人の下のふち（机にかくれる所）はすけさせない（12/2）：すけた所から部屋の絵（人のうしろの椅子）が見えて、人と机のあいだがすき間に見えた
+    # すそは人の層に入れる（机の層に入れると、しおりが席をはずしたとき、すそだけ机のふちに残る）
+    # （部屋の色合わせなどは、すけたままの pa を使う＝ほかの層は変わらない）
+    hard = cfg["desk"].get("harden", 4)
+    pa_person = pa.copy()
+    bot = int(np.where(pa.max(1) > 0.001)[0].max())
+    for y in range(bot - hard + 1, bot + 1):
+        pa_person[y] = np.maximum(pa[y], pa[bot - hard])
+    _, person_bottom = save(R["id"], person_rgb, pa_person, layers)
 
     # 部屋：窓ガラスを透明に。消していない所で KV の色に合わせる
     room = load(cfg["room"]["src"])
@@ -82,9 +90,9 @@ def main(cfg_path):
     desk_y = int(person_bottom) - cfg["desk"]["above_person_bottom"]
     da = np.zeros(ra.shape, np.float32)
     da[desk_y:] = 1.0
-    # 机のふち（12/2 しょーくん「人物と机の境界線に隙間」）：部屋の絵の机のふちの上（人のうしろ）には椅子の柄があり、
-    # 人の下のすけていく所と重なって、すき間の線に見えた → 人の幅の机の手前のいちばん上の帯を、KV と同じ「すそ → 机のふちの暗い線」にする
-    # 帯の色＝人の色（すけ具合で）＋ KV の机のふち（KV でマグにかくれていた所は、左どなりのふち）。下へなめらかに部屋の絵へ
+    # 机のふち（12/2 しょーくん「人物と机の境界線に隙間」）：部屋の絵の机のふちには、人のうしろの椅子の柄が入っている
+    # → 人の幅の机の手前のいちばん上の帯を、KV の「机のふちの暗い線」にする（KV でマグにかくれていた所は、左どなりのふち）。下へなめらかに部屋の絵へ
+    # すそは入れない（人の層の下のふちをすけさせない＝上の hard）
     S = cfg["desk"].get("seam", {"rows": 6, "blend": 3, "pad": 30})
     px = np.where(pa.max(0) > 0.01)[0]
     x0, x1 = max(0, px.min() - S["pad"]), min(kv.shape[1], px.max() + 1 + S["pad"])
@@ -104,9 +112,8 @@ def main(cfg_path):
                     edge[y, x] = kv[y, ref]
             else:
                 ref = x
-    A = pa[..., None]
     w3 = wseam[..., None]
-    save(cfg["desk"]["id"], room_c * (1 - w3) + (person_rgb * A + edge * (1 - A)) * w3, da, layers)
+    save(cfg["desk"]["id"], room_c * (1 - w3) + edge * w3, da, layers)
     glass_alphas = [ra]
 
     # 夜：部屋・机の手前・窓の外は夜の絵
@@ -116,18 +123,17 @@ def main(cfg_path):
         rna = soften(matte(rn), grow=0, blur=0.6)
         rn_c = despill(rn)
         save(rn_cfg["id"], rn_c, rna, layers, crop=False)
-        # 夜の帯：すそは夜の人と同じ色、机のふちは KV のふちに「夜の机 ÷ 昼の机」の色の比をかける
+        # 夜の帯：KV の机のふちに「夜の机 ÷ 昼の机」の色の比をかける
         body = (slice(desk_y + 12, desk_y + 60), slice(x0, x1))
         ratio = rn_c[body].mean((0, 1)) / (room_c[body].mean((0, 1)) + 1e-3)
-        night_rgb = night_person(person_rgb, pa, R["night"]["rim"]) * tint(R["night"]["tint"]) if R.get("night") else person_rgb * ratio
-        save(cfg["desk"]["night"], rn_c * (1 - w3) + (night_rgb * A + edge * ratio * (1 - A)) * w3, da, layers)
+        save(cfg["desk"]["night"], rn_c * (1 - w3) + edge * ratio * w3, da, layers)
         glass_alphas.append(rna)
     if wn_cfg and has(wn_cfg["src"]):
         save(wn_cfg["id"], load(wn_cfg["src"]), np.ones(ra.shape, np.float32), layers, crop=False)
 
     # 夜の人：明るいふちをおさえて、夜の色を絵にのせる（画面で色を重ねると、半分すけたふちに色がぬられて光る線になる）
     if R.get("night"):
-        save(R["night"]["id"], night_person(person_rgb, pa, R["night"]["rim"]) * tint(R["night"]["tint"]), pa, layers)
+        save(R["night"]["id"], night_person(person_rgb, pa, R["night"]["rim"]) * tint(R["night"]["tint"]), pa_person, layers)
     # 小物の夜：夜の色をのせる
     for p, rgb, a in props:
         if p.get("night"):
