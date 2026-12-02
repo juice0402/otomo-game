@@ -190,8 +190,9 @@ def main(cfg_path):
         for part in F["parts"]:
             if not has(part["src"]):
                 continue
-            regions = shapes(part["shape"])
             names = part["shape"] if isinstance(part["shape"], list) else [part["shape"]]
+            regions = shapes([n for n in names if not F["shapes"][n].get("tint")])
+            tints = shapes([n for n in names if F["shapes"][n].get("tint")])  # 頬の赤み：色の変わり方だけ
             on_eyes = any(F["shapes"][n]["on"] == "eyes" for n in names)
             M, t = np.eye(2), part.get("shift", (0.0, 0.0))
             if "eyes_in_src" in part:  # 目じり・目がしらが KV と重なるようにうつす（相似変換）
@@ -200,7 +201,9 @@ def main(cfg_path):
             # 目の中（髪の束として残さない所）：閉じた笑い目は KV の上のまつげも消す（no_hair_in＝もっと大きい形の名前）
             inside = np.maximum.reduce(shapes(part["no_hair_in"])) if "no_hair_in" in part else kv_eyes
             hair = hair_near(kv, np.maximum.reduce(regions) > 0.001, inside) if on_eyes and part.get("keep_hair", True) else None
-            feature_patch(kv, layers, part["src"], part["id"], regions, M, t, keep_hair=hair, specks=part.get("specks", ()), night=night)
+            core = np.maximum.reduce(shapes(part["eye_core"])) if "eye_core" in part else None  # 目とまつげの所（この外の元の絵の前髪は使わない）
+            feature_patch(kv, layers, part["src"], part["id"], regions, M, t, keep_hair=hair, specks=part.get("specks", ()), night=night,
+                          tint_regions=tints, eye_core=core)
 
     meta = {"base_size": [kv.shape[1], kv.shape[0]], "from": f"art/source（Codex の絵）・色は {cfg['kv']}", "desk_y": desk_y,
             "glass": glass_box(*glass_alphas), "layers": layers}

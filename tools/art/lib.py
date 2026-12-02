@@ -98,9 +98,12 @@ def night_factor(width, tint, anchor=None):
     return 1 - tint["strength"] * (1 - color / 255.0)
 
 
-def feature_patch(kv, layers, src, id_, regions, M=np.eye(2), t=(0.0, 0.0), keep_hair=None, specks=(), night=None):
+def feature_patch(kv, layers, src, id_, regions, M=np.eye(2), t=(0.0, 0.0), keep_hair=None, specks=(), night=None,
+                  tint_regions=(), eye_core=None):
     """目・口だけの差分：元の絵を KV の顔の位置にうつして（M, t）、regions（lid_shape の重ね）だけを使う。
-    輪郭・髪・耳・鼻は KV のまま。keep_hair を渡すと、その所（KV の髪の束）は KV を上に残す"""
+    輪郭・髪・耳・鼻は KV のまま。keep_hair を渡すと、その所（KV の髪の束）は KV を上に残す。
+    eye_core（目とまつげの所）を渡すと、その外の元の絵の髪の束は使わない（顔がずれた絵の前髪が二重・切れて見えないように）。
+    tint_regions（頬の赤み）：元の絵の線は使わず、肌の色の変わり方（ぼかした色の比）だけを KV の肌にのせる＝輪郭・髪・耳はそのまま"""
     img = load(src)
     for box in specks:
         img = fill_specks(img, box)
@@ -112,9 +115,30 @@ def feature_patch(kv, layers, src, id_, regions, M=np.eye(2), t=(0.0, 0.0), keep
         alpha *= 1 - keep_hair
     # 色は、領域の中で両方とも肌の所（形がそろっている所）で KV に合わせる。
     # 肌だけだと明るさの幅がせまく、傾きを合わせると暗い所がつぶれる → 色ごとのかけ算だけ（黒は黒のまま）
-    skin = (alpha > 0.02) & (kv.mean(2) > 175) & (img.mean(2) > 175) & (np.abs(img - kv).mean(2) < 25)
+    area = np.maximum.reduce(list(regions) + list(tint_regions))
+    skin = (area > 0.02) & (kv.mean(2) > 175) & (img.mean(2) > 175) & (np.abs(img - kv).mean(2) < 25)
     gain = (kv[skin] * img[skin]).sum(0) / ((img[skin] ** 2).sum(0) + 1e-6)
     rgb = np.clip(img * gain, 0, 255)
+    if eye_core is not None:  # 元の絵の前髪（目とまつげの外の暗い所）は使わない → 下の KV（前髪か肌）が見える
+        L = rgb.mean(2)
+        skin_l = np.median(L[skin]) if skin.any() else 220.0
+        hair_src = (alpha > 0.001) & (L < skin_l - 45) & (eye_core < 0.5)
+        hair_src = ndimage.binary_dilation(ndimage.binary_opening(hair_src, iterations=1), iterations=1)
+        alpha *= 1 - np.clip(ndimage.gaussian_filter(hair_src.astype(np.float32), 0.8) * 1.3, 0, 1)
+    if len(tint_regions):
+        tr = np.maximum.reduce(list(tint_regions))
+        kl = kv.mean(2)
+        kv_skin = (kl > 170) & (np.abs(kv[..., 0] - kv[..., 2]) < 120)
+        kv_skin = ndimage.binary_erosion(kv_skin, iterations=4)  # 輪郭・髪・耳のふちから少しはなす
+        both = (kv_skin & (rgb.mean(2) > 165)).astype(np.float32)
+        G = lambda a: ndimage.gaussian_filter(a, 6)
+        ratio = np.stack([G(both * rgb[..., c]) / (G(both * kv[..., c]) + 1e-3) for c in range(3)], 2)
+        ratio = np.clip(np.nan_to_num(ratio, nan=1.0), 0.8, 1.12)
+        t_a = tr * np.clip(ndimage.gaussian_filter(kv_skin.astype(np.float32), 2.0), 0, 1)
+        t_rgb = np.clip(kv * ratio, 0, 255)
+        use = (alpha >= t_a)[..., None]
+        rgb = np.where(use, rgb, t_rgb)
+        alpha = np.maximum(alpha, t_a)
     save(id_, rgb, alpha, layers)
     if night is not None:  # 夜の版（夜の人と同じ色をのせる）
         save(id_ + "_NIGHT", rgb * night, alpha, layers)

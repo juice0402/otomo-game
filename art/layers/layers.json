@@ -224,8 +224,8 @@
       "anchor": [
         794,
         273,
-        162,
-        94
+        168,
+        97
       ]
     },
     "CH01_READ_SOFT_EYES_NIGHT": {
@@ -233,8 +233,8 @@
       "anchor": [
         794,
         273,
-        162,
-        94
+        168,
+        97
       ]
     },
     "CH01_READ_SOFT_MOUTH": {
@@ -260,8 +260,8 @@
       "anchor": [
         794,
         273,
-        162,
-        94
+        168,
+        97
       ]
     },
     "CH01_READ_SHY_EYES_NIGHT": {
@@ -269,8 +269,8 @@
       "anchor": [
         794,
         273,
-        162,
-        94
+        168,
+        97
       ]
     },
     "CH01_READ_SHY_MOUTH": {
@@ -294,19 +294,19 @@
     "CH01_READ_LAUGH_EYES": {
       "file": "CH01_READ_LAUGH_EYES.png",
       "anchor": [
-        794,
+        798,
         280,
-        162,
-        87
+        164,
+        90
       ]
     },
     "CH01_READ_LAUGH_EYES_NIGHT": {
       "file": "CH01_READ_LAUGH_EYES_NIGHT.png",
       "anchor": [
-        794,
+        798,
         280,
-        162,
-        87
+        164,
+        90
       ]
     },
     "CH01_READ_LAUGH_MOUTH": {
