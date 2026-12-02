@@ -151,9 +151,19 @@ def main(cfg_path):
         a_kv = np.clip((cd - floor_c * NH.get("floor", 2.0)) / NH.get("full", 40), 0, 1)
         d_in = ndimage.distance_transform_edt(inside)
         u_in = np.clip((d_in - NH.get("inner", [5, 4])[0]) / NH.get("inner", [5, 4])[1], 0, 1)  # 人の奥（Codex の絵のまま）
-        rs = ndimage.gaussian_filter(np.clip((ra - 0.5) * 2, 0, 1), 1.5)  # 窓の前は 0（窓の外は原画とずれが大きい＝オーラになった）
+        # 窓の前（12/2 16:43「夜の窓際の切り抜きがおかしい」）：窓の外の絵は原画とずれが大きいので、うしろは「原画の窓の外をぼかした色」（毛のない所だけでぼかす）で見る
+        rs = ndimage.gaussian_filter(np.clip((ra - 0.5) * 2, 0, 1), 1.5)  # 壁 1・窓の前 0
+        m_np = (pm < 0.02).astype(np.float32)
+        gs = NH.get("glass_sigma", 3.0)
+        LPk = np.stack([ndimage.gaussian_filter(kv[..., c] * m_np, gs) for c in range(3)], 2) / np.maximum(ndimage.gaussian_filter(m_np, gs), 1e-3)[..., None]
+        cdg = np.sqrt(((kv - LPk) ** 2).sum(2))
+        floor_g = ndimage.gaussian_filter(cdg * far, fs) / np.maximum(ndimage.gaussian_filter(far, fs), 1e-3)
+        cdg = ndimage.gaussian_filter(cdg, NH["alpha_smooth"]) if NH.get("alpha_smooth") else cdg
+        a_g = np.clip((cdg - floor_g * NH.get("floor", 2.0)) / NH.get("full", 40), 0, 1)
+        a_kv = a_kv * rs + a_g * (1 - rs)
+        B_dec = bg * rs[..., None] + LPk * (1 - rs[..., None])  # 取りのぞく部屋の色（壁は部屋の絵・窓の前は原画の窓の外をぼかした色）
         h0, h1 = NH.get("hair_rows", [415, 435])
-        w_kv = rs * (1 - u_in) * np.clip((h1 - np.arange(pm.shape[0], dtype=np.float32)) / (h1 - h0), 0, 1)[:, None]  # 髪だけ（セーターのふちはいままで）
+        w_kv = (1 - u_in) * np.clip((h1 - np.arange(pm.shape[0], dtype=np.float32)) / (h1 - h0), 0, 1)[:, None]  # 髪だけ（セーターのふちはいままで）
 
     RL = R.get("rim_light")
     NR = R.get("night")
@@ -188,7 +198,8 @@ def main(cfg_path):
                     bl = lambda v: np.stack([ndimage.gaussian_filter(v[..., c] * inner_m, 5) for c in range(3)], 2) / np.maximum(ndimage.gaussian_filter(inner_m, 5), 1e-3)[..., None]
                     nb = bl(np_rgb)[near_idx[0], near_idx[1]]
                     db3 = bl(day)[near_idx[0], near_idx[1]]
-                    F = np.where((d_in > 0)[..., None], day, bg + (day - bg) / np.maximum(a_kv, NH_.get("dec_min", 0.3))[..., None])  # 部屋の色を取りのぞいた毛の色
+                    src = day * rs[..., None] + kv * (1 - rs[..., None])  # 窓の前は原画そのもの
+                    F = np.where((d_in > 0)[..., None], day, B_dec + (src - B_dec) / np.maximum(a_kv, NH_.get("dec_min", 0.3))[..., None])  # 部屋の色を取りのぞいた毛の色
                     Fn = np.clip(F, 0, 255) * ((nb + 4) / (db3 + 4))  # 内側の髪の昼→夜の割合
                     lum = Fn.mean(2)
                     cap = nb.mean(2) + NH_.get("lift", 4)
