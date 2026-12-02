@@ -12,9 +12,9 @@
   "person": {
     "id": "CH01_READ_BASE",
     "src": "ch01-read-base",
-    "halo": { "out": 10, "feather": 8, "glass": true, "detail": 3.0, "strand_below": 460, "night": { "full": 45, "amount": 0.8, "depth": 12, "gloss": 0.35 } },
+    "halo": { "out": 10, "feather": 8, "glass": true, "detail": 3.0, "strand_below": 460, "night": { "full": 40, "floor": 2.0, "floor_sigma": 6, "depth": 12, "inner": [5, 4], "hair_rows": [415, 435], "dec_min": 0.3, "alpha_smooth": 0.5, "norm": 0.8, "fade": 0.6, "fade_px": 8, "keep": 0.15, "lift": -6, "smooth": 0, "hue": 0.85 } },
     "rim_light": { "inner": 12, "full": 4, "fade": 8, "lift": 10, "smooth": 1.5 },
-    "night": { "id": "CH01_READ_BASE_NIGHT", "tint": "person", "rim": { "inner": 12, "full": 6, "fade": 8, "lift": 4, "keep": [0.08, 0.35], "hue": 0.85, "hue_span": 30, "hair_below": 440 } }
+    "night": { "id": "CH01_READ_BASE_NIGHT", "tint": "person", "rim": { "inner": 12, "full": 6, "fade": 8, "lift": 4, "keep": [0.15, 0.35], "detail": 2.5, "hue": 0.85, "hue_span": 30, "hair_below": 440 } }
   },
   "room": { "id": "BG01_ROOM_DAY", "src": "bg01-room-day", "night": { "id": "BG01_ROOM_NIGHT", "src": "bg01-room-night" } },
   "window": { "id": "BG01_WINDOW_SPRING_DAY", "src": "bg01-window-spring-day", "night": { "id": "BG01_WINDOW_NIGHT", "src": "bg01-window-night" } },
@@ -56,6 +56,6 @@
     { "id": "CH01_READ_AUTUMN", "src": "ch01-read-autumn", "below": 400 },
     { "id": "CH01_READ_WINTER", "src": "ch01-read-winter", "below": 404, "band": 34 }
   ],
-  "web": { "quality": 86, "alpha_quality": 90, "lossless": ["_SHADOW"] },
+  "web": { "quality": 86, "alpha_quality": 90, "lossless": ["_SHADOW"], "hq": ["CH01_"], "hq_quality": 96 },
   "check": { "about": "tools/check/check_art.py rim が昼と夜で並べる所（髪の右・肩・左の髪・頭の上）", "rim": [[985, 185, 1045, 320], [1100, 430, 1210, 560], [675, 150, 745, 330], [730, 75, 900, 140]] }
 }
