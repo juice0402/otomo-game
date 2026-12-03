@@ -50,6 +50,8 @@
 - 人だけの絵が机のふちより上で切れていたら：`person.extend_to`（机のふちの行）で下の数行の形をのばす（色は完成画面）
 - 陽だまり・窓の外の木・人の動きの地図はキャラごと：`make_sun_mask.py ch02`・`make_tree_flex.py ch02`・`make_person_flex.py chars/ch02/art.json`（出力は scene の場所）。髪の色が服と近いときは `motion.hair_rb`・`hair_below` で服をはずす（`--show` で赤が髪だけか見る）
 - 点検の道具は `--art chars/ch02/art.json`（ゲームは `index.html?check&char=ch02`）
+- 部屋の絵が完成画面と少しちがう形（椅子など）になったら：人のまわりのふちどりに原画の椅子がにじむ → `person.halo.mismatch`（[70, 100]）で、原画と部屋の絵が大きくちがう所はふちどらない（`check_art.py rim` の肩の所で見る）
+- 部屋の色合わせ（make_layers）は、明るい部屋で赤がつぶれると（かたむき 0.75〜1.33 の外）ばらつきの比で合わせる（`lib.fit_ab`・しおりの絵は変わらない）
 
 ## 季節・天気（場面）
 - 窓の外・部屋の季節や天気の絵は `kind bg`。元の絵は承認済みの春の絵（`bg01-window-spring-day` など）。変えるのは季節・天気のもの（葉・空・雪・ぬれた道）だけ。カメラは `check_look.py scene --boxes "<家や道の四角>"`（窓の外は部屋の目印が見えないので、変わらない家・塀・電柱の四角を書く）
