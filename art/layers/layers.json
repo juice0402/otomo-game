@@ -1058,6 +1058,42 @@
         340,
         578
       ]
+    },
+    "BG02_WINDOW_SUMMER_DAY": {
+      "file": "BG02_WINDOW_SUMMER_DAY.png",
+      "anchor": [
+        0,
+        0,
+        340,
+        578
+      ]
+    },
+    "BG02_WINDOW_AUTUMN_DAY": {
+      "file": "BG02_WINDOW_AUTUMN_DAY.png",
+      "anchor": [
+        0,
+        0,
+        340,
+        578
+      ]
+    },
+    "BG02_WINDOW_SPRING_CLOUDY": {
+      "file": "BG02_WINDOW_SPRING_CLOUDY.png",
+      "anchor": [
+        0,
+        0,
+        340,
+        578
+      ]
+    },
+    "BG02_WINDOW_WINTER_CLOUDY": {
+      "file": "BG02_WINDOW_WINTER_CLOUDY.png",
+      "anchor": [
+        0,
+        0,
+        340,
+        578
+      ]
     }
   }
 }
