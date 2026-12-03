@@ -137,10 +137,10 @@
     "precip": {
       "slot": "outside",
       "rect": [
-        900,
         0,
-        636,
-        560
+        0,
+        340,
+        578
       ],
       "rain": 110,
       "snow": 60,
@@ -158,10 +158,10 @@
     "petals": {
       "slot": "outside",
       "rect": [
-        900,
         0,
-        636,
-        560
+        0,
+        340,
+        578
       ],
       "count": 18,
       "calm": 8,
@@ -175,14 +175,14 @@
     "steam": {
       "slot": "near",
       "rect": [
-        1196,
-        560,
+        1110,
+        612,
         180,
         190
       ],
       "origin": [
-        1286,
-        726
+        1200,
+        778
       ],
       "count": 9,
       "calm": 5,
@@ -196,7 +196,7 @@
     "motes": {
       "slot": "near",
       "rect": [
-        300,
+        0,
         0,
         1236,
         1000
@@ -204,28 +204,28 @@
       "count": 18,
       "calm": 8,
       "avoid": [
-        875,
-        280,
-        230,
-        240
+        690,
+        250,
+        215,
+        180
       ],
       "zones": [
         [
-          900,
+          0,
           40,
-          630,
+          600,
           660,
           1
         ],
         [
-          1100,
+          0,
           600,
           430,
           260,
           0.8
         ],
         [
-          330,
+          900,
           300,
           320,
           520,
@@ -237,87 +237,19 @@
     },
     "suns": [
       {
-        "slot": "sun",
-        "rect": [
-          380,
-          846,
-          1156,
-          178
-        ],
-        "skip": [
-          [
-            1185,
-            695,
-            235,
-            225
-          ],
-          [
-            0,
-            700,
-            420,
-            330
-          ]
-        ],
-        "cloth": [
-          [
-            1150,
-            1024
-          ],
-          [
-            1536,
-            928
-          ]
-        ],
-        "scale": 0.5,
-        "mask": "art/web/FX_SUN_DESK_CH02.png",
-        "light": [
-          255,
-          242,
-          214
-        ],
-        "shade": [
-          58,
-          36,
-          22
-        ],
-        "bright": 0.42,
-        "dark": 0.3,
-        "res": 0.5,
-        "id": "FX_SUN_DESK",
-        "src": "desk",
-        "mode": "spots"
-      },
-      {
         "slot": "roomsun",
-        "src": "room",
-        "light": [
-          255,
-          242,
-          214
-        ],
-        "shade": [
-          58,
-          36,
-          22
-        ],
-        "res": 0.35,
-        "scale": 0.4,
-        "id": "FX_SUN_WALL",
+        "id": "FX_SUN_WALL_CH02",
         "rect": [
-          470,
+          560,
           0,
           420,
-          480
+          540
         ],
         "mode": "spots",
         "min_l": 0.5,
         "bright": 0.42,
         "dark": 0.3,
-        "mask": "art/web/FX_SUN_WALL.png"
-      },
-      {
-        "slot": "roomsun",
-        "src": "room",
+        "mask": "art/web/FX_SUN_WALL_CH02.png",
         "light": [
           255,
           242,
@@ -330,22 +262,22 @@
         ],
         "res": 0.35,
         "scale": 0.4,
-        "id": "FX_SUN_BACK",
+        "src": "room"
+      },
+      {
+        "slot": "roomsun",
+        "id": "FX_SUN_FLOOR_CH02",
         "rect": [
-          470,
-          450,
-          930,
-          390
+          180,
+          660,
+          960,
+          150
         ],
         "mode": "spots",
-        "min_l": 0.55,
+        "min_l": 0.5,
         "bright": 0.4,
         "dark": 0.28,
-        "mask": "art/web/FX_SUN_BACK.png"
-      },
-      {
-        "slot": "roomsun",
-        "src": "room",
+        "mask": "art/web/FX_SUN_FLOOR_CH02.png",
         "light": [
           255,
           242,
@@ -358,29 +290,21 @@
         ],
         "res": 0.35,
         "scale": 0.4,
-        "id": "FX_SUN_SHELF",
+        "src": "room"
+      },
+      {
+        "slot": "roomsun",
+        "id": "FX_SUN_SILL_CH02",
         "rect": [
           0,
-          0,
-          480,
-          840
+          520,
+          340,
+          140
         ],
         "mode": "area",
-        "skip": [
-          [
-            0,
-            520,
-            210,
-            330
-          ]
-        ],
         "bright": 0.2,
         "dark": 0.16,
-        "mask": "art/web/FX_SUN_SHELF.png"
-      },
-      {
-        "slot": "roomsun",
-        "src": "room",
+        "mask": "art/web/FX_SUN_SILL_CH02.png",
         "light": [
           255,
           242,
@@ -393,17 +317,7 @@
         ],
         "res": 0.35,
         "scale": 0.4,
-        "id": "FX_SUN_BLANKET",
-        "rect": [
-          1384,
-          618,
-          152,
-          226
-        ],
-        "mode": "area",
-        "bright": 0.22,
-        "dark": 0.18,
-        "mask": "art/web/FX_SUN_BLANKET.png"
+        "src": "room"
       }
     ],
     "trees": {
@@ -419,116 +333,80 @@
       "_note": "窓の外の木のゆれ（src/trees.js・tools/art/make_tree_flex.py）。座標はガラスの外わくの中（左上が 0,0）。base＝幹のつけね（ここから遠いほど大きくゆれる）。phase＝木ごとのずれ（木の中はいっしょにゆれる＝波にしない）。12/2 しょーくん「さざなみみたい → アハ体験レベルで」",
       "zones": [
         {
-          "name": "桜",
+          "name": "桜（右）",
           "shape": "ellipse",
           "box": [
-            200,
-            -60,
-            440,
-            420
+            170,
+            280,
+            230,
+            340
           ],
           "base": [
-            592,
-            405
+            300,
+            640
           ],
-          "dmax": 430,
+          "dmax": 380,
           "w": 1.0,
           "color": "any",
           "phase": 0.0
         },
         {
-          "name": "桜の右",
+          "name": "桜（左下）",
           "shape": "ellipse",
           "box": [
-            480,
-            120,
-            180,
-            300
+            -40,
+            430,
+            260,
+            200
           ],
           "base": [
-            592,
-            405
+            90,
+            640
           ],
-          "dmax": 430,
-          "w": 1.0,
+          "dmax": 220,
+          "w": 0.8,
           "color": "any",
-          "phase": 0.0
+          "phase": 0.4
         },
         {
-          "name": "黄緑の木",
-          "shape": "ellipse",
-          "box": [
-            -60,
-            -60,
-            330,
-            500
-          ],
-          "base": [
-            25,
-            430
-          ],
-          "dmax": 440,
-          "w": 0.9,
-          "color": "green",
-          "phase": 0.35
-        },
-        {
-          "name": "植えこみ",
+          "name": "遠くの木",
           "shape": "rect",
           "box": [
             0,
-            330,
-            372,
-            110
+            200,
+            340,
+            70
           ],
           "base": [
-            180,
-            470
+            170,
+            290
           ],
-          "dmax": 160,
-          "w": 0.45,
+          "dmax": 120,
+          "w": 0.3,
           "color": "green",
-          "phase": 0.6
-        },
-        {
-          "name": "右の植えこみ",
-          "shape": "rect",
-          "box": [
-            548,
-            330,
-            80,
-            110
-          ],
-          "base": [
-            590,
-            470
-          ],
-          "dmax": 140,
-          "w": 0.4,
-          "color": "green",
-          "phase": 0.15
+          "phase": 0.2
         }
       ],
       "keep": [
         [
-          320,
-          268,
-          240,
-          215
-        ],
-        [
           0,
-          412,
-          628,
-          126
+          270,
+          170,
+          160
         ]
       ],
       "keep_any": [
         [
-          120,
-          130,
-          210,
-          240
+          140,
+          255,
+          125,
+          120
+        ],
+        [
+          250,
+          250,
+          90,
+          40
         ]
       ],
       "fps": 8,
@@ -537,15 +415,15 @@
     "outMotes": {
       "slot": "outside",
       "rect": [
-        900,
         0,
-        636,
-        560
+        0,
+        340,
+        578
       ],
       "glass": true,
       "at": [
-        1220,
-        250
+        150,
+        200
       ],
       "rgb": [
         255,
@@ -570,17 +448,17 @@
       ],
       "zones": [
         [
-          900,
           0,
-          636,
-          420,
+          0,
+          340,
+          430,
           1
         ],
         [
-          900,
+          0,
           380,
-          636,
-          180,
+          340,
+          200,
           0.7
         ]
       ],
@@ -595,8 +473,8 @@
   },
   "lamp": {
     "at": [
-      430,
-      640
+      1300,
+      560
     ],
     "radius": 1150
   },
@@ -678,8 +556,8 @@
     "on": "CH02_READ_BASE",
     "flex": "art/web/FX_PERSON_FLEX_CH02.png",
     "pivot": [
-      900,
-      448
+      805,
+      450
     ],
     "tilt": 0.5,
     "period": [
@@ -695,7 +573,7 @@
       4.2
     ],
     "fps": 8,
-    "cut": 472,
-    "reach": 300
+    "cut": 480,
+    "reach": 410
   }
 }

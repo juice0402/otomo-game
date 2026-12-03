@@ -25,6 +25,20 @@
         628,
         538
       ]
+    },
+    "ch02": {
+      "base_size": [
+        1536,
+        1024
+      ],
+      "from": "art/source（Codex の絵）・色は ch02-spring-kv-c",
+      "desk_y": 812,
+      "glass": [
+        0,
+        0,
+        340,
+        578
+      ]
     }
   },
   "layers": {
@@ -656,6 +670,123 @@
         0,
         628,
         538
+      ]
+    },
+    "BG02_PROP_TABLET": {
+      "file": "BG02_PROP_TABLET.png",
+      "anchor": [
+        550,
+        802,
+        502,
+        96
+      ]
+    },
+    "BG02_PROP_TABLET_SHADOW": {
+      "file": "BG02_PROP_TABLET_SHADOW.png",
+      "anchor": [
+        519,
+        858,
+        574,
+        88
+      ]
+    },
+    "BG02_PROP_MUG": {
+      "file": "BG02_PROP_MUG.png",
+      "anchor": [
+        1129,
+        768,
+        181,
+        164
+      ]
+    },
+    "BG02_PROP_MUG_SHADOW": {
+      "file": "BG02_PROP_MUG_SHADOW.png",
+      "anchor": [
+        1103,
+        892,
+        248,
+        87
+      ]
+    },
+    "BG02_ROOM_DAY": {
+      "file": "BG02_ROOM_DAY.png",
+      "anchor": [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    },
+    "CH02_READ_BASE": {
+      "file": "CH02_READ_BASE.png",
+      "anchor": [
+        450,
+        33,
+        725,
+        779
+      ]
+    },
+    "CH02_READ_BASE_BACK": {
+      "file": "CH02_READ_BASE_BACK.png",
+      "anchor": [
+        450,
+        33,
+        725,
+        779
+      ]
+    },
+    "CH02_READ_BASE_RIM": {
+      "file": "CH02_READ_BASE_RIM.png",
+      "anchor": [
+        450,
+        33,
+        725,
+        779
+      ]
+    },
+    "CH02_READ_BASE_NIGHT": {
+      "file": "CH02_READ_BASE_NIGHT.png",
+      "anchor": [
+        450,
+        33,
+        725,
+        779
+      ]
+    },
+    "BG02_DESK_FG": {
+      "file": "BG02_DESK_FG.png",
+      "anchor": [
+        0,
+        812,
+        1536,
+        212
+      ]
+    },
+    "BG02_PROP_TABLET_NIGHT": {
+      "file": "BG02_PROP_TABLET_NIGHT.png",
+      "anchor": [
+        550,
+        802,
+        502,
+        96
+      ]
+    },
+    "BG02_PROP_MUG_NIGHT": {
+      "file": "BG02_PROP_MUG_NIGHT.png",
+      "anchor": [
+        1129,
+        768,
+        181,
+        164
+      ]
+    },
+    "BG02_WINDOW_SPRING_DAY": {
+      "file": "BG02_WINDOW_SPRING_DAY.png",
+      "anchor": [
+        0,
+        0,
+        340,
+        578
       ]
     }
   }

@@ -68,6 +68,12 @@ def main(cfg_path):
     R = cfg["person"]
     person = load(R["src"])
     pm = matte(person)
+    if R.get("extend_to"):  # 12/3 こはる：Codex が体を机のふちより上で切った → 下の数行の形を机のふちまでのばす（色は KV）
+        rows = np.nonzero(pm.max(1) > 0.5)[0]
+        b, to = int(rows.max()), int(R["extend_to"])
+        pm[b - 2:to] = pm[b - 3][None, :]
+        person = person.copy()
+        person[b - 2:to] = kv[b - 2:to]
     pa0 = pa = soften(pm, grow=0, blur=0.8)
     ys_, xs_ = np.nonzero(pa > 0.01)
     spans["person"] = [int(xs_.min()), int(ys_.min()), int(xs_.max() + 1 - xs_.min()), int(ys_.max() + 1 - ys_.min())]

@@ -2,7 +2,8 @@
 // キャラ（12/3 しょーくん「設定でいつでも」）：OT.CHARS（絵がそろったキャラだけ・build.mjs）から、設定の char のキャラ。切りかえは設定から（ページを読みなおす）
 {
   const ids = Object.keys(OT.CHARS);
-  OT.CHAR = OT.CHARS[OT.settings.char] ? OT.settings.char : ids[0];
+  const qc = new URLSearchParams(location.search).get("char"); // 点検の道具は ?char=ch02（設定は変えない）
+  OT.CHAR = OT.CHARS[qc] ? qc : OT.CHARS[OT.settings.char] ? OT.settings.char : ids[0];
   const C = OT.CHARS[OT.CHAR];
   OT.SCENE = C.scene; OT.LIFE = C.life; OT.LINES = C.lines;
 }

@@ -1,0 +1,22 @@
+{
+  "about": "こはるの表情（しおりと同じ7つ・12/3 夜）。元の絵は人だけの基準ポーズ（docs/recipe.md の expression）",
+  "name": "ch02-read-shy",
+  "kind": "expression",
+  "char": "ch02",
+  "date": "2026-12-03",
+  "title": "こはる・描く：照れ（目をそらす・目と頬と口）",
+  "from": "ch02-read-base",
+  "from_note": "こはるの人だけの基準ポーズ",
+  "refs": [
+    [
+      "ch02_ref",
+      "承認済みの設定画のこはるの列"
+    ]
+  ],
+  "asset_id": "CH02_READ_SHY",
+  "change": "目と頬と口：目を少し下と横にそらす・はにかんだ口・うすい頬の赤み",
+  "english": "Edit this image. Change only her eyes, her cheeks and her mouth: her eyes look slightly downward and to the side, away from the viewer, as if she has just met the viewer's eyes and become a little shy, her head still in the same position and angle. Her mouth forms a small, bashful, closed-lip smile. Add a light, natural pink blush on her cheeks, softly blended, with no lines or hatching. A quiet, subtle expression, not exaggerated. Keep everything else exactly the same: face shape, eyebrow shape, nose, head angle, hair, hoodie, hands, stylus, tablet and the green background.",
+  "memo": [
+    "届いたら measure.py face で目と口だけ使う（art-pipeline の「表情の差分」）"
+  ]
+}

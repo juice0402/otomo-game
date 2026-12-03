@@ -1,0 +1,22 @@
+{
+  "about": "こはるの表情（しおりと同じ7つ・12/3 夜）。元の絵は人だけの基準ポーズ（docs/recipe.md の expression）",
+  "name": "ch02-read-blink-03",
+  "kind": "expression",
+  "char": "ch02",
+  "date": "2026-12-03",
+  "title": "こはる・描く：閉じ目（瞬き）",
+  "from": "ch02-read-base",
+  "from_note": "こはるの人だけの基準ポーズ",
+  "refs": [
+    [
+      "ch02_ref",
+      "承認済みの設定画のこはるの列"
+    ]
+  ],
+  "asset_id": "CH02_READ_BLINK_03",
+  "change": "目だけ：やさしく全部とじる",
+  "english": "Edit this image. Change only her eyes: both eyes are gently and fully closed, as at the bottom of a calm blink, shown as soft downward-curved lash lines with relaxed eyelids. Keep everything else exactly the same: face shape, eyebrow shape, nose, head angle, hair, hoodie, hands, stylus, tablet and the green background.",
+  "memo": [
+    "届いたら measure.py face で目と口だけ使う（art-pipeline の「表情の差分」）"
+  ]
+}

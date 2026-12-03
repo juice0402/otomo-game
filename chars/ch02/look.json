@@ -1,0 +1,43 @@
+{
+  "about": "このキャラの基準（tools/check/check_look.py save で、しょーくんが OK した人だけの絵から作った）。服・表情・季節の絵は、これとそろっているかを点検する。手順は docs/recipe.md",
+  "char": "ch02",
+  "name": "こはる",
+  "approved": "2026-12-03",
+  "base": "ch02-read-base",
+  "kv": "ch02-spring-kv-c",
+  "keep": [
+    641,
+    44,
+    1000,
+    364
+  ],
+  "head_top": 50,
+  "head_width": 332,
+  "eyes": {
+    "y": 321.75,
+    "span": 158.0
+  },
+  "light": {
+    "rim": 0.936,
+    "bright_edge": 0.0,
+    "lr": 0.049,
+    "thin_per_edge": 1.228
+  },
+  "render": {
+    "hf": 8.31,
+    "sat": 0.477,
+    "con": 42.548
+  },
+  "palette": {
+    "hair": [
+      44.0,
+      20.7,
+      20.0
+    ],
+    "skin": [
+      80.6,
+      18.1,
+      22.9
+    ]
+  }
+}
