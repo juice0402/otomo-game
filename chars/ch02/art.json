@@ -401,6 +401,51 @@
             353
           ]
         ]
+      },
+      {
+        "id": "CH02_READ_LOOK_EYES",
+        "src": "ch02-read-look",
+        "shape": "open",
+        "eyes_in_src": {
+          "left": [
+            [
+              727.25,
+              331
+            ],
+            [
+              777.25,
+              333
+            ]
+          ],
+          "right": [
+            [
+              829.9,
+              311.9
+            ],
+            [
+              883.9,
+              296.9
+            ]
+          ]
+        }
+      },
+      {
+        "id": "CH02_READ_LOOK_MOUTH",
+        "src": "ch02-read-look",
+        "shape": "mouth",
+        "shift": [
+          1.0,
+          3.5
+        ]
+      },
+      {
+        "id": "CH02_READ_TALK_MOUTH",
+        "src": "ch02-read-talk",
+        "shape": "mouth",
+        "shift": [
+          1.0,
+          0.75
+        ]
       }
     ]
   },

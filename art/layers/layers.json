@@ -860,6 +860,87 @@
         340,
         578
       ]
+    },
+    "BG02_ROOM_CLOUDY": {
+      "file": "BG02_ROOM_CLOUDY.png",
+      "anchor": [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    },
+    "BG02_DESK_FG_CLOUDY": {
+      "file": "BG02_DESK_FG_CLOUDY.png",
+      "anchor": [
+        0,
+        812,
+        1536,
+        212
+      ]
+    },
+    "CH02_READ_LOOK_EYES": {
+      "file": "CH02_READ_LOOK_EYES.png",
+      "anchor": [
+        724,
+        288,
+        168,
+        62
+      ]
+    },
+    "CH02_READ_LOOK_EYES_NIGHT": {
+      "file": "CH02_READ_LOOK_EYES_NIGHT.png",
+      "anchor": [
+        724,
+        288,
+        168,
+        62
+      ]
+    },
+    "CH02_READ_LOOK_MOUTH": {
+      "file": "CH02_READ_LOOK_MOUTH.png",
+      "anchor": [
+        802,
+        381,
+        57,
+        32
+      ]
+    },
+    "CH02_READ_LOOK_MOUTH_NIGHT": {
+      "file": "CH02_READ_LOOK_MOUTH_NIGHT.png",
+      "anchor": [
+        802,
+        381,
+        57,
+        32
+      ]
+    },
+    "CH02_READ_TALK_MOUTH": {
+      "file": "CH02_READ_TALK_MOUTH.png",
+      "anchor": [
+        802,
+        381,
+        57,
+        32
+      ]
+    },
+    "CH02_READ_TALK_MOUTH_NIGHT": {
+      "file": "CH02_READ_TALK_MOUTH_NIGHT.png",
+      "anchor": [
+        802,
+        381,
+        57,
+        32
+      ]
+    },
+    "BG02_WINDOW_WINTER_DAY": {
+      "file": "BG02_WINDOW_WINTER_DAY.png",
+      "anchor": [
+        0,
+        0,
+        340,
+        578
+      ]
     }
   }
 }
