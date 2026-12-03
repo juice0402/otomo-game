@@ -33,7 +33,8 @@ def best_shift(K, B, box, R=10):
     x0, y0, x1, y1 = box
     m = R + 3
     k = K[y0:y1, x0:x1]
-    sub = B[y0 - m:y1 + m, x0 - m:x1 + m]
+    Bp = np.pad(B, m, mode="edge")  # 絵のはしに付いた四角でも切れないように（12/3 窓の外の目印）
+    sub = Bp[y0:y1 + 2 * m, x0:x1 + 2 * m]
 
     def err(dx, dy):
         s = ndimage.shift(sub, (dy, dx), order=1)[m:m + (y1 - y0), m:m + (x1 - x0)]

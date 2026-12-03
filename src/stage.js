@@ -49,11 +49,11 @@ OT.buildStage = (root, scene) => {
     }
     if (L.phase === "night") {
       const day = lastDay.get(box);
-      if (day) day.nightSrc = L.src;
+      if (day) { day.nightSrc = day.nightSrc0 = L.src; day.nightVars = L.vars || null; } // 夜の季節の絵・雪の絵（src/world.js）
       return;
     }
     const crop = L.slot === "window" && scene.glass ? scene.glass : null; // 窓の外はガラスの所だけ見える
-    const it = bake.add({ parent: box, src: L.src, rim: L.rim, anchor: L.anchor, fill: !!(L.breath || L.in), person: !!(L.breath || L.in), crop, glass: L.slot === "window", group });
+    const it = bake.add({ parent: box, src: L.src, rim: L.rim, anchor: L.anchor, fill: !!(L.breath || L.in), person: !!(L.breath || L.in), crop, glass: L.slot === "window", group, vars: L.vars, back: L.back, backN: L.backN, room: L.slot === "room" });
     lastDay.set(box, it);
     if (L.day_alpha != null) dayAlpha.push({ el: it.el, a: L.day_alpha }); // 昼はうすく・夜はそのまま（マグの影 12/2）
   });
@@ -98,7 +98,7 @@ OT.part = (st, holder, f) => {
   const box = OT.el("div", "layer", holder.el);
   const [x, y, w, h] = f.anchor;
   st.place(box, [x - holder.anchor[0], y - holder.anchor[1], w, h]);
-  st.bake.add({ parent: box, src: f.src, night: f.night && f.night.src, rim: f.rim, anchor: f.anchor, fill: true, person: true });
+  st.bake.add({ parent: box, src: f.src, night: f.night && f.night.src, rim: f.rim, anchor: f.anchor, fill: true, person: true, back: f.back, backN: f.backN });
   box.style.display = "none";
   return box;
 };

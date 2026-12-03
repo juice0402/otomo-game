@@ -35,64 +35,78 @@ OT.Bake = class {
     let X0 = box[0], Y0 = box[1], S = 1;
     if (o.group) { const g = o.group; X0 = g.ox + g.tx + g.s * (box[0] - g.ox); Y0 = g.oy + g.ty + g.s * (box[1] - g.oy); S = g.s; }
     const it = { el, ctx: el.getContext("2d"), w: box[2], h: box[3], sx: box[0] - ax, sy: box[1] - ay, iw: aw, ih: ah,
-      src: o.src, nightSrc: o.night || null, rimSrc: o.rim || null, glass: !!o.glass, person: !!o.person, X0, Y0, S, day: null, night: null, out: null, baked: "" };
+      src: o.src, nightSrc: o.night || null, rimSrc: o.rim || null, glass: !!o.glass, person: !!o.person, X0, Y0, S, day: null, night: null, out: null, baked: "",
+      src0: o.src, nightSrc0: o.night || null, vars: o.vars || null, nightVars: null, sig: 0, // vars＝季節・天気の絵（src/world.js）
+      backSrc: o.back || null, backNSrc: o.backN || null }; // 人のまわりのふちどりのうしろ（下の bgAt）
     this.items.push(it);
+    if (o.room) this.roomIt = it;
+    if (o.glass) this.winIt = it;
     return it;
   }
 
-  // 絵を読んで、点の色（Uint8ClampedArray・すけ具合はそのまま）にしておく。読んだら Image は捨てる
+  // 絵を読んで、点の色（Uint8ClampedArray・すけ具合はそのまま）にする。読んだら Image は捨てる
+  read(it, src) {
+    return new Promise((ok) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        const c = this.scratch || (this.scratch = document.createElement("canvas"));
+        c.width = it.iw; c.height = it.ih;
+        const g = c.getContext("2d", { willReadFrequently: true });
+        g.clearRect(0, 0, it.iw, it.ih);
+        g.drawImage(img, 0, 0);
+        try { ok(g.getImageData(it.sx, it.sy, it.w, it.h).data); } catch (e) { it.fallback = img; ok(null); } // file:// などで読めないときは色なしで出す
+      };
+      img.onerror = () => ok(null);
+      img.src = src;
+    });
+  }
   load() {
     for (const it of this.items) {
       if (it.loading) continue;
       it.loading = true;
-      const read = (src) => new Promise((ok) => {
-        const img = new Image();
-        img.decoding = "async";
-        img.onload = () => {
-          const c = this.scratch || (this.scratch = document.createElement("canvas"));
-          c.width = it.iw; c.height = it.ih;
-          const g = c.getContext("2d", { willReadFrequently: true });
-          g.clearRect(0, 0, it.iw, it.ih);
-          g.drawImage(img, 0, 0);
-          try { ok(g.getImageData(it.sx, it.sy, it.w, it.h).data); } catch (e) { it.fallback = img; ok(null); } // file:// などで読めないときは色なしで出す
-        };
-        img.onerror = () => ok(null);
-        img.src = src;
-      });
-      Promise.all([read(it.src), it.nightSrc ? read(it.nightSrc) : null, it.rimSrc ? read(it.rimSrc) : null]).then(([d, n, rl]) => {
+      const read = (src) => this.read(it, src);
+      Promise.all([read(it.src), it.nightSrc ? read(it.nightSrc) : null, it.rimSrc ? read(it.rimSrc) : null,
+        it.backSrc ? read(it.backSrc) : null, it.backNSrc ? read(it.backNSrc) : null]).then(([d, n, rl, bk, bkn]) => {
         it.day = d; it.night = n; it.rim = rl; it.ready = true;
+        it.bk = this.sparse(it, bk); it.bkn = this.sparse(it, bkn);
+        it.urls = { day: it.src, night: it.nightSrc, cl: null, sn: null, snn: null };
         if (!d && it.fallback) it.ctx.drawImage(it.fallback, -it.sx, -it.sy);
         if (d) it.out = it.ctx.createImageData(it.w, it.h);
+        if (this.w) this.swap(it); // 読んでいるあいだに季節・天気が決まっていたら
         if (this.items.every((x) => x.ready)) { this.scratch = null; }
         this.kick();
       });
     }
   }
 
-  // 色を決める（daylight.js から）。p: { out, sky, room（[r,g,b,強さ]）, warm（[r,g,b]）, lamp（強さ）, night（0〜1）}
+  // 色を決める（daylight.js から）。p: { out, sky, room（[r,g,b,強さ]）, warm（[r,g,b]）, lamp（強さ）, night（0〜1）, rim, cloud・cover（天気）}
   set(p) {
     const r = (v) => (Array.isArray(v) ? v.map(r) : Math.round(v * 1000) / 1000);
-    this.want = { p, key: JSON.stringify([p.out, p.sky, p.room, p.warm, p.lamp, p.night, p.rim || null].map(r)) };
+    this.want = { p, key: JSON.stringify([p.out, p.sky, p.room, p.warm, p.lamp, p.night, p.rim || null, p.cloud || 0, p.cover || 0].map(r)) };
     this.kick();
   }
+  // 絵を読みかえたら（季節・天気）その層だけ焼きなおす。ふちどりのある人の層は、部屋と窓の外を読みかえたときも
+  keyOf(it) { return this.want.key + "|" + it.sig + (it.bk || it.bkn ? "|" + (this.roomIt ? this.roomIt.sig : 0) + "," + (this.winIt ? this.winIt.sig : 0) : ""); }
 
   kick() {
     if (this.busy || !this.want) return;
-    const todo = this.items.filter((it) => it.day && it.baked !== this.want.key);
+    const todo = this.items.filter((it) => it.day && it.baked !== this.keyOf(it));
     if (!todo.length) return this.settle();
     this.busy = true;
     const { p, key } = this.want;
+    const keys = todo.map((it) => this.keyOf(it));
     const P = this.prepare(p);
     let i = 0, y = 0;
     const step = () => {
-      if (this.want.key !== key) { this.busy = false; return this.kick(); } // とちゅうで色が変わったら、新しい色でやりなおす
+      if (this.want.key !== key || todo.some((it, j) => this.keyOf(it) !== keys[j])) { this.busy = false; return this.kick(); } // とちゅうで色や絵が変わったら、やりなおす
       const t0 = performance.now();
       while (i < todo.length && performance.now() - t0 < 8) {
         this.row(todo[i], P, y++);
         if (y >= todo[i].h) { i++; y = 0; }
       }
       if (i < todo.length) return setTimeout(step, 0);
-      for (const it of todo) { it.ctx.putImageData(it.out, 0, 0); it.baked = key; }
+      todo.forEach((it, j) => { it.ctx.putImageData(it.out, 0, 0); it.baked = keys[j]; });
       this.key = key; this.p = p;
       this.busy = false;
       this.kick();
@@ -105,7 +119,7 @@ OT.Bake = class {
     return new Promise((ok) => { this.waiters.push(ok); this.settle(); });
   }
   settle() {
-    if (this.busy || !this.items.every((it) => it.ready) || this.items.some((it) => it.day && this.want && it.baked !== this.want.key)) return;
+    if (this.busy || !this.items.every((it) => it.ready) || this.items.some((it) => it.day && this.want && it.baked !== this.keyOf(it))) return;
     this.waiters.splice(0).forEach((f) => f());
   }
 
@@ -114,7 +128,8 @@ OT.Bake = class {
     // 人（と瞬き・表情）の夜の濃さ：外が暗いうちは夜の人のまま。日が差すあいだだけ昼の人へ（OT.PERSON_NIGHT）
     const [plo, phi] = OT.PERSON_NIGHT || [0, 1], pt = OT.clamp((p.night - plo) / (phi - plo), 0, 1);
     return {
-      n: p.night, pn: pt,
+      n: p.night, pn: pt, cloud: p.cloud || 0, cover: p.cover || 0, // 天気（くもりの絵・雪の絵をまぜる割合）
+      ...this.fixes(p), // ふちどりのうしろを入れかえるか（昼・夜）
       out: p.out.slice(0, 3).map((c) => 1 - p.out[3] * (1 - (c | 0) / 255)), // 窓の外の色（multiply）
       skyA: p.sky[3], sky: p.sky.slice(0, 3).map((c) => (c | 0) / 255),   // 空の色（color）。上（空）ほど強く、下（道・家）は OT.SKY_LOW まで弱く
       gy: this.glass ? this.glass[1] : 0, gh: this.glass ? this.glass[3] : 1, low: OT.SKY_LOW == null ? 1 : OT.SKY_LOW,
@@ -133,15 +148,39 @@ OT.Bake = class {
     const n = N ? (it.person ? P.pn : P.n) : 0, Y = it.Y0 + it.S * y, dy = Y - P.ly, dy2 = dy * dy;
     const tint = P.ra > 0.0005, lamp = P.lo > 0.0005, glass = it.glass;
     const vert = OT.clamp((0.75 - (Y - P.gy) / P.gh) / 0.35, 0, 1); // 窓の上 4割は空・下 1/4 は道
+    // 天気の絵（src/world.js）：昼の絵にくもりの絵・つもった雪の絵を、夜の絵に夜の雪の絵をまぜる
+    const C = n < 0.999 && P.cloud > 0.001 ? it.cl : null, cw = P.cloud, SD = n < 0.999 && P.cover > 0.001 ? it.sn : null, SN = n > 0.001 && P.cover > 0.001 ? it.snn : null, sw = P.cover;
+    // ふちどりのうしろ（上の bgAt）：この行の帯の所だけ
+    const BK = n < 0.999 && P.fixDay ? it.bk : null, BN = n > 0.001 && P.fixNight && N ? it.bkn : null, tmp = this.tmp || (this.tmp = [0, 0, 0]);
+    let bj = BK ? BK.row[y] : 0, bjE = BK ? BK.row[y + 1] : 0, nj = BN ? BN.row[y] : 0, njE = BN ? BN.row[y + 1] : 0;
+    const YY = Math.round(Y), XX = Math.round(it.X0);
     for (let x = 0, i = y * w * 4; x < w; x++, i += 4) {
-      let a, r, g, b, dr = D[i], dg = D[i + 1], db = D[i + 2];
+      let a, r, g, b, dr = D[i], dg = D[i + 1], db = D[i + 2], da = D[i + 3], nr, ng, nb, na;
+      if (C) { dr += (C[i] - dr) * cw; dg += (C[i + 1] - dg) * cw; db += (C[i + 2] - db) * cw; da += (C[i + 3] - da) * cw; }
+      if (SD) { dr += (SD[i] - dr) * sw; dg += (SD[i + 1] - dg) * sw; db += (SD[i + 2] - db) * sw; da += (SD[i + 3] - da) * sw; }
+      if (N) {
+        nr = N[i]; ng = N[i + 1]; nb = N[i + 2]; na = N[i + 3];
+        if (SN) { nr += (SN[i] - nr) * sw; ng += (SN[i + 1] - ng) * sw; nb += (SN[i + 2] - nb) * sw; na += (SN[i + 3] - na) * sw; }
+      }
+      if (bj < bjE && BK.pos[bj] === i) {
+        const q = bj * 4, k = BK.col[q + 3] / 255;
+        this.bgAt(XX + x, YY, false, P, tmp);
+        dr += k * (tmp[0] - BK.col[q]); dg += k * (tmp[1] - BK.col[q + 1]); db += k * (tmp[2] - BK.col[q + 2]);
+        bj++;
+      }
+      if (nj < njE && BN.pos[nj] === i) {
+        const q = nj * 4, k = BN.col[q + 3] / 255;
+        this.bgAt(XX + x, YY, true, P, tmp);
+        nr += k * (tmp[0] - BN.col[q]); ng += k * (tmp[1] - BN.col[q + 1]); nb += k * (tmp[2] - BN.col[q + 2]);
+        nj++;
+      }
       if (rim) { dr -= RL[i] * rf[0]; dg -= RL[i + 1] * rf[1]; db -= RL[i + 2] * rf[2]; } // 昼の人の絵から、ふちの光を引く
       const gw = RL ? OT.clamp((255 - RL[i + 3]) / 127.5, 0, 1) : 0; // 人のまわりのふちどりのうち、窓の前の所（窓の外と同じ色のフィルター）
-      if (n <= 0.001) { a = D[i + 3]; r = dr; g = dg; b = db; }
-      else if (n >= 0.999) { a = N[i + 3]; r = N[i]; g = N[i + 1]; b = N[i + 2]; } // 夜は昼の絵を使わない（ふちから昼の色がすけない）
+      if (n <= 0.001) { a = da; r = dr; g = dg; b = db; }
+      else if (n >= 0.999) { a = na; r = nr; g = ng; b = nb; } // 夜は昼の絵を使わない（ふちから昼の色がすけない）
       else { // 昼と夜を濃さ n でまぜる（すけ具合も色も n の割合。上に重ねると、半分すけた毛先で昼の色が半分になり光って見えた＝12/2）
-        const an = (n * N[i + 3]) / 255, ad = ((1 - n) * D[i + 3]) / 255, at = an + ad;
-        if (at > 0) { r = (N[i] * an + dr * ad) / at; g = (N[i + 1] * an + dg * ad) / at; b = (N[i + 2] * an + db * ad) / at; }
+        const an = (n * na) / 255, ad = ((1 - n) * da) / 255, at = an + ad;
+        if (at > 0) { r = (nr * an + dr * ad) / at; g = (ng * an + dg * ad) / at; b = (nb * an + db * ad) / at; }
         else { r = g = b = 0; }
         a = at * 255;
       }

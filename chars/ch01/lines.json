@@ -396,6 +396,10 @@
     "morning",
     "day",
     "evening"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
    ]
   },
   {
@@ -577,6 +581,10 @@
     "morning",
     "day",
     "evening"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
    ]
   },
   {
@@ -973,6 +981,13 @@
    ],
    "away": [
     "walk"
+   ],
+   "season": [
+    "spring"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
    ]
   },
   {
@@ -1200,7 +1215,11 @@
    "away": [
     "walk"
    ],
-   "weight": 2
+   "weight": 2,
+   "weather": [
+    "clear",
+    "cloudy"
+   ]
   },
   {
    "id": "ch01_return_018",
@@ -1212,7 +1231,11 @@
    "away": [
     "walk"
    ],
-   "weight": 2
+   "weight": 2,
+   "weather": [
+    "clear",
+    "cloudy"
+   ]
   },
   {
    "id": "ch01_return_019",
@@ -1224,7 +1247,14 @@
    "away": [
     "walk"
    ],
-   "weight": 2
+   "weight": 2,
+   "season": [
+    "spring"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ]
   },
   {
    "id": "ch01_return_020",
@@ -4059,6 +4089,1020 @@
     "shop"
    ],
    "face": "laugh"
+  },
+  {
+   "id": "ch01_idle_100",
+   "when": "idle",
+   "text": "春の光って、紙の白がやさしく見えるんです。",
+   "rel": [
+    "work"
+   ],
+   "season": [
+    "spring"
+   ],
+   "weather": [
+    "clear"
+   ],
+   "time": [
+    "morning",
+    "day"
+   ]
+  },
+  {
+   "id": "ch01_idle_101",
+   "when": "idle",
+   "text": "少しあたたかい風が入ってきますね。春ですね。",
+   "rel": [
+    "work"
+   ],
+   "season": [
+    "spring"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ]
+  },
+  {
+   "id": "ch01_idle_102",
+   "when": "idle",
+   "text": "今日は暑いですね。お水、ちゃんと飲んでくださいね。",
+   "rel": [
+    "work"
+   ],
+   "season": [
+    "summer"
+   ],
+   "time": [
+    "day"
+   ]
+  },
+  {
+   "id": "ch01_idle_103",
+   "when": "idle",
+   "text": "蝉の声が遠くで聞こえますね。夏だなあって思います。",
+   "rel": [
+    "work"
+   ],
+   "season": [
+    "summer"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ],
+   "time": [
+    "day"
+   ]
+  },
+  {
+   "id": "ch01_idle_104",
+   "when": "idle",
+   "text": "夕方になると、少し風が涼しくなりますね。",
+   "rel": [
+    "work"
+   ],
+   "season": [
+    "summer"
+   ],
+   "time": [
+    "evening"
+   ]
+  },
+  {
+   "id": "ch01_idle_105",
+   "when": "idle",
+   "text": "秋は本がよく進むんです。…あ、お仕事の本もですよ。",
+   "rel": [
+    "work"
+   ],
+   "season": [
+    "autumn"
+   ],
+   "face": "laugh"
+  },
+  {
+   "id": "ch01_idle_106",
+   "when": "idle",
+   "text": "日が短くなってきましたね。",
+   "rel": [
+    "work"
+   ],
+   "season": [
+    "autumn"
+   ],
+   "time": [
+    "evening"
+   ]
+  },
+  {
+   "id": "ch01_idle_107",
+   "when": "idle",
+   "text": "窓の外、色づいてきましたね。",
+   "rel": [
+    "work"
+   ],
+   "season": [
+    "autumn"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ],
+   "time": [
+    "morning",
+    "day"
+   ]
+  },
+  {
+   "id": "ch01_idle_108",
+   "when": "idle",
+   "text": "今日は冷えますね。足もと、寒くないですか？",
+   "rel": [
+    "work"
+   ],
+   "season": [
+    "winter"
+   ]
+  },
+  {
+   "id": "ch01_idle_109",
+   "when": "idle",
+   "text": "冬は、あたたかい飲みものがいつもよりおいしいですね。",
+   "rel": [
+    "work"
+   ],
+   "season": [
+    "winter"
+   ]
+  },
+  {
+   "id": "ch01_idle_110",
+   "when": "idle",
+   "text": "もう暗くなってきました。冬は夕方が早いですね。",
+   "rel": [
+    "work"
+   ],
+   "season": [
+    "winter"
+   ],
+   "time": [
+    "evening"
+   ]
+  },
+  {
+   "id": "ch01_idle_111",
+   "when": "idle",
+   "text": "春って、なんだか新しいことを始めたくなるね。",
+   "rel": [
+    "friend"
+   ],
+   "season": [
+    "spring"
+   ]
+  },
+  {
+   "id": "ch01_idle_112",
+   "when": "idle",
+   "text": "あったかくなってきたね。眠くならない？",
+   "rel": [
+    "friend"
+   ],
+   "season": [
+    "spring"
+   ],
+   "time": [
+    "day"
+   ],
+   "face": "laugh"
+  },
+  {
+   "id": "ch01_idle_113",
+   "when": "idle",
+   "text": "暑いね…。アイスがあったら、半分こしたいな。",
+   "rel": [
+    "friend"
+   ],
+   "season": [
+    "summer"
+   ],
+   "time": [
+    "day",
+    "evening"
+   ]
+  },
+  {
+   "id": "ch01_idle_114",
+   "when": "idle",
+   "text": "蝉、がんばって鳴いてるね。こっちもがんばろ。",
+   "rel": [
+    "friend"
+   ],
+   "season": [
+    "summer"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ],
+   "time": [
+    "day"
+   ]
+  },
+  {
+   "id": "ch01_idle_115",
+   "when": "idle",
+   "text": "夏の夜って、なんだかわくわくするね。",
+   "rel": [
+    "friend"
+   ],
+   "season": [
+    "summer"
+   ],
+   "time": [
+    "night"
+   ]
+  },
+  {
+   "id": "ch01_idle_116",
+   "when": "idle",
+   "text": "秋って、紅茶がいちばんおいしい季節だと思うの。",
+   "rel": [
+    "friend"
+   ],
+   "season": [
+    "autumn"
+   ]
+  },
+  {
+   "id": "ch01_idle_117",
+   "when": "idle",
+   "text": "窓の外、きれいな色になってきたね。",
+   "rel": [
+    "friend"
+   ],
+   "season": [
+    "autumn"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ],
+   "time": [
+    "morning",
+    "day"
+   ]
+  },
+  {
+   "id": "ch01_idle_118",
+   "when": "idle",
+   "text": "虫の声、聞こえる？ 夜が長くなったね。",
+   "rel": [
+    "friend"
+   ],
+   "season": [
+    "autumn"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ],
+   "time": [
+    "evening",
+    "night"
+   ]
+  },
+  {
+   "id": "ch01_idle_119",
+   "when": "idle",
+   "text": "寒いね。手、つめたくなってない？",
+   "rel": [
+    "friend"
+   ],
+   "season": [
+    "winter"
+   ]
+  },
+  {
+   "id": "ch01_idle_120",
+   "when": "idle",
+   "text": "冬の夕方って、あっというまに暗くなるね。",
+   "rel": [
+    "friend"
+   ],
+   "season": [
+    "winter"
+   ],
+   "time": [
+    "evening"
+   ]
+  },
+  {
+   "id": "ch01_idle_121",
+   "when": "idle",
+   "text": "あったかいミルクティー、いれようかな。",
+   "rel": [
+    "friend"
+   ],
+   "season": [
+    "winter"
+   ]
+  },
+  {
+   "id": "ch01_idle_122",
+   "when": "idle",
+   "text": "春の夜って、空気がやわらかいね。",
+   "rel": [
+    "lover"
+   ],
+   "season": [
+    "spring"
+   ],
+   "time": [
+    "night"
+   ],
+   "face": "soft"
+  },
+  {
+   "id": "ch01_idle_123",
+   "when": "idle",
+   "text": "風鈴の音、すずしいね。",
+   "rel": [
+    "lover"
+   ],
+   "season": [
+    "summer"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ],
+   "time": [
+    "morning",
+    "day",
+    "evening"
+   ],
+   "face": "soft"
+  },
+  {
+   "id": "ch01_idle_124",
+   "when": "idle",
+   "text": "紅葉、今度いっしょに見にいこうね。",
+   "rel": [
+    "lover"
+   ],
+   "season": [
+    "autumn"
+   ],
+   "face": "shy"
+  },
+  {
+   "id": "ch01_idle_125",
+   "when": "idle",
+   "text": "寒い日は、いつもよりそばにいたくなるね。",
+   "rel": [
+    "lover"
+   ],
+   "season": [
+    "winter"
+   ],
+   "face": "shy"
+  },
+  {
+   "id": "ch01_idle_126",
+   "when": "idle",
+   "text": "今日はよく晴れてますね。洗濯日和です。",
+   "rel": [
+    "work"
+   ],
+   "weather": [
+    "clear"
+   ],
+   "time": [
+    "morning",
+    "day"
+   ]
+  },
+  {
+   "id": "ch01_idle_127",
+   "when": "idle",
+   "text": "いいお天気だね。お昼、外で食べたくなる。",
+   "rel": [
+    "friend"
+   ],
+   "weather": [
+    "clear"
+   ],
+   "time": [
+    "morning",
+    "day"
+   ]
+  },
+  {
+   "id": "ch01_idle_128",
+   "when": "idle",
+   "text": "今日はくもりですね。光がやわらかくて、目にやさしいです。",
+   "rel": [
+    "work"
+   ],
+   "weather": [
+    "cloudy"
+   ],
+   "time": [
+    "morning",
+    "day",
+    "evening"
+   ]
+  },
+  {
+   "id": "ch01_idle_129",
+   "when": "idle",
+   "text": "くもりの日って、なんだか落ちつくね。",
+   "rel": [
+    "friend"
+   ],
+   "weather": [
+    "cloudy"
+   ]
+  },
+  {
+   "id": "ch01_idle_130",
+   "when": "idle",
+   "text": "くもりの日は、部屋の中がちょっと近く感じるね。",
+   "rel": [
+    "lover"
+   ],
+   "weather": [
+    "cloudy"
+   ],
+   "face": "soft"
+  },
+  {
+   "id": "ch01_idle_131",
+   "when": "idle",
+   "text": "雨の音がしますね。集中できそうです。",
+   "rel": [
+    "work"
+   ],
+   "weather": [
+    "rain"
+   ]
+  },
+  {
+   "id": "ch01_idle_132",
+   "when": "idle",
+   "text": "雨の日は、紙が少ししっとりするんです。",
+   "rel": [
+    "work"
+   ],
+   "weather": [
+    "rain"
+   ]
+  },
+  {
+   "id": "ch01_idle_133",
+   "when": "idle",
+   "text": "雨だね。今日は外に出なくていいの、ちょっとうれしい。",
+   "rel": [
+    "friend"
+   ],
+   "weather": [
+    "rain"
+   ],
+   "face": "laugh"
+  },
+  {
+   "id": "ch01_idle_134",
+   "when": "idle",
+   "text": "雨の音って、BGMみたいだよね。",
+   "rel": [
+    "friend"
+   ],
+   "weather": [
+    "rain"
+   ]
+  },
+  {
+   "id": "ch01_idle_135",
+   "when": "idle",
+   "text": "雨、やまなくてもいいかも。…なんてね。",
+   "rel": [
+    "lover"
+   ],
+   "weather": [
+    "rain"
+   ],
+   "face": "shy"
+  },
+  {
+   "id": "ch01_idle_136",
+   "when": "idle",
+   "text": "雪ですね。…つい、窓の外を見ちゃいます。",
+   "rel": [
+    "work"
+   ],
+   "weather": [
+    "snow"
+   ]
+  },
+  {
+   "id": "ch01_idle_137",
+   "when": "idle",
+   "text": "雪の日は、音が少ないですね。",
+   "rel": [
+    "work"
+   ],
+   "weather": [
+    "snow"
+   ]
+  },
+  {
+   "id": "ch01_idle_138",
+   "when": "idle",
+   "text": "雪だ。…ごめん、ちょっとはしゃいじゃった。",
+   "rel": [
+    "friend"
+   ],
+   "weather": [
+    "snow"
+   ],
+   "face": "laugh"
+  },
+  {
+   "id": "ch01_idle_139",
+   "when": "idle",
+   "text": "つもったら、足もとに気をつけてね。",
+   "rel": [
+    "friend"
+   ],
+   "weather": [
+    "snow"
+   ]
+  },
+  {
+   "id": "ch01_idle_140",
+   "when": "idle",
+   "text": "雪、きれいだね。いっしょに見られてうれしい。",
+   "rel": [
+    "lover"
+   ],
+   "weather": [
+    "snow"
+   ],
+   "face": "soft"
+  },
+  {
+   "id": "ch01_weather_001",
+   "when": "weather",
+   "text": "あ、降ってきましたね。",
+   "rel": [
+    "work"
+   ],
+   "weather": [
+    "rain"
+   ]
+  },
+  {
+   "id": "ch01_weather_002",
+   "when": "weather",
+   "text": "雨みたいです。洗濯もの、大丈夫ですか？",
+   "rel": [
+    "work"
+   ],
+   "weather": [
+    "rain"
+   ]
+  },
+  {
+   "id": "ch01_weather_003",
+   "when": "weather",
+   "text": "あ、雨。降ってきちゃった。",
+   "rel": [
+    "friend"
+   ],
+   "weather": [
+    "rain"
+   ]
+  },
+  {
+   "id": "ch01_weather_004",
+   "when": "weather",
+   "text": "雨だ。洗濯もの、出してない？",
+   "rel": [
+    "friend"
+   ],
+   "weather": [
+    "rain"
+   ]
+  },
+  {
+   "id": "ch01_weather_005",
+   "when": "weather",
+   "text": "雨、降ってきたね。…今日はここにいてよかった。",
+   "rel": [
+    "lover"
+   ],
+   "weather": [
+    "rain"
+   ],
+   "face": "soft"
+  },
+  {
+   "id": "ch01_weather_006",
+   "when": "weather",
+   "text": "わ、雪ですよ。",
+   "rel": [
+    "work"
+   ],
+   "weather": [
+    "snow"
+   ]
+  },
+  {
+   "id": "ch01_weather_007",
+   "when": "weather",
+   "text": "見て、雪！ 降ってきたよ。",
+   "rel": [
+    "friend"
+   ],
+   "weather": [
+    "snow"
+   ],
+   "face": "laugh"
+  },
+  {
+   "id": "ch01_weather_008",
+   "when": "weather",
+   "text": "雪だよ。…ちょっとだけ、いっしょに見よ？",
+   "rel": [
+    "lover"
+   ],
+   "weather": [
+    "snow"
+   ],
+   "face": "shy"
+  },
+  {
+   "id": "ch01_weather_009",
+   "when": "weather",
+   "text": "雨、やんだみたいですね。",
+   "rel": [
+    "work"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ],
+   "was": [
+    "rain"
+   ]
+  },
+  {
+   "id": "ch01_weather_010",
+   "when": "weather",
+   "text": "雪、やみましたね。",
+   "rel": [
+    "work"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ],
+   "was": [
+    "snow"
+   ]
+  },
+  {
+   "id": "ch01_weather_011",
+   "when": "weather",
+   "text": "雨、あがったね。",
+   "rel": [
+    "friend"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ],
+   "was": [
+    "rain"
+   ]
+  },
+  {
+   "id": "ch01_weather_012",
+   "when": "weather",
+   "text": "やんだね。外、まっしろかな。",
+   "rel": [
+    "friend"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ],
+   "was": [
+    "snow"
+   ]
+  },
+  {
+   "id": "ch01_weather_013",
+   "when": "weather",
+   "text": "雨、やんだね。あとで少し、外の空気すいにいこっか。",
+   "rel": [
+    "lover"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ],
+   "was": [
+    "rain"
+   ],
+   "face": "soft"
+  },
+  {
+   "id": "ch01_weather_014",
+   "when": "weather",
+   "text": "雪、やんだね。つもってるところ、あとで見にいこ。",
+   "rel": [
+    "lover"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ],
+   "was": [
+    "snow"
+   ],
+   "face": "laugh"
+  },
+  {
+   "id": "ch01_leave_027",
+   "when": "leave",
+   "text": "ちょっと散歩してくるね。紅葉、見てくる。",
+   "rel": [
+    "lover"
+   ],
+   "away": [
+    "walk"
+   ],
+   "season": [
+    "autumn"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ]
+  },
+  {
+   "id": "ch01_leave_028",
+   "when": "leave",
+   "text": "ちょっと散歩してくるね。暑いから、日かげを歩くよ。",
+   "rel": [
+    "lover"
+   ],
+   "away": [
+    "walk"
+   ],
+   "season": [
+    "summer"
+   ],
+   "weather": [
+    "clear"
+   ]
+  },
+  {
+   "id": "ch01_leave_029",
+   "when": "leave",
+   "text": "ちょっと歩いてくるね。寒いから、すぐもどるよ。",
+   "rel": [
+    "lover"
+   ],
+   "away": [
+    "walk"
+   ],
+   "season": [
+    "winter"
+   ]
+  },
+  {
+   "id": "ch01_leave_030",
+   "when": "leave",
+   "text": "傘をさして、少し歩いてきますね。",
+   "rel": [
+    "work"
+   ],
+   "away": [
+    "walk"
+   ],
+   "weather": [
+    "rain"
+   ]
+  },
+  {
+   "id": "ch01_leave_031",
+   "when": "leave",
+   "text": "雨だけど、ちょっとだけ歩いてくるね。傘もって。",
+   "rel": [
+    "friend"
+   ],
+   "away": [
+    "walk"
+   ],
+   "weather": [
+    "rain"
+   ]
+  },
+  {
+   "id": "ch01_leave_032",
+   "when": "leave",
+   "text": "雨の散歩も好きなの。すぐもどるね。",
+   "rel": [
+    "lover"
+   ],
+   "away": [
+    "walk"
+   ],
+   "weather": [
+    "rain"
+   ]
+  },
+  {
+   "id": "ch01_return_031",
+   "when": "return",
+   "text": "少しぬれちゃいました。でも、雨の匂いってきらいじゃないです。",
+   "rel": [
+    "work"
+   ],
+   "away": [
+    "walk"
+   ],
+   "weather": [
+    "rain"
+   ]
+  },
+  {
+   "id": "ch01_return_032",
+   "when": "return",
+   "text": "ただいま。雨、けっこう降ってた。",
+   "rel": [
+    "friend"
+   ],
+   "away": [
+    "walk"
+   ],
+   "weather": [
+    "rain"
+   ]
+  },
+  {
+   "id": "ch01_return_033",
+   "when": "return",
+   "text": "ただいま。傘に雨の音がして、ちょっと楽しかった。",
+   "rel": [
+    "lover"
+   ],
+   "away": [
+    "walk"
+   ],
+   "weather": [
+    "rain"
+   ],
+   "face": "laugh"
+  },
+  {
+   "id": "ch01_return_034",
+   "when": "return",
+   "text": "ただいま。雪、髪についてない？",
+   "rel": [
+    "friend"
+   ],
+   "away": [
+    "walk"
+   ],
+   "weather": [
+    "snow"
+   ]
+  },
+  {
+   "id": "ch01_return_035",
+   "when": "return",
+   "text": "ただいま。外、まっしろだったよ。",
+   "rel": [
+    "lover"
+   ],
+   "away": [
+    "walk"
+   ],
+   "weather": [
+    "snow"
+   ],
+   "face": "laugh"
+  },
+  {
+   "id": "ch01_return_036",
+   "when": "return",
+   "text": "ただいま。手、つめたくなっちゃった。",
+   "rel": [
+    "lover"
+   ],
+   "away": [
+    "walk"
+   ],
+   "season": [
+    "winter"
+   ],
+   "face": "shy"
+  },
+  {
+   "id": "ch01_return_037",
+   "when": "return",
+   "text": "ただいま。落ち葉、いっぱいだったよ。",
+   "rel": [
+    "lover"
+   ],
+   "away": [
+    "walk"
+   ],
+   "season": [
+    "autumn"
+   ],
+   "weather": [
+    "clear",
+    "cloudy"
+   ]
+  },
+  {
+   "id": "ch01_return_038",
+   "when": "return",
+   "text": "ただいま。外、暑かった〜。",
+   "rel": [
+    "friend"
+   ],
+   "away": [
+    "walk"
+   ],
+   "season": [
+    "summer"
+   ],
+   "weather": [
+    "clear"
+   ]
+  },
+  {
+   "id": "ch01_greet_024",
+   "when": "greet",
+   "text": "おはようございます。今日は雨ですね。",
+   "rel": [
+    "work"
+   ],
+   "time": [
+    "morning"
+   ],
+   "weather": [
+    "rain"
+   ]
+  },
+  {
+   "id": "ch01_greet_025",
+   "when": "greet",
+   "text": "おはよう。外、雪だよ。",
+   "rel": [
+    "friend"
+   ],
+   "time": [
+    "morning"
+   ],
+   "weather": [
+    "snow"
+   ]
+  },
+  {
+   "id": "ch01_greet_026",
+   "when": "greet",
+   "text": "おはよう。今朝は冷えるね。あったかくしてね。",
+   "rel": [
+    "lover"
+   ],
+   "time": [
+    "morning"
+   ],
+   "season": [
+    "winter"
+   ],
+   "face": "soft"
+  },
+  {
+   "id": "ch01_greet_027",
+   "when": "greet",
+   "text": "おはよう。今日は雨だね。のんびりいこっか。",
+   "rel": [
+    "lover"
+   ],
+   "time": [
+    "morning"
+   ],
+   "weather": [
+    "rain"
+   ]
   }
  ]
 }

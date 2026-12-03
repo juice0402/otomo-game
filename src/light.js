@@ -9,7 +9,8 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const SLOW = 1 / 8; // 陽だまりと空気の粒はゆっくり動くので、1秒8こまで描けば十分（12/2 机・壁・本棚・ブランケットに広げたので 12 → 8）
 const due = (o, dt) => { o.acc = (o.acc || 0) + dt; if (o.acc < SLOW - 1e-3) return 0; const d = o.acc; o.acc = 0; return d; };
 OT.lightOn = () => OT.settings.light !== false;
-OT.sunLevel = () => { const b = OT.bake; return b && b.p ? 1 - b.p.night : 1; }; // 外の光の強さ（夜の絵の濃さの反対）
+// 外の光の強さ（夜の絵の濃さの反対）。くもり・雨の日は日ざしがないので、陽だまりのゆれと光の玉はほとんど消える（src/world.js）
+OT.sunLevel = () => { const b = OT.bake; return b && b.p ? (1 - b.p.night) * (1 - 0.92 * (b.p.cloud || 0)) : 1; };
 
 OT.Wind = class {
   constructor() {
@@ -21,7 +22,8 @@ OT.Wind = class {
   }
   step(dt) {
     this.t += dt;
-    const base = 0.25 + 0.06 * Math.sin(this.t * 0.11) + 0.04 * Math.sin(this.t * 0.037 + 1.3);
+    const wet = OT.world ? OT.world.v.rain : 0; // 雨の日は少し風がある
+    const base = 0.25 + 0.06 * Math.sin(this.t * 0.11) + 0.04 * Math.sin(this.t * 0.037 + 1.3) + 0.12 * wet;
     this.next -= dt;
     if (this.next <= 0 && !this.gust) { this.gust = { age: 0, len: rnd(4, 8), amp: rnd(0.4, 0.7) }; this.next = rnd(20, 40); }
     let g = 0;

@@ -42,34 +42,57 @@ const sprite = (w, h, paint) => {
 };
 
 OT.Petals = class extends OT.FxCanvas {
-  constructor(slotEl, cfg) {
+  // kinds＝季節ごとの粒（scene の world.petals：春 petal＝桜の花びら・秋 leaf＝落ち葉。ない季節は出さない＝src/world.js）
+  // 12/3 前は want と fade がなく、花びらが出ていなかった（湯気と同じ「3秒かけて出す・消す」に）
+  constructor(slotEl, cfg, kinds) {
     super(slotEl, cfg.rect);
     this.cfg = cfg;
+    this.kinds = kinds || { spring: "petal" };
+    this.kind = "petal";
     this.list = [];
     this.t = 0;
+    this.want = 0;
+    this.fade = 0;
   }
-  // 窓の中を 6×5 マスに分け、マスごとにその場所の色の花びらを作る（ランプや部屋の色は場所で変わるため）
+  // 窓の中を 6×5 マスに分け、マスごとにその場所の色の花びらを作る（ランプや部屋の色は場所で変わるため）。落ち葉は色を3つ
   paint(color) {
-    const [x0, y0, w0, h0] = this.rect, COLS = 6, ROWS = 5;
-    this.grid = { COLS, ROWS, cw: w0 / COLS, ch: h0 / ROWS };
+    const [x0, y0, w0, h0] = this.rect, COLS = 6, ROWS = 5, leaf = this.kind === "leaf";
+    const COLORS = leaf ? [[[226, 132, 62], [196, 96, 44]], [[214, 84, 52], [170, 60, 40]], [[218, 172, 76], [176, 128, 52]]] : [null];
+    this.grid = { COLS, ROWS, cw: w0 / COLS, ch: h0 / ROWS, V: COLORS.length };
     const out = [];
-    for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) {
+    for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) for (const pal of COLORS) {
       const X = x0 + (q + 0.5) * this.grid.cw, Y = y0 + (r + 0.5) * this.grid.ch;
       const c = (rgb, a) => `rgba(${color(rgb, X, Y, true).map((v) => v | 0)},${a})`;
-      out.push(sprite(28, 18, (g, w, h) => {
-        const gr = g.createRadialGradient(w * 0.45, h * 0.5, 1, w / 2, h / 2, w / 2);
-        gr.addColorStop(0, c([255, 236, 242], 1));
-        gr.addColorStop(0.7, c([247, 196, 212], 0.95));
-        gr.addColorStop(1, c([238, 170, 192], 0));
+      if (!pal) {
+        out.push(sprite(28, 18, (g, w, h) => {
+          const gr = g.createRadialGradient(w * 0.45, h * 0.5, 1, w / 2, h / 2, w / 2);
+          gr.addColorStop(0, c([255, 236, 242], 1));
+          gr.addColorStop(0.7, c([247, 196, 212], 0.95));
+          gr.addColorStop(1, c([238, 170, 192], 0));
+          g.fillStyle = gr;
+          g.beginPath(); g.ellipse(w / 2, h / 2, w / 2, h / 2.3, 0, 0, Math.PI * 2); g.fill();
+        }));
+        continue;
+      }
+      out.push(sprite(30, 20, (g, w, h) => { // 落ち葉：とがった葉の形・まんなかに少し濃い筋
+        const gr = g.createLinearGradient(0, 0, w, h);
+        gr.addColorStop(0, c(pal[0], 0.95));
+        gr.addColorStop(1, c(pal[1], 0.95));
         g.fillStyle = gr;
-        g.beginPath(); g.ellipse(w / 2, h / 2, w / 2, h / 2.3, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath();
+        g.moveTo(1, h / 2);
+        g.quadraticCurveTo(w * 0.45, -h * 0.15, w - 1, h / 2);
+        g.quadraticCurveTo(w * 0.45, h * 1.15, 1, h / 2);
+        g.fill();
+        g.strokeStyle = c(pal[1], 0.6); g.lineWidth = 1;
+        g.beginPath(); g.moveTo(3, h / 2); g.lineTo(w - 4, h / 2); g.stroke();
       }));
     }
     return out;
   }
-  at(x, y) {
+  at(x, y, v = 0) {
     const G = this.grid;
-    return this.img[OT.clamp(Math.floor(y / G.ch), 0, G.ROWS - 1) * G.COLS + OT.clamp(Math.floor(x / G.cw), 0, G.COLS - 1)];
+    return this.img[(OT.clamp(Math.floor(y / G.ch), 0, G.ROWS - 1) * G.COLS + OT.clamp(Math.floor(x / G.cw), 0, G.COLS - 1)) * G.V + (v % G.V)];
   }
   spawn(p, anywhere) {
     const [, , w, h] = this.rect;
@@ -84,20 +107,30 @@ OT.Petals = class extends OT.FxCanvas {
     p.vf = 1.5 + Math.random() * 2.5;
     p.sway = 6 + Math.random() * 10;
     p.seed = Math.random() * 10;
+    p.v = (Math.random() * 3) | 0; // 落ち葉の色
+    if (this.kind === "leaf") { p.vy *= 0.7; p.size += 3; p.vr *= 1.8; p.sway *= 1.6; } // 落ち葉は大きめ・ゆっくり・くるくる
     return p;
   }
+  // 季節の粒（src/world.js）：その季節の粒がなければ消す。雨・雪のあいだも消す
+  season() {
+    const W = OT.world, kind = W ? this.kinds[W.season] : "petal";
+    this.want = kind && !(W && (W.v.rain > 0.5 || W.v.snow > 0.3)) ? 1 : 0;
+    if (kind && kind !== this.kind && !this.fade) { this.kind = kind; this.img = null; this.level = -1; this.list.length = 0; } // 消えているあいだに入れかえる
+  }
   step(dt) {
+    this.season();
     this.fade = OT.clamp(this.fade + (this.want ? dt : -dt) / 3, 0, 1);
     if (!this.fade) { if (this.canvas.style.display !== "none") { this.clear(); this.canvas.style.display = "none"; } return; }
     this.canvas.style.display = "";
     this.tone();
-    const want = OT.settings.calm ? this.cfg.calm : this.cfg.count;
+    const want = Math.round((OT.settings.calm ? this.cfg.calm : this.cfg.count) * (this.kind === "leaf" ? 0.7 : 1));
     while (this.list.length < want) this.list.push(this.spawn({}, true));
     if (this.list.length > want) this.list.length = want;
     this.t += dt;
     const [, , w, h] = this.rect;
     this.clear();
     const g = this.ctx;
+    g.globalAlpha = this.fade;
     const wv = OT.wind ? OT.wind.v : 0.25; // 風（src/light.js）
     for (const p of this.list) {
       p.x += (p.vx * (0.55 + 1.8 * wv) + Math.sin(this.t * 1.3 + p.seed) * p.sway * (0.6 + 1.6 * wv)) * dt;
@@ -109,9 +142,10 @@ OT.Petals = class extends OT.FxCanvas {
       g.translate(p.x, p.y);
       g.rotate(p.rot);
       g.scale(1, 0.25 + 0.75 * Math.abs(Math.cos(p.flip)));
-      g.drawImage(this.at(p.x, p.y), -p.size, -p.size * 0.65, p.size * 2, p.size * 1.3);
+      g.drawImage(this.at(p.x, p.y, p.v), -p.size, -p.size * 0.65, p.size * 2, p.size * 1.3);
       g.restore();
     }
+    g.globalAlpha = 1;
   }
 };
 

@@ -28,6 +28,11 @@ OT.Panel = class {
           <input type="range" min="0" max="24" step="0.25" data-k="hour">
           <button type="button" data-now>いまの時刻にもどす</button></div>
         <p class="note">生活も、この時刻で動きます</p>
+        <div class="row col"><span>季節のためし <b data-season-now></b></span>
+          <div class="seg" data-season><button type="button" data-v="">いま</button><button type="button" data-v="spring">春</button><button type="button" data-v="summer">夏</button><button type="button" data-v="autumn">秋</button><button type="button" data-v="winter">冬</button></div></div>
+        <div class="row col"><span>天気のためし</span>
+          <div class="seg" data-weather><button type="button" data-v="">いま</button><button type="button" data-v="clear">晴れ</button><button type="button" data-v="cloudy">くもり</button><button type="button" data-v="rain">雨</button><button type="button" data-v="snow">雪</button></div></div>
+        <p class="note" data-weather-day></p>
         <div class="row col" data-face><span>表情のためし</span>
           <div class="btns"><button type="button" data-look>こっちを見る</button><button type="button" data-talk>話す</button></div>
           <div class="btns" data-moods></div></div>
@@ -77,6 +82,16 @@ OT.Panel = class {
     hour.addEventListener("input", () => { OT.timeOverride = +hour.value; moved(); });
     this.q("[data-now]").addEventListener("click", () => { OT.timeOverride = null; moved(); });
     this.showHour();
+    // 季節・天気のためし（src/world.js）：「いま」は日付で決まる季節と天気
+    for (const what of ["season", "weather"]) {
+      this.q(`[data-${what}]`).addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b || !OT.world) return;
+        OT.world.setTest(what, b.dataset.v);
+        moved();
+        if (what === "season" && OT.wardrobe) OT.wardrobe.update(); // 季節の服（ためしなので目の前で着がえる）
+      });
+    }
 
     if (face) {
       this.q("[data-look]").addEventListener("click", () => { this.toggle(false); face.look(undefined, "look"); });
@@ -107,6 +122,12 @@ OT.Panel = class {
   showHour() {
     const h = OT.nowHours();
     this.q("[data-hour]").textContent = `${Math.floor(h) % 24}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}${OT.timeOverride != null ? "（ためし）" : ""}`;
+    const W = OT.world;
+    if (!W) return;
+    const NAME = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" }, hm = (x) => `${Math.floor(x)}:${String(Math.round((x % 1) * 60)).padStart(2, "0")}`;
+    this.q("[data-season-now]").textContent = `${NAME[W.season]} ・ 日の出 ${hm(W.sun.rise)} ・ 日の入り ${hm(W.sun.set)}`;
+    for (const what of ["season", "weather"]) this.q(`[data-${what}]`).querySelectorAll("button").forEach((b) => b.classList.toggle("on", (W.test[what] || "") === b.dataset.v));
+    this.q("[data-weather-day]").textContent = W.test.weather ? "" : `今日の天気：${W.describe()}`;
   }
   applyCalm() {
     document.documentElement.classList.toggle("calm", !!OT.settings.calm);

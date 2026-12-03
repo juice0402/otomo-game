@@ -5,8 +5,14 @@ OT.start = () => {
   const st = OT.buildStage(root, scene);
   OT.bake = st.bake;
 
+  // 季節と天気（src/world.js）：絵を読む前に決める（はじめから季節の絵を読む）
+  const world = new OT.World(scene);
+  st.bake.world({ season: world.season, cloud: world.v.cloud, cover: world.v.cover });
+  const W = scene.world || {};
+
   const fx = [];
-  if (scene.fx.petals) fx.push(new OT.Petals(st.slots[scene.fx.petals.slot], scene.fx.petals));
+  if (scene.fx.petals) fx.push(new OT.Petals(st.slots[scene.fx.petals.slot], scene.fx.petals, W.petals)); // 春は花びら・秋は落ち葉
+  if (W.precip) fx.push(new OT.Precip(st.slots[W.precip.slot], W.precip)); // 雨・雪・ガラスの水滴（src/rain.js）
   if (scene.fx.steam) fx.push(new OT.Steam(st.slots[scene.fx.steam.slot], scene.fx.steam));
   for (const sun of scene.fx.suns || []) fx.push(new OT.Sun(st.slots[sun.slot], sun)); // 陽だまりのゆれ（机・壁・本棚・ブランケット。src/light.js）
   if (scene.fx.motes) fx.push(new OT.Motes(st.slots[scene.fx.motes.slot], scene.fx.motes)); // 空気の粒
@@ -38,9 +44,14 @@ OT.start = () => {
   const bond = new OT.Bond({ ...lifeCfg.bond, who: lifeCfg.name }, root); // 関係が育つ（段・呼び名・記念日）
   const talk = new OT.Talk(face, OT.LINES, presence, scene);
   bond.attach(talk, presence);
-  if (wardrobe) wardrobe.follow(life, presence, scene.season); // 席をはずしたあいだに着がえる
+  if (wardrobe) wardrobe.follow(life, presence); // 席をはずしたあいだに着がえる（季節の服は OT.world の季節）
   const sound = (OT.sound = new OT.Sound());
   sound.follow(presence, lifeCfg);
+  // 天気が変わったとき：ひとこと（降りだした・やんだ）と音
+  world.hooks.push((what, now, was) => {
+    if (what === "weather" && presence.present && !(presence.cur && presence.cur.away) && !pomo.focusing()) talk.say("weather", { weather: now, was });
+    sound.weather();
+  });
   const bgm = new OT.Bgm(sound, daylight, pomo); // BGM（ポモドーロの波・昼夜でまぜる。src/bgm.js）
   const tasks = new OT.Tasks();
   const memory = new OT.Memory(lifeCfg.memory, life); // 覚えている話（src/memory.js）
@@ -98,7 +109,7 @@ OT.start = () => {
   OT.setup(root, lifeCfg, () => { presence.start(true); bond.start(); }); // はじめて開いたときは、関係性と起きる・寝る時刻を聞いてから
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
   if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
-  OT.debug = { st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, memory, wardrobe, motion };
+  OT.debug = { world, st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, memory, wardrobe, motion };
 };
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.start);

@@ -1,0 +1,17 @@
+{
+  "name": "bg01-window-summer-day",
+  "title": "窓の外・夏の昼（春の昼から季節だけ変える）",
+  "change": "夏の昼：右の桜は同じ木で濃い緑の葉だけ（花なし）・道の花びらなし・木と植えこみは夏の濃い緑・空は青く遠くに入道雲・光の向きは今のまま",
+  "english": "Edit this image. Change the season from spring to midsummer, nothing else. The blossoming tree on the right becomes the same tree with the same trunk and branches, now covered in dense deep-green summer leaves, with no blossoms at all. Remove every fallen pink petal from the road, the curb and the ground. All other trees, shrubs and hedges become lush, deep summer green; the pink and white flowering bushes become green leafy shrubs without flowers. The sky becomes a clear, deep blue summer sky with tall white cumulus clouds rising far away behind the houses. Bright summer daylight with crisp, dappled leaf shadows on the road, coming from the same direction as now.",
+  "check": "右の木は同じ幹と枝の形で緑の葉（花なし）／道に花びらがない／入道雲は遠く（家より大きく前に出ない）／影の向きが今と同じ",
+  "kind": "bg",
+  "date": "2026-12-03",
+  "from": "bg01-window-spring-day",
+  "from_note": "承認済みの窓の外・春の昼",
+  "refs": [],
+  "memo": [
+    "ゲームでは窓のガラスから見えるのは右上（右の桜の木・空・道の奥の家）。そこがいちばん大事",
+    "時間の色（朝・夕方・夜）と天気（くもり・雨・雪）は Claude がコードで足す。この絵は季節の昼だけ"
+  ],
+  "about": "12/3 季節・天気（しょーくん「全部おすすめ」）の1回目。季節の昼の絵"
+}

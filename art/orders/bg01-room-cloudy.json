@@ -1,0 +1,17 @@
+{
+  "name": "bg01-room-cloudy",
+  "kind": "bg",
+  "date": "2026-12-03",
+  "about": "12/3 季節・天気の1回目。くもり・雨の日の部屋（陽だまりなし）",
+  "title": "部屋・くもりの昼（陽だまりをなくす）",
+  "from": "bg01-room-day",
+  "from_note": "承認済みの部屋・昼（窓のガラスは緑）",
+  "refs": [],
+  "change": "くもりの昼：壁・本棚・椅子・机・床の陽だまりと葉の影をぜんぶなくし、窓からのやわらかい一様な光だけに（少し暗く・少し青み）。窓のガラスの緑はそのまま",
+  "english": "Edit this image. Change the weather to a soft overcast day, nothing else. Remove every patch of direct sunlight and every dappled leaf-shadow pattern on the wall, the bookshelf, the chair, the desk, the books and the floor. The whole room is lit only by soft, even, diffused daylight coming from the window: slightly dimmer and slightly cooler than now, with gentle soft shadows. Keep the window panes exactly as they are, filled with flat pure green #00FF00.",
+  "check": "陽だまりと葉の影がない（机・壁・本棚・椅子）／窓のガラスは緑 #00FF00 のまま／部屋の物の形と色は同じ（暗くなりすぎない）",
+  "memo": [
+    "机の手前の層（BG01_DESK_FG）もこの絵から Claude が切る",
+    "雨の日もこの部屋。雨の粒・ガラスの水滴・時間の色は Claude がコードで足す"
+  ]
+}

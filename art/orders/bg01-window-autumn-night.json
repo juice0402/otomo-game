@@ -1,0 +1,22 @@
+{
+  "name": "bg01-window-autumn-night",
+  "kind": "bg",
+  "date": "2026-12-03",
+  "about": "12/3 季節・天気の2回目。秋の夜（秋の昼から）",
+  "title": "窓の外・秋の夜（秋の昼を、春の夜と同じ明かりに）",
+  "from": "bg01-window-autumn-day",
+  "from_note": "12/3 届いた秋の昼（カメラ ✅）",
+  "refs": [
+    [
+      "bg01-window-night",
+      "承認済みの窓の外・春の夜（明かりの見本）"
+    ]
+  ],
+  "change": "秋の昼を夜に：明かり（夜空・街灯・家の窓の明かり・暗さ）は春の夜と同じ。木・枝・葉・家は秋の昼のまま",
+  "english": "Edit this image. Turn this daytime scene into the same scene at night, nothing else. For the lighting, match the reference image (the approved night version of this same street): the same deep blue night sky, the same warm street-lamp glow in the same places, the same softly lit house windows, and the same overall darkness and colors. Keep every tree, branch, leaf, shrub, fence and building exactly as they are in this image, with the same shapes and in the same places. No sunlight and no sun shadows.",
+  "check": "木・枝・家の形と場所が昼の絵と同じ（重ねて交互に出しても動かない）／街灯と窓の明かりの場所が春の夜と同じ／日ざしと影がない",
+  "memo": [
+    "ゲームでは窓のガラスから見えるのは右上（右の木・空・道の奥の家）。そこがいちばん大事",
+    "昼と夜・晴れとくもりは、ゲームの中でまぜて切りかえる（木の形がずれると、まぜたときに二重に見える）"
+  ]
+}

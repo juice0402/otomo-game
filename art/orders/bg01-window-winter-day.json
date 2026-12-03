@@ -1,0 +1,17 @@
+{
+  "name": "bg01-window-winter-day",
+  "title": "窓の外・冬の昼（春の昼から季節だけ変える・雪なし）",
+  "change": "冬の昼（雪なし）：右の桜は同じ木で葉も花もない枝だけ・落葉の木は枝だけ・常緑の植えこみは落ちついた濃い緑（花なし）・道の花びらなし・空はうすい冬の青・光は低くやわらかく枝の影は細く長く",
+  "english": "Edit this image. Change the season from spring to early winter, without snow, nothing else. The blossoming tree on the right becomes the same tree with the same trunk and branches, now completely bare, with no leaves and no blossoms. The other deciduous trees become bare branches; evergreen shrubs and hedges stay a muted, dark green. The pink and white flowering bushes become muted evergreen shrubs without flowers. Remove every fallen petal from the road, the curb and the ground. The sky becomes a clear, pale, cold winter blue with a few thin clouds. Low, soft winter sunlight with long, thin, soft branch shadows on the road, coming from the same direction as now. Calm, slightly cool and desaturated colors.",
+  "check": "右の木は同じ幹と枝の形で枝だけ／雪がない／道に花びらがない／色が強すぎない／影の向きが今と同じ",
+  "kind": "bg",
+  "date": "2026-12-03",
+  "from": "bg01-window-spring-day",
+  "from_note": "承認済みの窓の外・春の昼",
+  "refs": [],
+  "memo": [
+    "ゲームでは窓のガラスから見えるのは右上（右の桜の木・空・道の奥の家）。そこがいちばん大事",
+    "時間の色（朝・夕方・夜）と天気（くもり・雨・雪）は Claude がコードで足す。この絵は季節の昼だけ"
+  ],
+  "about": "12/3 季節・天気（しょーくん「全部おすすめ」）の1回目。季節の昼の絵"
+}
