@@ -1,0 +1,13 @@
+{
+  "about": "こはるの窓の外・部屋の季節と天気（12/3 夜・docs/recipe.md の「季節・天気」と同じ順。しおりの bg01 と同じ形）",
+  "name": "bg02-window-autumn-day",
+  "kind": "bg",
+  "char": "ch02",
+  "date": "2026-12-03",
+  "title": "こはるの窓の外・秋の昼",
+  "from": "bg02-window-spring-day",
+  "from_note": "こはるの承認待ちの絵（12/3 夜 Claude の点検で合格）",
+  "refs": [],
+  "change": "季節だけ秋に：桜は同じ枝ぶりで橙・赤・黄の葉・ほかの木も黄や橙・山に紅葉のまだら・あたたかい低い光",
+  "english": "Edit this image. Change the season from spring to mid autumn, nothing else. The cherry trees become the same trees with the same trunks and branches, now with leaves in warm autumn colors of orange, red and yellow, with some branches showing through. The other deciduous trees turn yellow and orange; evergreen trees stay dark green. The distant hills show soft patches of autumn color. Remove every petal. The sky becomes a clear, slightly deeper blue with a few thin clouds. Warm, low afternoon sunlight coming from the same direction as now. Keep every house, roof, tree trunk, branch, hill and the window view exactly as they are, with the same shapes and in the same places."
+}

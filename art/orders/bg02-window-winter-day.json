@@ -1,0 +1,13 @@
+{
+  "about": "こはるの窓の外・部屋の季節と天気（12/3 夜・docs/recipe.md の「季節・天気」と同じ順。しおりの bg01 と同じ形）",
+  "name": "bg02-window-winter-day",
+  "kind": "bg",
+  "char": "ch02",
+  "date": "2026-12-03",
+  "title": "こはるの窓の外・冬の昼（雪なし）",
+  "from": "bg02-window-spring-day",
+  "from_note": "こはるの承認待ちの絵（12/3 夜 Claude の点検で合格）",
+  "refs": [],
+  "change": "季節だけ冬に（雪なし）：桜とほかの木は同じ枝ぶりのはだか木・常緑はくすんだ緑・山は茶色っぽく・空は冷たいうすい青",
+  "english": "Edit this image. Change the season from spring to early winter, without snow, nothing else. The cherry trees become the same trees with the same trunks and branches, now completely bare, with no leaves and no blossoms. The other deciduous trees become bare branches; evergreen trees and hedges stay a muted, dark green. Remove every petal. The distant hills turn a muted brownish green with dark evergreen patches. The sky becomes a clear, pale, cold winter blue with a few thin clouds. Low, soft winter sunlight coming from the same direction as now. Calm, slightly cool and desaturated colors. Keep every house, roof, tree trunk, branch, hill and the window view exactly as they are, with the same shapes and in the same places."
+}

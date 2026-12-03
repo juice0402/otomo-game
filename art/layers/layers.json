@@ -788,6 +788,78 @@
         340,
         578
       ]
+    },
+    "CH02_READ_BASE_BACKN": {
+      "file": "CH02_READ_BASE_BACKN.png",
+      "anchor": [
+        450,
+        33,
+        725,
+        779
+      ]
+    },
+    "BG02_ROOM_NIGHT": {
+      "file": "BG02_ROOM_NIGHT.png",
+      "anchor": [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    },
+    "BG02_DESK_FG_NIGHT": {
+      "file": "BG02_DESK_FG_NIGHT.png",
+      "anchor": [
+        0,
+        812,
+        1536,
+        212
+      ]
+    },
+    "CH02_READ_BLINK_02": {
+      "file": "CH02_READ_BLINK_02.png",
+      "anchor": [
+        724,
+        294,
+        168,
+        57
+      ]
+    },
+    "CH02_READ_BLINK_02_NIGHT": {
+      "file": "CH02_READ_BLINK_02_NIGHT.png",
+      "anchor": [
+        724,
+        294,
+        168,
+        57
+      ]
+    },
+    "CH02_READ_BLINK_03": {
+      "file": "CH02_READ_BLINK_03.png",
+      "anchor": [
+        724,
+        294,
+        168,
+        57
+      ]
+    },
+    "CH02_READ_BLINK_03_NIGHT": {
+      "file": "CH02_READ_BLINK_03_NIGHT.png",
+      "anchor": [
+        724,
+        294,
+        168,
+        57
+      ]
+    },
+    "BG02_WINDOW_NIGHT": {
+      "file": "BG02_WINDOW_NIGHT.png",
+      "anchor": [
+        0,
+        0,
+        340,
+        578
+      ]
     }
   }
 }

@@ -1,0 +1,18 @@
+{
+  "about": "こはるの窓の外・部屋の季節と天気（12/3 夜・docs/recipe.md の「季節・天気」と同じ順。しおりの bg01 と同じ形）",
+  "name": "bg02-window-winter-night",
+  "kind": "bg",
+  "char": "ch02",
+  "date": "2026-12-03",
+  "title": "こはるの窓の外・冬の夜",
+  "from": "bg02-window-winter-day",
+  "from_note": "こはるの承認待ちの絵（12/3 夜 Claude の点検で合格）",
+  "refs": [
+    [
+      "bg02-window-night",
+      "こはるの窓の外・春の夜（明かりの見本）"
+    ]
+  ],
+  "change": "昼の絵を夜に：明かりは承認済みの春の夜にそろえる（空・街灯・家の窓の灯り）",
+  "english": "Edit this image. Turn this daytime scene into the same scene at night, nothing else. For the lighting, match the reference image (the approved night version of this same view): the same deep blue night sky, the same warm street-lamp glow in the same places, the same softly lit house windows, and the same overall darkness and colors. Keep every house, roof, tree, branch, leaf and hill exactly as they are in this image, with the same shapes and in the same places. No sunlight and no sun shadows."
+}

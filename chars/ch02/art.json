@@ -383,7 +383,26 @@
         "down": 24
       }
     },
-    "parts": []
+    "parts": [
+      {
+        "id": "CH02_READ_BLINK_02",
+        "src": "ch02-read-blink-02",
+        "shape": "blink"
+      },
+      {
+        "id": "CH02_READ_BLINK_03",
+        "src": "ch02-read-blink-03",
+        "shape": "blink",
+        "specks": [
+          [
+            766,
+            347,
+            773,
+            353
+          ]
+        ]
+      }
+    ]
   },
   "outfits": [],
   "motion": {

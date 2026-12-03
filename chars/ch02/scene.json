@@ -480,7 +480,10 @@
   },
   "blink": {
     "on": "CH02_READ_BASE",
-    "frames": []
+    "frames": [
+      "CH02_READ_BLINK_02",
+      "CH02_READ_BLINK_03"
+    ]
   },
   "face": {
     "on": "CH02_READ_BASE",

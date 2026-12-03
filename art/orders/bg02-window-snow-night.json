@@ -1,0 +1,18 @@
+{
+  "about": "こはるの窓の外・部屋の季節と天気（12/3 夜・docs/recipe.md の「季節・天気」と同じ順。しおりの bg01 と同じ形）",
+  "name": "bg02-window-snow-night",
+  "kind": "bg",
+  "char": "ch02",
+  "date": "2026-12-03",
+  "title": "こはるの窓の外・雪がつもった冬の夜",
+  "from": "bg02-window-winter-night",
+  "from_note": "こはるの承認待ちの絵（12/3 夜 Claude の点検で合格）",
+  "refs": [
+    [
+      "bg02-window-snow-day",
+      "こはるの窓の外・雪の昼（雪の見本）"
+    ]
+  ],
+  "change": "冬の夜に、参考の絵（雪の昼）と同じ雪をつもらせる・明かりは夜のまま",
+  "english": "Edit this image. Add the same thin layer of fresh snow as in the reference image (the same view in daytime after snow), in the same places and the same amount: snow on the roof tiles, along the bare branches, on the evergreen trees and hedges, on the ground between the houses, and a light dusting on the distant hills. Keep the night lighting of this image exactly: the same night sky, the same warm street-lamp glow and the same lit windows; the snow is softly lit by them. No falling snowflakes in the air. Keep every house, roof, tree trunk, branch, hill and the window view exactly as they are, with the same shapes and in the same places."
+}

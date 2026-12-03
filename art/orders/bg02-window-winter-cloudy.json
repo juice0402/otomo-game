@@ -1,0 +1,13 @@
+{
+  "about": "こはるの窓の外・部屋の季節と天気（12/3 夜・docs/recipe.md の「季節・天気」と同じ順。しおりの bg01 と同じ形）",
+  "name": "bg02-window-winter-cloudy",
+  "kind": "bg",
+  "char": "ch02",
+  "date": "2026-12-03",
+  "title": "こはるの窓の外・冬のくもり",
+  "from": "bg02-window-winter-day",
+  "from_note": "こはるの承認待ちの絵（12/3 夜 Claude の点検で合格）",
+  "refs": [],
+  "change": "天気だけくもりに：灰色がかった白い空・日ざしと影をけす・少し暗く少しつめたく",
+  "english": "Edit this image. Change the weather to a soft, calm overcast day, nothing else. The sky becomes an even, pale grey-white overcast sky with soft cloud texture and no blue. Remove the direct sunlight and every sharp shadow; everything is lit by soft, even, diffused daylight with very gentle soft shadows. Slightly dimmer and slightly cooler than now, still calm and pleasant, not gloomy. Keep every house, every leaf and blossom, roof, tree trunk, branch, hill and the window view exactly as they are, with the same shapes and in the same places."
+}
