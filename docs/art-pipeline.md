@@ -3,7 +3,7 @@
 絵を足す・直すときは、この順番で。12/1 に「こっちを見る」のずれ・夜の輪郭の光る線・夜に浮く花びらを直したときのやり方と、12/2 に明け方の毛先の光・時間帯の明るさを外にそろえたときのやり方を、そのままくり返せる形にしたもの。
 
 ## 流れ（新しい絵が届いたら）
-1. **頼む**：Codex に art-irai で（固定文と発注票は `docs/art-direction.md`。省略・再解釈しない）。届いた PNG は緑の背景のまま `art/source/<名前>.png` に置く
+1. **頼む**：Codex に art-irai で。依頼書は `tools/art/make_order.py` で作る（固定文・見た目の決まり・発注票が抜けなく入る。手順は `docs/recipe.md`）。届いたら `tools/check/check_look.py` で作品の基準にそろっているかを見て、PNG は緑の背景のまま `art/source/<名前>.png` に置く
 2. **測る**：`python3 tools/art/measure.py face <名前>`（表情）・`night <四角>`（粒の夜の倍率）・`grid <名前> <四角>`（方眼のアップ）
 3. **書く**：`chars/<場面>/art.json`（絵の作り方・座標）と `chars/<場面>/scene.json`（画面に出す層・粒・表情）
 4. **作る**：`python3 tools/art/make_layers.py` → `node tools/build.mjs`
@@ -126,11 +126,8 @@
 - 画像は `--out`（ふだんは /tmp/otomo-check）。PR には数字を書き、画像はしょーくんに見せるときだけ
 
 ## 新しいキャラ（こはる・あおい）を足すとき
-1. 完成画面（KV）の承認 → 切り分け（部屋・人・窓・小物）→ 表情と夜（仕様書 §13 の順。基準の絵の承認の前に差分をたくさん作らない）
-2. `chars/ch02/` に `art.json` と `scene.json` を ch01 から写して、ID（CH02_…・部屋がちがえば BG02_…）・`src`・座標を書きかえる
-3. `measure.py grid <KV の名前> <四角>` で目じり・目がしら・口の角を読み、`face.eyes`・`face.mouth` に
-4. `make_layers.py chars/ch02/art.json`。いまの `build.mjs` は場面1つ（`SCENES` の先頭）なので、キャラの切りかえは「2 生活のしん」のときに作る
-5. 点検の `--art chars/ch02/art.json`
+- 手順は `docs/recipe.md` の「新しいキャラ」（`tools/art/new_char.py` でひな形・完成画面 → 人だけ → キャラの基準 look.json → 層・光・動き → 表情・服）
+- いまの `build.mjs` は場面1つ（`SCENES` の先頭）なので、キャラの切りかえは足すときに作る
 
 ## わかったこと（落とし穴）
 - CSS の mix-blend-mode（multiply・screen・color）は Safari で効かないことがある → 時間の色は絵に焼きこむ（bake.js）

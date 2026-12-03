@@ -54,6 +54,7 @@
 | `audio/bgm/` | BGM の部品（`tools/bgm/make_parts.py --out audio/bgm` で作る・手で直さない）：1音ずつの音（ピアノ・エレピ 14 音・チェレスタ・ビブラフォン 6 音）・ループ（パッド昼夜 16 小節・休憩のギター 16 小節・リズム 24 小節）・`bgm.json`（高さ・大きさ・ループの長さ）。全部で 6.1MB（ゲームは音を入れたときに、いる物だけ読む） |
 | `tools/bgm/` | BGM の作り方（`README.md`）・部品を作る `make_parts.py`・ためしのページ `try/`（しょーくんが聞いて「とてもいい曲」） |
 | `docs/art-pipeline.md` | **絵の作り方のしくみ**：流れ・art.json・表情の差分・夜の版・粒の夜の色・点検・新しいキャラの足し方・落とし穴 |
+| `docs/recipe.md` | **同じ作り方で足す手順**（12/3）：いつもの流れ（依頼のメモ → 依頼書 → 点検 → 組みこむ → しょーくんの OK）・種類ごと・新しいキャラ・季節と天気・基準を変えるとき |
 
 ## 絵と字
 | 場所 | 役目 |
@@ -65,7 +66,13 @@
 | `tools/art/measure.py` | 組みこむ前に測る：表情の絵のずれ（眉・鼻・くちびる・目）と方眼のアップ・好きな所の方眼・夜／昼の明るさの比（粒の夜の倍率） |
 | `tools/art/make_sun_mask.py` | 陽だまりの地図：fx.suns の1つにつき `art/web/FX_SUN_*.png`（白＋とうめい度）。spots＝机・壁（近くより明るい暖かい所。min_l より暗い所〔椅子の木〕は外す）／area＝本棚・ブランケット（柄を拾わないよう、ぼかした広い形）。四角のふちはうすく。机はマグをぬいた机の手前の層・ほかは部屋の層から |
 | `tools/art/make_tree_flex.py` | 窓の外の木のゆれ方の地図 `art/web/FX_TREE_FLEX.png`：木の場所は scene の fx.trees.zones（手で決めた・base＝幹のつけねから遠いほど大きく・green は黄緑の葉だけ）。keep（家・電柱・塀・道）は動かさない・keep_any は桜だけに効く |
-| `tools/art/make_person_flex.py` | 人の動きの地図 `art/web/FX_PERSON_FLEX.png`（人の層の四角と同じ大きさ）：art.json の motion（髪は hair_below より上の茶色・頭＝髪と chin より上の肌・首は neck でなめらかに・毛先は sway_rows で 0→1・still の四角〔顔の差分〕はゆらさない）。人の形は Codex の人だけの絵の緑でない所。`--show <png>` で地図を色にして重ねた絵 |
+| `tools/art/make_person_flex.py` | 人の動きの地図 `art/web/FX_PERSON_FLEX.png`（人の層の四角と同じ大きさ）：art.json の motion（髪は hair_below より上の茶色〔キャラの髪の色で hair_lum・hair_rb を変えられる〕・頭＝髪と chin より上の肌・首は neck でなめらかに・毛先は sway_rows で 0→1・still の四角〔顔の差分〕はゆらさない）。人の形は Codex の人だけの絵の緑でない所。`--show <png>` で地図を色にして重ねた絵 |
+| `art/standard.json` | **作品の基準**（全キャラ・全場面）：机の線・頭の高さとはば・目の高さとはば・光の向きなし・はみ出した細い毛なし・描きこみ・カメラの目印。値は承認済みのしおりで測った。`check_look.py` が読む |
+| `chars/<キャラ>/look.json` | **キャラの基準**：しょーくんが OK した人だけの絵から `check_look.py save` で作る（変えない所 keep・目・色・描きこみ）。これがないと服・表情は頼めない |
+| `art/order-kinds.json`・`art/orders/` | 依頼書の種類ごとのひな形（kv・person・outfit・expression・bg）と、1つずつの依頼のメモ（見本：`ch01-read-base2.json`・`ch01-read-winter2.json`） |
+| `tools/art/make_order.py` | art-irai の依頼書を作る：art-direction の固定文＋見た目の決まり＋種類のひな形＋依頼のメモ。`--to <art-irai>` で requests/otomo/ と sources/otomo/ に。基準のない服・表情・英文の日本語やまねる言い方で止まる |
+| `tools/art/new_char.py` | 新しいキャラのひな形（chars/<キャラ>/ の art.json・scene.json を ch01 から写して ID を替え、測りなおす所を todo に・最初の依頼のメモ） |
+| `tools/check/check_look.py` | **見た目の点検**（ブラウザなし・数秒）：person（人だけ・服）・scene（完成画面・部屋・窓のカメラと色）・save（キャラの基準を書く）。✅・⚠️・❌ と並べた画像（`/tmp/otomo-look`） |
 | `tools/art/tune_light.py` | 時間の表の明け方・夕方の行を、外の明るさにそろえる値（night と outside の強さ）を計算する。使い方は `docs/art-pipeline.md` の「外の明るさにそろえる」 |
 | `tools/check/check_art.py` | 点検（ブラウザで撮る・ゲームには入らない）：faces（表情で輪郭・髪が動かないか・0 が合格）・rim（夜のふち）・compare（前の版とピクセル）・perf（こま/秒と CPU）・light（明け方・夕方に部屋・人・机が外の明るさにそろって変わるか。時間の表を変えたら必ず） |
 | `art/layers/`・`art/web/` | 自動で作る（読まない・手で直さない） |

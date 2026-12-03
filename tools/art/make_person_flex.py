@@ -36,7 +36,9 @@ def main(cfg_path, show=None):
     person = ndimage.binary_opening(~green, iterations=1)
     # 肌（顔・耳・首・手）と髪（茶色で暗め）。髪は hair_below の行より上だけ（その下は服）
     skin = (r > 170) & (r - b > 25) & (g > 120) & person
-    hair = (lum < M.get("hair_lum", 150)) & (r - b > 8) & (r - b < 90) & ~skin & person & (ys < M["hair_below"])
+    # 髪の色の決め方はキャラごとに art.json の motion で変えられる（明るい髪・黒い髪のキャラ。ふだんはしおりの値）
+    rb0, rb1 = M.get("hair_rb", [8, 90])
+    hair = (lum < M.get("hair_lum", 150)) & (r - b > rb0) & (r - b < rb1) & ~skin & person & (ys < M["hair_below"])
     hair = ndimage.binary_opening(hair, iterations=1)
     # 頭：髪と、顔（chin の行より上の肌）。中の穴（目・口・眉）はうめる
     head = hair | (skin & (ys < M["chin"]))

@@ -1,0 +1,54 @@
+# 同じ作り方で足す（キャラ・服・表情・季節・天気・場面）
+
+12/3 しょーくん「この方法を再現できるように仕組みを確立してほしい」「そうしたらシーン別や人別も作品としてズレないから」。
+12/2〜12/3 に しおりで決まった作り方（描きなおし → 光と動きはコード）を、だれがいつやっても同じになる手順にしたもの。くわしい技は `docs/art-pipeline.md`、固定文は `docs/art-direction.md`。
+
+## 作り方のしん（変えない）
+- **絵（Codex）は「形と色」だけ**：人は正面のやわらかい一様な光・はみ出した細い毛なし・緑の背景。**光（窓の光・夕方・夜）と動き（呼吸・瞬き・首・髪）は Claude がコードで足す**
+- **前の承認済みの絵を元にした編集で頼む**（新しく描くと「変わりすぎ」になった＝12/2 の設定画3案）
+- **数でそろえる**：作品の基準 `art/standard.json`（全キャラ・全場面）とキャラの基準 `chars/<キャラ>/look.json`。届いた絵は `check_look.py` で、しょーくんに見せる前に点検
+- **承認の順番**（仕様書 §13）：完成画面 → 人だけ → （look.json を作る）→ 服・表情。基準の前に差分をたくさん作らない（`make_order.py` が止める）
+
+## いつもの流れ（どの絵も）
+1. **依頼のメモ**を書く：`art/orders/<名前>.json`（見本 `ch01-read-base2.json`＝人だけ・`ch01-read-winter2.json`＝服）。書くのは「何を変えるか」だけ：`name`・`kind`・`char`・`title`・`from`（元の絵）・`refs`・`change`（日本語ひとこと）・`english`（`Edit this image.` から始めて、変える所だけ）・足したい `check`・`avoid`・`memo`
+2. **依頼書を作る**：`python3 tools/art/make_order.py art/orders/<名前>.json --to <art-irai>`（固定文・作品の見た目の決まり・発注票・点検・Avoid が自動で入る。元の絵も sources/otomo/ に写る）→ art-irai の PR（自動でマージ）→ issue #3 に `@codex`（パスを書く。`claude/game-art-rule.md` の流れ）
+3. **届いたら点検**（依頼書の「届いたら」の行のとおり）：
+   - 人・服：`python3 tools/check/check_look.py person <名前> --char <キャラ>`（服は `--from <元の絵>`）
+   - 完成画面・部屋・窓：`python3 tools/check/check_look.py scene <名前> --from <元の絵>`
+   - 表情：`python3 tools/art/measure.py face <名前>`（顔ぜんたいが少し描きなおされるので、目と口だけ使う＝art-pipeline の「表情の差分」）
+   - ❌＝頼みなおし（`name` を `-2` にして english を直す）・⚠️＝並べた画像を目で見る・✅＝次へ
+4. **組みこむ**：PNG を `art/source/` → `chars/<キャラ>/art.json`・`scene.json` → `python3 tools/art/make_layers.py` →（人を変えたら）`python3 tools/art/make_person_flex.py` → `node tools/build.mjs`
+5. **ゲームで点検**：`python3 tools/check/check_art.py all --ref main`（faces 0・compare で変えていない所 0・light）。昼・夜 × いる・いない
+6. **しょーくんに見せる**：check_look の並べた画像＋ゲームの画面（試作のページ）。大事な絵はしょーくんの OK で決まる
+7. **残す**：素材台帳 `docs/asset-manifest.json` に1行・依頼書の「Claude の確認」・人だけの絵の OK のあとは `check_look.py save`（キャラの基準）
+
+## 種類ごと
+| kind | 何 | 元の絵 | 点検 | OK |
+| --- | --- | --- | --- | --- |
+| `kv` | 完成画面（新しいキャラ・新しい場面） | 承認済みの完成画面（部屋・カメラの正本） | scene（カメラ）＋目 | しょーくん |
+| `person` | 人だけ（基準ポーズ） | 承認された完成画面 | person（机の線・頭・光・毛） | しょーくん → `save` |
+| `outfit` | 服 | そのキャラの人だけの絵 | person `--from`（首から上が動いていない） | しょーくん |
+| `expression` | 表情・瞬き | そのキャラの人だけの絵 | measure.py face → check_art faces 0 | 大事な表情はしょーくん |
+| `bg` | 部屋・窓の外（季節・天気・時刻） | 承認済みの部屋・窓の絵 | scene（カメラ・色の強さ） | しょーくん |
+種類ごとの決まった文は `art/order-kinds.json`（変えるときは、しょーくんの OK のあと。前の依頼書とくらべる）。
+
+## 新しいキャラ（こはる・あおい）
+1. `python3 tools/art/new_char.py ch02 --name こはる` → `chars/ch02/`（art.json・scene.json を ch01 から写す。測りなおす所は art.json の `todo`）と最初の依頼のメモ `art/orders/ch02-spring-kv.json`
+2. 承認済みの設定画のそのキャラの列を `art/references/ch02_ref.png` に（しおりの `ch01_ref.png` と同じ切り方）
+3. **完成画面**：依頼のメモの english を書く（設定画どおりの見た目を英語で。人だけ替えて、部屋・机・カメラ・机の線はしおりの完成画面のまま）→ 依頼 → `check_look.py scene ch02-spring-kv --from ch01-spring-kv3a`（カメラ）→ しょーくんの OK
+4. **人だけ**：`kind person`・`from` は OK の出た完成画面 → `check_look.py person ch02-read-base --char ch02`（頭の高さ・はば・光・毛が作品の基準に入っているか）→ しょーくんの OK
+5. **目を測る**：`measure.py grid ch02-read-base <顔の四角>` で目じり・目がしら・口の角 → art.json の face → もう一度 `check_look.py person`（目の高さ・はばが基準に入っているか）
+6. **キャラの基準**：`python3 tools/check/check_look.py save ch02-read-base --char ch02 --name こはる --kv ch02-spring-kv` → `chars/ch02/look.json`（ここから服・表情が頼める）
+7. **層と光と動き**：art.json の todo を測って書く → make_layers → `light_add` はしおりと同じ値から（同じ部屋なら窓の向き `dir` もそのまま）→ make_person_flex（髪の色がちがえば motion の hair_lum・hair_rb）→ 「人のキワ」「夜の版」の点検
+8. **表情・服**：瞬き（半・閉）→ こっちを見る・話す → 気分（soft・shy・laugh）→ 部屋着・季節の服。どれもそのキャラの人だけの絵から
+9. **生活と台本**：`chars/ch02/life.json`・`lines.json` は仕様書 §3 のそのキャラの設定から Claude が書く（形は `docs/lines.md`）。キャラの切りかえは build.mjs の SCENES に足すとき
+
+## 季節・天気（場面）
+- 窓の外・部屋の季節や天気の絵は `kind bg`。元の絵は承認済みの春の絵（`bg01-window-spring-day` など）。変えるのは季節・天気のもの（葉・空・雪・ぬれた道）だけ。カメラは `check_look.py scene --boxes "<家や道の四角>"`（窓の外は部屋の目印が見えないので、変わらない家・塀・電柱の四角を書く）
+- 時間の色（`src/data/daylight.js`）は場面ごとに変えない。くもり・雨は陽だまりと窓の光（`light_add`・時間の表の `rim`）を弱めるコード
+- 雨・雪・花びらは粒（コード）。夜の色は `measure.py night`
+- 色の強さが元の絵より ±20% より大きいと ⚠️（ほかの絵とならべて浮かないか見る）
+
+## 基準を変えるとき
+- 基準（`art/standard.json`・`look.json`・`order-kinds.json`・art-direction の固定文）は、しょーくんが新しい見た目を OK したときだけ変える。変えたら、承認済みの絵がぜんぶ ✅ のままか `check_look.py` でたしかめる
+- 12/3 の確かめ：描きなおしたしおり（人だけ・服3つ）は ✅、前の絵（窓の光のふち・細い毛）は ❌（光のふち 1.41〜1.54・細い毛 0.98〜1.01）。部屋の絵のカメラは 0〜0.5px

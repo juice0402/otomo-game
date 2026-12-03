@@ -1,0 +1,43 @@
+{
+  "about": "このキャラの基準（tools/check/check_look.py save で、しょーくんが OK した人だけの絵から作った）。服・表情・季節の絵は、これとそろっているかを点検する。手順は docs/recipe.md",
+  "char": "ch01",
+  "name": "しおり",
+  "approved": "2026-12-02",
+  "base": "ch01-read-base2",
+  "kv": "ch01-spring-kv3a",
+  "keep": [
+    700,
+    77,
+    1065,
+    401
+  ],
+  "head_top": 83,
+  "head_width": 336,
+  "eyes": {
+    "y": 306.625,
+    "span": 152.0
+  },
+  "light": {
+    "rim": 0.959,
+    "bright_edge": 0.0,
+    "lr": 0.011,
+    "thin_per_edge": 0.625
+  },
+  "render": {
+    "hf": 7.432,
+    "sat": 0.422,
+    "con": 51.062
+  },
+  "palette": {
+    "hair": [
+      39.6,
+      15.6,
+      15.1
+    ],
+    "skin": [
+      82.0,
+      16.7,
+      22.8
+    ]
+  }
+}
