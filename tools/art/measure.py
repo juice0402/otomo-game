@@ -134,7 +134,15 @@ def night(args):
     else:
         day, nite = day_room, next(k for k in layers if k.endswith("_ROOM_NIGHT"))
         area &= rd[..., 3] > 250
-    d, n = rgba(day)[..., :3][area], rgba(nite)[..., :3][area]
+    def full(k):  # 窓の外の層はガラスの外わくだけ（12/3）→ 部屋と同じ大きさに置きなおす
+        im = rgba(k)
+        if im.shape[:2] == rd.shape[:2]:
+            return im
+        x, y, w, h = layers[k]["anchor"]
+        out = np.zeros(rd.shape)
+        out[y:y + h, x:x + w] = im
+        return out
+    d, n = full(day)[..., :3][area], full(nite)[..., :3][area]
     r = np.median(n, 0) / np.maximum(np.median(d, 0), 1)
     print(f"{args.layer} の夜/昼（{int(area.sum())} 点）: {[round(float(v), 2) for v in r]}  昼 {np.median(d, 0).round(0)} → 夜 {np.median(n, 0).round(0)}")
 

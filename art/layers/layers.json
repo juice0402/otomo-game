@@ -39,123 +39,6 @@
         1024
       ]
     },
-    "BG01_WINDOW_SPRING_DAY": {
-      "file": "BG01_WINDOW_SPRING_DAY.png",
-      "anchor": [
-        0,
-        0,
-        1536,
-        1024
-      ]
-    },
-    "BG01_WINDOW_SUMMER_DAY": {
-      "file": "BG01_WINDOW_SUMMER_DAY.png",
-      "anchor": [
-        0,
-        0,
-        1536,
-        1024
-      ]
-    },
-    "BG01_WINDOW_AUTUMN_DAY": {
-      "file": "BG01_WINDOW_AUTUMN_DAY.png",
-      "anchor": [
-        0,
-        0,
-        1536,
-        1024
-      ]
-    },
-    "BG01_WINDOW_WINTER_DAY": {
-      "file": "BG01_WINDOW_WINTER_DAY.png",
-      "anchor": [
-        0,
-        0,
-        1536,
-        1024
-      ]
-    },
-    "BG01_WINDOW_SPRING_CLOUDY": {
-      "file": "BG01_WINDOW_SPRING_CLOUDY.png",
-      "anchor": [
-        0,
-        0,
-        1536,
-        1024
-      ]
-    },
-    "BG01_WINDOW_SUMMER_CLOUDY": {
-      "file": "BG01_WINDOW_SUMMER_CLOUDY.png",
-      "anchor": [
-        0,
-        0,
-        1536,
-        1024
-      ]
-    },
-    "BG01_WINDOW_AUTUMN_CLOUDY": {
-      "file": "BG01_WINDOW_AUTUMN_CLOUDY.png",
-      "anchor": [
-        0,
-        0,
-        1536,
-        1024
-      ]
-    },
-    "BG01_WINDOW_WINTER_CLOUDY": {
-      "file": "BG01_WINDOW_WINTER_CLOUDY.png",
-      "anchor": [
-        0,
-        0,
-        1536,
-        1024
-      ]
-    },
-    "BG01_WINDOW_SNOW_DAY": {
-      "file": "BG01_WINDOW_SNOW_DAY.png",
-      "anchor": [
-        0,
-        0,
-        1536,
-        1024
-      ]
-    },
-    "BG01_WINDOW_SUMMER_NIGHT": {
-      "file": "BG01_WINDOW_SUMMER_NIGHT.png",
-      "anchor": [
-        0,
-        0,
-        1536,
-        1024
-      ]
-    },
-    "BG01_WINDOW_AUTUMN_NIGHT": {
-      "file": "BG01_WINDOW_AUTUMN_NIGHT.png",
-      "anchor": [
-        0,
-        0,
-        1536,
-        1024
-      ]
-    },
-    "BG01_WINDOW_WINTER_NIGHT": {
-      "file": "BG01_WINDOW_WINTER_NIGHT.png",
-      "anchor": [
-        0,
-        0,
-        1536,
-        1024
-      ]
-    },
-    "BG01_WINDOW_SNOW_NIGHT": {
-      "file": "BG01_WINDOW_SNOW_NIGHT.png",
-      "anchor": [
-        0,
-        0,
-        1536,
-        1024
-      ]
-    },
     "BG01_ROOM_CLOUDY": {
       "file": "BG01_ROOM_CLOUDY.png",
       "anchor": [
@@ -426,15 +309,6 @@
         191
       ]
     },
-    "BG01_WINDOW_NIGHT": {
-      "file": "BG01_WINDOW_NIGHT.png",
-      "anchor": [
-        0,
-        0,
-        1536,
-        1024
-      ]
-    },
     "BG01_PROP_MUG_NIGHT": {
       "file": "BG01_PROP_MUG_NIGHT.png",
       "anchor": [
@@ -640,6 +514,132 @@
         366,
         62,
         37
+      ]
+    },
+    "BG01_WINDOW_SPRING_DAY": {
+      "file": "BG01_WINDOW_SPRING_DAY.png",
+      "anchor": [
+        908,
+        0,
+        628,
+        538
+      ]
+    },
+    "BG01_WINDOW_SUMMER_DAY": {
+      "file": "BG01_WINDOW_SUMMER_DAY.png",
+      "anchor": [
+        908,
+        0,
+        628,
+        538
+      ]
+    },
+    "BG01_WINDOW_AUTUMN_DAY": {
+      "file": "BG01_WINDOW_AUTUMN_DAY.png",
+      "anchor": [
+        908,
+        0,
+        628,
+        538
+      ]
+    },
+    "BG01_WINDOW_WINTER_DAY": {
+      "file": "BG01_WINDOW_WINTER_DAY.png",
+      "anchor": [
+        908,
+        0,
+        628,
+        538
+      ]
+    },
+    "BG01_WINDOW_SPRING_CLOUDY": {
+      "file": "BG01_WINDOW_SPRING_CLOUDY.png",
+      "anchor": [
+        908,
+        0,
+        628,
+        538
+      ]
+    },
+    "BG01_WINDOW_SUMMER_CLOUDY": {
+      "file": "BG01_WINDOW_SUMMER_CLOUDY.png",
+      "anchor": [
+        908,
+        0,
+        628,
+        538
+      ]
+    },
+    "BG01_WINDOW_AUTUMN_CLOUDY": {
+      "file": "BG01_WINDOW_AUTUMN_CLOUDY.png",
+      "anchor": [
+        908,
+        0,
+        628,
+        538
+      ]
+    },
+    "BG01_WINDOW_WINTER_CLOUDY": {
+      "file": "BG01_WINDOW_WINTER_CLOUDY.png",
+      "anchor": [
+        908,
+        0,
+        628,
+        538
+      ]
+    },
+    "BG01_WINDOW_SNOW_DAY": {
+      "file": "BG01_WINDOW_SNOW_DAY.png",
+      "anchor": [
+        908,
+        0,
+        628,
+        538
+      ]
+    },
+    "BG01_WINDOW_SUMMER_NIGHT": {
+      "file": "BG01_WINDOW_SUMMER_NIGHT.png",
+      "anchor": [
+        908,
+        0,
+        628,
+        538
+      ]
+    },
+    "BG01_WINDOW_AUTUMN_NIGHT": {
+      "file": "BG01_WINDOW_AUTUMN_NIGHT.png",
+      "anchor": [
+        908,
+        0,
+        628,
+        538
+      ]
+    },
+    "BG01_WINDOW_WINTER_NIGHT": {
+      "file": "BG01_WINDOW_WINTER_NIGHT.png",
+      "anchor": [
+        908,
+        0,
+        628,
+        538
+      ]
+    },
+    "BG01_WINDOW_SNOW_NIGHT": {
+      "file": "BG01_WINDOW_SNOW_NIGHT.png",
+      "anchor": [
+        908,
+        0,
+        628,
+        538
+      ]
+    },
+    "BG01_WINDOW_NIGHT": {
+      "file": "BG01_WINDOW_NIGHT.png",
+      "anchor": [
+        908,
+        0,
+        628,
+        538
       ]
     }
   }

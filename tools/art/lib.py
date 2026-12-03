@@ -233,10 +233,13 @@ def match_stats(src, ref, src_mask, ref_mask):
     return np.clip(out, 0, 255)
 
 
-def save(id_, rgb, alpha, layers, crop=True, like=None):
-    """like＝この すけ具合 と同じ四角で切る（昼・夜・光のふちを同じ四角にそろえる）"""
+def save(id_, rgb, alpha, layers, crop=True, like=None, box=None):
+    """like＝この すけ具合 と同じ四角で切る（昼・夜・光のふちを同じ四角にそろえる）。box＝この四角 [x, y, w, h] で切る（窓の外＝ガラスの所だけ）"""
     h, w = alpha.shape
-    if crop:
+    if box is not None:
+        x0, y0 = box[0], box[1]
+        x1, y1 = x0 + box[2], y0 + box[3]
+    elif crop:
         ys, xs = np.nonzero((alpha if like is None else like) > 0.01)
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
     else:

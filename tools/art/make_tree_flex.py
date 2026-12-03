@@ -24,7 +24,7 @@ def main():
     meta = json.loads((ROOT / "art/layers/layers.json").read_text())
     gx, gy, gw, gh = scene.get("glass") or meta["glass"]
     im = np.asarray(Image.open(ROOT / "art/layers" / meta["layers"]["BG01_WINDOW_SPRING_DAY"]["file"]).convert("RGB")).astype(np.float32) / 255
-    g = im[gy:gy + gh, gx:gx + gw]
+    g = im if im.shape[:2] == (gh, gw) else im[gy:gy + gh, gx:gx + gw]  # 窓の外の層は 12/3 からガラスの外わくだけ
     r, gr, b = g[..., 0], g[..., 1], g[..., 2]
     sat = g.max(2) - g.min(2)
     green = gaussian_filter(np.clip(((gr - b) - 0.06) / 0.08, 0, 1) * np.clip((sat - 0.12) / 0.08, 0, 1), 2)

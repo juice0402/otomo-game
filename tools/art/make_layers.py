@@ -79,7 +79,8 @@ def main(cfg_path):
     glass = (ra < 0.01) & (pa0 < 0.01)
     win_src = load(cfg["window"]["src"])
     win_c = match_stats(win_src, kv, glass, glass)
-    save(cfg["window"]["id"], win_c, np.ones(ra.shape, np.float32), layers, crop=False)
+    # 窓の外はガラスの所だけ見えるので、ガラスの外わくで切って保存する（12/3 最適化：ファイルが 1/4 くらい）。外わくは最後に決まるので、保存はあと
+    win_saves = [(cfg["window"]["id"], win_c)]
     # 季節・天気の窓の外（12/3・src/world.js）：春の昼と同じ式（a×色＋b）で色を合わせる（季節の色のちがいは残す）
     WD = cfg.get("world", {})
     win_ab = [(kv[..., c][glass].std() / (win_src[..., c][glass].std() + 1e-6), 0.0) for c in range(3)]
@@ -87,10 +88,10 @@ def main(cfg_path):
     for v in WD.get("window_day", []):
         if has(v["src"]):
             s = load(v["src"])
-            save(v["id"], np.clip(np.stack([a * s[..., c] + b for c, (a, b) in enumerate(win_ab)], 2), 0, 255), np.ones(ra.shape, np.float32), layers, crop=False)
+            win_saves.append((v["id"], np.clip(np.stack([a * s[..., c] + b for c, (a, b) in enumerate(win_ab)], 2) + 0.5, 0, 255).astype(np.uint8)))
     for v in WD.get("window_night", []):  # 夜は春の夜と同じ（そのまま）
         if has(v["src"]):
-            save(v["id"], load(v["src"]), np.ones(ra.shape, np.float32), layers, crop=False)
+            win_saves.append((v["id"], np.clip(load(v["src"]) + 0.5, 0, 255).astype(np.uint8)))
     # 部屋のくもり（陽だまりなし）：昼の部屋と同じ式で色を合わせる
     room_ab = [tuple(np.polyfit(despill(room)[..., c][keep], kv[..., c][keep], 1)) for c in range(3)]
     room_vars = []
@@ -355,7 +356,7 @@ def main(cfg_path):
         save(cfg["desk"]["night"], rn_c * (1 - w3) + edge * ratio * w3, da, layers)
         glass_alphas.append(rna)
     if wn is not None:
-        save(wn_cfg["id"], wn, np.ones(ra.shape, np.float32), layers, crop=False)
+        win_saves.append((wn_cfg["id"], wn))
 
     # 小物の夜：夜の色をのせる
     for p, rgb, a in props:
@@ -397,8 +398,11 @@ def main(cfg_path):
             feature_patch(kv, layers, part["src"], part["id"], regions, M, t, keep_hair=hair, specks=part.get("specks", ()), night=night,
                           tint_regions=tints, eye_core=core, sharp=R.get("sharp"))
 
+    G = glass_box(*glass_alphas)
+    for id_, rgb in win_saves:  # 窓の外（春・季節・くもり・雪・夜）：ガラスの外わくだけ
+        save(id_, rgb.astype(np.float32), np.ones(ra.shape, np.float32), layers, box=G)
     meta = {"base_size": [kv.shape[1], kv.shape[0]], "from": f"art/source（Codex の絵）・色は {cfg['kv']}", "desk_y": desk_y,
-            "glass": glass_box(*glass_alphas), "layers": layers}
+            "glass": G, "layers": layers}
     (OUT / "layers.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     export_web(layers, cfg.get("web", {}))
 
