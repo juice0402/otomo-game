@@ -68,8 +68,9 @@ def main(cfg_path, show=None):
     # G：人の形（ふちは少しなめらかに）
     G = ndimage.gaussian_filter(person.astype(np.float32), 0.7)
     out = np.stack([R, G, B, np.ones_like(R)], 2)
-    Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(ROOT / "art/web/FX_PERSON_FLEX.png")
-    print(f"art/web/FX_PERSON_FLEX.png {w}x{h}  髪 {int(hair.sum())} 点・頭 {int(head.sum())} 点")
+    dst = json.loads((Path(cfg_path).parent / "scene.json").read_text(encoding="utf-8"))["motion"]["flex"]  # キャラごと（scene の motion.flex）
+    Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(ROOT / dst)
+    print(f"{dst} {w}x{h}  髪 {int(hair.sum())} 点・頭 {int(head.sum())} 点")
     if show:
         base = lay[..., :3] * a[..., None] + 255 * (1 - a[..., None])
         vis = base * 0.45

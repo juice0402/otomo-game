@@ -6,9 +6,10 @@
 - 白い点＋とうめい度（A＝陽だまりの強さ）の PNG。ゲームはこの形の中だけで光と影をゆらす（src/light.js）
 - 範囲と外す所は fx.suns の rect・skip・cloth
 
-使い方: python3 tools/art/make_sun_mask.py
+使い方: python3 tools/art/make_sun_mask.py [キャラ]（ふだんは ch01。12/3 こはるから：キャラの scene.json と art.json の kv を使う）
 """
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -16,8 +17,10 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 
 ROOT = Path(__file__).resolve().parents[2]
-SCENE = ROOT / "chars/ch01/scene.json"
-KV = ROOT / "art/source/ch01-spring-kv.png"
+CHAR = next((a for a in sys.argv[1:] if not a.startswith("-")), "ch01")
+SCENE = ROOT / f"chars/{CHAR}/scene.json"
+# しおりは最初の完成画面で測った（陽だまりの形は変えていない）。ほかのキャラは art.json の kv
+KV = ROOT / ("art/source/ch01-spring-kv.png" if CHAR == "ch01" else f"art/source/{json.loads((ROOT / f'chars/{CHAR}/art.json').read_text())['kv']}.png")
 LAYERS = ROOT / "art/layers"
 
 
