@@ -347,7 +347,22 @@ def main(cfg_path):
         lo = 0.3 * o_in[..., 0] + 0.59 * o_in[..., 1] + 0.11 * o_in[..., 2]
         hl = 0.3 * P[hair][:, 0] + 0.59 * P[hair][:, 1] + 0.11 * P[hair][:, 2]
         ratio = (P[hair] / np.maximum(hl, 1)[:, None]).mean(0) if hair.any() else np.array([1.1, 0.95, 0.85])
-        k = np.clip((o_in[..., 1] - (o_in[..., 0] + o_in[..., 2]) / 2) / 10, 0, 1) * (near & (lo < 150))
+        lo_cap = 150
+        if O.get("strands"):
+            # 12/4 こはる：髪が赤みの茶（R−G 34〜68）で上の見分け（R−G 45 まで）に入らない。フードがなくなると細いおくれ毛が緑の背景の上になり、
+            # 緑がかった毛先が残った → 人の層で頭の髪とつながった赤茶の所（赤みをゆるく）のまわりも、緑がかった点を髪の色に。服の色（青・グレー・ラベンダー）は緑がかっていないのでさわらない
+            loose = (pm > 0.9) & (lum < 150) & (P[..., 0] - P[..., 1] > 20) & (P[..., 0] - P[..., 1] < 72) & (P[..., 1] - P[..., 2] > 0) & (P[..., 1] - P[..., 2] < 40)
+            lb, _ = ndimage.label(loose)
+            lt = np.unique(lb[: O["below"] - band - 20][lb[: O["below"] - band - 20] > 0])
+            loose = np.isin(lb, lt)
+            near |= ndimage.binary_dilation(loose & (yy >= O["below"] - band), iterations=4)
+            hp = loose & (yy < O["below"] - band)
+            if hp.any():
+                ratio = (P[hp] / np.maximum(lum[hp], 1)[:, None]).mean(0)
+            lo_cap = O.get("strands_lo", 175)
+        k = np.clip((o_in[..., 1] - (o_in[..., 0] + o_in[..., 2]) / 2) / 10, 0, 1) * (near & (lo < lo_cap))
+        if O.get("strands"):  # 青みのある服（デニムの緑がかった青など）は髪にしない：緑の毛先は G が B よりはっきり大きい
+            k *= np.clip((o_in[..., 1] - o_in[..., 2] - 12) / 10, 0, 1)
         o_in = o_in * (1 - k[..., None]) + (lo[..., None] * ratio) * k[..., None]
         o_rgb = person_rgb * (1 - wo[..., None]) + o_in * wo[..., None]
         o_a = soften(raw, grow=0, blur=0.8)
