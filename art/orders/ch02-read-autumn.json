@@ -1,0 +1,19 @@
+{
+  "name": "ch02-read-autumn",
+  "kind": "outfit",
+  "char": "ch02",
+  "date": "2026-12-04",
+  "title": "こはる・描く：秋の服（人だけ・ほかは緑）（基準ポーズから）",
+  "from": "ch02-read-base",
+  "from_note": "承認済みの基準ポーズ",
+  "refs": [["ch02_ref", "承認済みの設定画のこはるの列"]],
+  "asset_id": "CH02_READ_AUTUMN",
+  "change": "服だけを秋のデニムのシャツ（大きめ・前を開けて下に白T・袖まくり）にする。フードとひもはなくす",
+  "check": "フードとひもが残っていない／デニムは中くらいの青で、夏の水色とまぎれない／前を開けた間から白T・袖は手首の少し上までまくっていて、手・ペン・タブレットは元のまま／胸ポケットに文字や印がない",
+  "english": "Edit this image. Change only her clothing: replace the terracotta hoodie (including its hood and white drawstrings) with an oversized, medium-blue washed denim button-up shirt with a classic collar and two plain chest pockets, worn open over a plain white crew-neck T-shirt. The long sleeves are loosely rolled up to a little above her wrists, and her hands stay exactly the same. Remove the hood completely so nothing bunches behind her neck.",
+  "avoid": "a low or open neckline; bare shoulders; a hood; logos or patches on the pockets",
+  "memo": [
+    "秋の昼の服（秋に着る・恋人になったら「お休みの日の服」にもえらべる）。12/4 しょーくんが2案から「デニムのシャツ」",
+    "フードがなくなって首もとがかわるので、取りこむときは below を小さく。夜の版は Claude が作る"
+  ]
+}

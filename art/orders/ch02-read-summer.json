@@ -1,0 +1,19 @@
+{
+  "name": "ch02-read-summer",
+  "kind": "outfit",
+  "char": "ch02",
+  "date": "2026-12-04",
+  "title": "こはる・描く：夏の服（人だけ・ほかは緑）（基準ポーズから）",
+  "from": "ch02-read-base",
+  "from_note": "承認済みの基準ポーズ",
+  "refs": [["ch02_ref", "承認済みの設定画のこはるの列"]],
+  "asset_id": "CH02_READ_SUMMER",
+  "change": "服だけを夏のシャツ（水色と白の細いストライプ・えりつき・ゆったりした半そで）にする。フードとひもはなくす",
+  "check": "フードとひもが残っていない／えりは首のまわりで自然・ボタンは上を1つ開けるくらい／半そでのすそから出た腕が自然で、手・ペン・タブレットは元のまま",
+  "english": "Edit this image. Change only her clothing: replace the terracotta hoodie (including its hood and white drawstrings) and the white T-shirt under it with a relaxed, slightly loose short-sleeved cotton button-up shirt with a soft collar, in thin vertical stripes of light sky blue and white. Only the top button is open, at a natural, modest neckline. The short sleeves end above her elbows, and her arms continue naturally to the same hands. Remove the hood completely so nothing bunches behind her neck.",
+  "avoid": "a low or open neckline; bare shoulders; sleeveless; a hood",
+  "memo": [
+    "夏の昼の服（夏に着る・恋人になったら「お休みの日の服」にもえらべる）。12/4 しょーくんが2案から「水色ストライプのシャツ」",
+    "フードがなくなって首もとがかわるので、取りこむときは below を小さく。夜の版は Claude が作る"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "about": "あおいの完成画面 A（仕様書 §3：都会の夜景・PC・間接照明・はんぺんのぬいぐるみ）。うしろの壁ぜんぶが大きな窓（町のビル）・右に望遠鏡とランプ・左に低い棚",
+  "name": "ch03-spring-kv-a",
+  "kind": "kv_room",
+  "char": "ch03",
+  "char_name": "あおい",
+  "title": "あおい・春の午後の完成画面 A（高層階・うしろの壁ぜんぶが窓）（部屋を構造から新しく・カメラと机の線と人の大きさはしおりの完成画面のまま）",
+  "from": "ch01-spring-kv3a",
+  "from_note": "承認済みの ch01 の完成画面（カメラ・机の線・人の大きさの正本。部屋は使わない）",
+  "refs": [
+    [
+      "ch03_ref",
+      "承認済みの設定画のあおいの列"
+    ]
+  ],
+  "asset_id": "CH03_SPRING_AFTERNOON_KV_A",
+  "change": "部屋を構造から新しく（壁・窓・窓の外・家具・机・小物）。人はあおい（設定画どおり・机の上のノートPC〔うしろが見える〕で仕事・手はPCのうしろでかくれる）。カメラの高さ・机の上のふちの線・人の大きさと位置はそのまま",
+  "english": "The person becomes Kashiwagi Aoi from the second image (the approved character design sheet for her): a 28-year-old woman with dark brown, shoulder-length, softly wavy hair with side-swept bangs, one side tucked behind her ear, drawn as neat bundled strands, small simple earrings, calm grey-brown eyes and a composed, gentle face. She wears a navy rib-knit crew-neck sweater with an open slate-blue cotton overshirt over it, and black over-ear headphones rest around her neck. She sits behind the desk working on a slim silver laptop that stands on the desk in front of her with its screen facing her, so we see only its plain silver back with one small round penguin sticker (no text, no logo, no cables). Her hands are on the keyboard behind the screen, hidden by the laptop; only her forearms are seen going down behind it. The top edge of the laptop screen is clearly above the far edge of the desk. She looks at the screen with a calm, focused, faintly soft smile. Natural adult proportions, calm and natural, not exaggerated. The room becomes her quiet apartment on a high floor of a city building, completely different from the previous room. The whole back wall behind her is a large floor-to-ceiling window with slim dark frames and evenly spaced straight vertical mullions; through it, a calm spring afternoon view over a modern city: distant office towers and apartment buildings under a pale blue sky with soft clouds. Thin sheer white curtains are gathered at the far left. In front of the window on the right: a small telescope on a tripod and a slim floor lamp with a warm, switched-off shade. On the left: a low dark-wood shelf with a few books, a small plain speaker and a potted plant. On the desk, besides the laptop: a matte black mug of black coffee, a small closed notebook, and a soft round penguin plush (grey back, white belly, small yellow beak and feet, about the size of the mug) sitting at the right end of the desk. Colors: light greige, warm grey, slate blue, deep navy and dark brown-grey; cool, calm and tidy, not oversaturated. Soft spring afternoon daylight comes in through the window, but not on her. No text anywhere, also not on the screen, the books or the buildings.",
+  "check": "窓わくがまっすぐで格子の間がそろっている／つながっていないコードがない／望遠鏡・ランプ・棚が床や机にきちんとのり、遠近感がそろっている／ペンギンのぬいぐるみが机にのっている／しおり・こはるの部屋の物（桜の道・花びん・本棚のブランケット・ピンボード・イーゼル）がない／字がない",
+  "avoid": "a messy room; cables; a big monitor that hides her; text on anything",
+  "memo": [
+    "12/4 しょーくん「次はあおい」。A・B の2案から OK をもらう（こはるの C・D と同じ）",
+    "届いたら：机の線・頭の高さとはば・目の高さを standard.json の scale と見る。部屋が新しいので check_look.py scene（目印）は使えない",
+    "手は PC のうしろでかくれる形（机のふちより上は人の層・PC の下のほうは小物）。夜は窓の外が夜景・間接照明（夜の絵はあとで）"
+  ],
+  "date": "2026-12-04"
+}

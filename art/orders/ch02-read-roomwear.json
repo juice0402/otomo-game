@@ -1,0 +1,19 @@
+{
+  "name": "ch02-read-roomwear",
+  "kind": "outfit",
+  "char": "ch02",
+  "date": "2026-12-04",
+  "title": "こはる・描く：夜の部屋着（人だけ・ほかは緑）（基準ポーズから）",
+  "from": "ch02-read-base",
+  "from_note": "承認済みの基準ポーズ",
+  "refs": [["ch02_ref", "承認済みの設定画のこはるの列"]],
+  "asset_id": "CH02_READ_ROOMWEAR",
+  "change": "服だけを夜の部屋着（うすいラベンダーのゆるゆるのスウェット・丸首・大きめ）にする。フードとひもはなくす",
+  "check": "フードとひもが残っていない／肩が少し落ちた大きめの形で、ゆるっと見える／袖口は手首の同じ所で手にかからず、手・ペン・タブレットは元のまま／文字や絵の柄がない",
+  "english": "Edit this image. Change only her clothing: replace the terracotta hoodie (including its hood and white drawstrings) and the white T-shirt under it with very relaxed, oversized loungewear: a soft, plain pale-lavender fleece sweatshirt with a crew neck and dropped shoulders. The long, roomy sleeves gather at the same place on her wrists without covering her hands, and her hands stay exactly the same. Remove the hood completely so nothing bunches behind her neck.",
+  "avoid": "a low or open neckline; bare shoulders; a hood; prints, text or pictures on the sweatshirt; sleeves covering the hands",
+  "memo": [
+    "夜の部屋着（お風呂のあとから朝の身じたくまで）。台本の「部屋着ゆるゆる・夜はこれがいちばん描きやすい」に合わせた。12/4 しょーくんが2案から「ラベンダーのゆるスウェット」",
+    "フードがなくなって首もとがかわるので、取りこむときは below を小さく。夜の版は Claude が作る"
+  ]
+}
