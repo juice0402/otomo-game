@@ -1130,6 +1130,24 @@
         340,
         578
       ]
+    },
+    "BG02_WINDOW_AUTUMN_CLOUDY": {
+      "file": "BG02_WINDOW_AUTUMN_CLOUDY.png",
+      "anchor": [
+        0,
+        0,
+        340,
+        578
+      ]
+    },
+    "BG02_WINDOW_SNOW_NIGHT": {
+      "file": "BG02_WINDOW_SNOW_NIGHT.png",
+      "anchor": [
+        0,
+        0,
+        340,
+        578
+      ]
     }
   }
 }
