@@ -450,6 +450,127 @@
           1.0,
           0.75
         ]
+      },
+      {
+        "id": "CH02_READ_SOFT_EYES",
+        "src": "ch02-read-soft",
+        "shape": [
+          "open",
+          "cheeks"
+        ],
+        "eye_core": "lashes",
+        "eyes_in_src": {
+          "left": [
+            [
+              727.5,
+              329.75
+            ],
+            [
+              777.5,
+              331.75
+            ]
+          ],
+          "right": [
+            [
+              831.5,
+              311.75
+            ],
+            [
+              885.5,
+              296.75
+            ]
+          ]
+        }
+      },
+      {
+        "id": "CH02_READ_SOFT_MOUTH",
+        "src": "ch02-read-soft",
+        "shape": "mouth",
+        "shift": [
+          1.5,
+          3.75
+        ]
+      },
+      {
+        "id": "CH02_READ_SHY_EYES",
+        "src": "ch02-read-shy",
+        "shape": [
+          "open",
+          "cheeks"
+        ],
+        "eye_core": "lashes",
+        "eyes_in_src": {
+          "left": [
+            [
+              727.0,
+              333.5
+            ],
+            [
+              777.0,
+              335.5
+            ]
+          ],
+          "right": [
+            [
+              831.0,
+              315.5
+            ],
+            [
+              885.0,
+              300.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "CH02_READ_SHY_MOUTH",
+        "src": "ch02-read-shy",
+        "shape": "mouth",
+        "shift": [
+          1.5,
+          0.25
+        ]
+      },
+      {
+        "id": "CH02_READ_LAUGH_EYES",
+        "src": "ch02-read-laugh",
+        "shape": [
+          "blink_big",
+          "cheeks"
+        ],
+        "eye_core": "blink_big",
+        "no_hair_in": "blink_big",
+        "eyes_in_src": {
+          "left": [
+            [
+              727.25,
+              333.0
+            ],
+            [
+              777.25,
+              335.0
+            ]
+          ],
+          "right": [
+            [
+              831.25,
+              315.0
+            ],
+            [
+              885.25,
+              300.0
+            ]
+          ]
+        }
+      },
+      {
+        "id": "CH02_READ_LAUGH_MOUTH",
+        "src": "ch02-read-laugh",
+        "shape": "mouth_open",
+        "shift": [
+          0.75,
+          1.0
+        ]
       }
     ]
   },
