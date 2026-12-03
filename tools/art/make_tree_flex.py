@@ -5,9 +5,10 @@
 - 家・電柱・塀と道（fx.trees.keep）は 0（動かさない）。keep_any は色で見分けない木（桜）だけに効く（枝先のうしろの家）
 - 座標はガラスの外わくの中。scale 倍の細かさの PNG（ゆれはなめらかなので小さくてよい）
 
-使い方: python3 tools/art/make_tree_flex.py
+使い方: python3 tools/art/make_tree_flex.py [キャラ]（ふだんは ch01）
 """
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -15,15 +16,15 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 
 ROOT = Path(__file__).resolve().parents[2]
-SCENE = ROOT / "chars/ch01/scene.json"
+SCENE = ROOT / f"chars/{next((a for a in sys.argv[1:] if not a.startswith('-')), 'ch01')}/scene.json"
 
 
 def main():
     scene = json.loads(SCENE.read_text())
     cfg = scene["fx"]["trees"]
     meta = json.loads((ROOT / "art/layers/layers.json").read_text())
-    gx, gy, gw, gh = scene.get("glass") or meta["glass"]
-    im = np.asarray(Image.open(ROOT / "art/layers" / meta["layers"]["BG01_WINDOW_SPRING_DAY"]["file"]).convert("RGB")).astype(np.float32) / 255
+    gx, gy, gw, gh = scene.get("glass") or meta.get("scenes", {}).get(SCENE.parent.name, {}).get("glass") or meta["glass"]  # キャラごとのガラス（make_layers の scenes.<キャラ>）
+    im = np.asarray(Image.open(ROOT / "art/layers" / meta["layers"][next(L["id"] for L in scene["layers"] if L.get("slot") == "window" and L.get("phase") != "night")]["file"]).convert("RGB")).astype(np.float32) / 255
     g = im if im.shape[:2] == (gh, gw) else im[gy:gy + gh, gx:gx + gw]  # 窓の外の層は 12/3 からガラスの外わくだけ
     r, gr, b = g[..., 0], g[..., 1], g[..., 2]
     sat = g.max(2) - g.min(2)

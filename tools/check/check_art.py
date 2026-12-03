@@ -284,6 +284,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     art = json.loads(Path(a.art).read_text(encoding="utf-8"))
     url = serve(ROOT)
+    char = Path(a.art).parent.name
+    if char != "ch01":
+        url += f"&char={char}"  # ほかのキャラ（12/3 こはる）
     with sync_playwright() as p:
         b = browser(p)
         if a.what in ("faces", "all"):

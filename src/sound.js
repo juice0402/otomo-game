@@ -115,7 +115,32 @@ OT.Sound = class {
   pages() {
     const a = this.act && this.cfg && this.cfg.pages && this.cfg.pages[this.act];
     if (!a || !this.on) return;
-    this.later("pages", (a[0] + Math.random() * (a[1] - a[0])) * 1000, () => { this.page(); this.pages(); });
+    this.later("pages", (a[0] + Math.random() * (a[1] - a[0])) * 1000, () => { this.cfg.hand === "pen" ? this.pen() : this.page(); this.pages(); }); // 手元の音：本（ページ）かペン（life の hand）
+  }
+  // ペンの音（12/3 こはる）：タブレットの上をペン先がすべる、かすかな「しゅっ」を2〜4回。こつっと置く音をたまに
+  pen() {
+    if (!this.on) return;
+    const c = this.ctx, n = 2 + ((Math.random() * 3) | 0);
+    let t = c.currentTime + 0.02;
+    for (let i = 0; i < n; i++) {
+      const len = 0.12 + Math.random() * 0.22, s = this.src(1), hp = c.createBiquadFilter(), bp = c.createBiquadFilter(), g = c.createGain();
+      hp.type = "highpass"; hp.frequency.value = 2400;
+      bp.type = "bandpass"; bp.Q.value = 1.2;
+      const f0 = 4200 + Math.random() * 2200;
+      bp.frequency.setValueAtTime(f0, t);
+      bp.frequency.linearRampToValueAtTime(f0 * (0.8 + Math.random() * 0.4), t + len);
+      this.env(g, t, 0.03, 0.05 + Math.random() * 0.03, len);
+      s.connect(hp).connect(bp).connect(g).connect(this.bus.life);
+      s.start(t, Math.random()); s.stop(t + len + 0.05);
+      t += len + 0.05 + Math.random() * 0.25;
+    }
+    if (Math.random() < 0.2) { // ペンをこつっと
+      const o = c.createOscillator(), g = c.createGain();
+      o.frequency.value = 1700 + Math.random() * 300;
+      this.env(g, t + 0.15, 0.002, 0.03, 0.05);
+      o.connect(g).connect(this.bus.life);
+      o.start(t + 0.15); o.stop(t + 0.25);
+    }
   }
   // カップの音：陶器の高い音を短く
   cup() {

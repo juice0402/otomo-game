@@ -1,0 +1,22 @@
+{
+  "about": "こはるの表情（しおりと同じ7つ・12/3 夜）。元の絵は人だけの基準ポーズ（docs/recipe.md の expression）",
+  "name": "ch02-read-laugh",
+  "kind": "expression",
+  "char": "ch02",
+  "date": "2026-12-03",
+  "title": "こはる・描く：うれしくて目を細めて笑う（目と頬と口）",
+  "from": "ch02-read-base",
+  "from_note": "こはるの人だけの基準ポーズ",
+  "refs": [
+    [
+      "ch02_ref",
+      "承認済みの設定画のこはるの列"
+    ]
+  ],
+  "asset_id": "CH02_READ_LAUGH",
+  "change": "目と頬と口：目を細めた三日月・小さく口をあけて笑う・ごくうすい頬の赤み",
+  "english": "Edit this image. Change only her eyes, her cheeks and her mouth: her eyes close gently into soft, upward-curved crescents in a happy smile, her head still in the same position and angle. Her mouth opens slightly in a small, cheerful laugh, showing just a hint of her upper teeth. Add a very faint, natural pink blush on her cheeks, softly blended, with no lines or hatching. A warm, natural expression, not exaggerated. Keep everything else exactly the same: face shape, eyebrow shape, nose, head angle, hair, hoodie, hands, stylus, tablet and the green background.",
+  "memo": [
+    "届いたら measure.py face で目と口だけ使う（art-pipeline の「表情の差分」）"
+  ]
+}

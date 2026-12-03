@@ -25,7 +25,7 @@ OT.Bond = class {
     this.cfg = cfg;
     this.root = root;
     this.s = this.fresh();
-    try { Object.assign(this.s, JSON.parse(localStorage.getItem(BOND_KEY) || "{}")); } catch (e) { /* そのまま */ }
+    try { Object.assign(this.s, JSON.parse(localStorage.getItem(OT.ckey(BOND_KEY)) || "{}")); } catch (e) { /* そのまま */ }
     this.queue = [];
     this.timer = 0;
     this.card = null;
@@ -54,7 +54,7 @@ OT.Bond = class {
     this.timer = setInterval(() => this.minute(), 60000);
   }
   save() {
-    try { localStorage.setItem(BOND_KEY, JSON.stringify(this.s)); } catch (e) { /* 何もしない */ }
+    try { localStorage.setItem(OT.ckey(BOND_KEY), JSON.stringify(this.s)); } catch (e) { /* 何もしない */ }
     for (const f of this.hooks) f("change");
   }
   newDay() {

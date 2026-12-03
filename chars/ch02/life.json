@@ -1,0 +1,87 @@
+{
+  "_note": "こはるの生活（キャラごと）。使う人の時刻は src/data/rhythm.js と設定。分は [短い, 長い] で日ごとの種でばらつく。label は画面の外のあいだ時計の下に出す字。散歩が好きなので、お出かけは散歩が多め・少し長め",
+  "name": "こはる",
+  "on": "CH02_READ_BASE",
+  "jitter": 6,
+  "fade": 1.8,
+  "away": {
+    "prep": { "label": "身じたく中", "len": [20, 30] },
+    "breakfast": { "label": "朝ごはん中", "len": [25, 35] },
+    "lunch": { "label": "お昼ごはん中", "len": [40, 50] },
+    "dinner": { "label": "夕ごはん中", "len": [40, 55] },
+    "bath": { "label": "お風呂中", "len": [30, 40] },
+    "sleep": { "label": "おやすみ中" },
+    "tea": { "label": "飲みものをとりに", "len": [4, 7] },
+    "walk": { "label": "お散歩中", "len": [40, 65] },
+    "shop": { "label": "画材屋さんへ", "len": [40, 70] }
+  },
+  "before_sleep": 20,
+  "tea_breaks": [2, 3],
+  "outing": {
+    "chance": 0.6,
+    "kinds": {
+      "walk": 3,
+      "shop": 1
+    }
+  },
+  "acts": {
+    "work": {
+      "work": 7,
+      "tea": 2,
+      "draw": 1
+    },
+    "free": {
+      "draw": 6,
+      "tea": 3,
+      "rest": 2,
+      "work": 1
+    },
+    "night": {
+      "draw": 1
+    }
+  },
+  "act_len": [20, 45],
+  "act_label": {
+    "work": "イラストのお仕事",
+    "draw": "絵本のラフ",
+    "tea": "カフェオレでひと息",
+    "rest": "ひと休み"
+  },
+  "pages": {
+    "work": [6, 16],
+    "draw": [8, 20]
+  },
+  "hand": "pen",
+  "bond": {
+    "_note": "関係が育つ（src/bond.js）。gain＝[1回の点, 1日の上限]・day_cap＝1日の上限・time_every＝いっしょにいた何分ごとに time・at＝段の点（friend＝友だち・name＝呼び名を聞く・special＝特別な一歩）・anniv＝出会ってから何日目を祝うか・birthday＝こはるの誕生日（8月8日）・lover_days＝恋人になってから何日目を祝うか（毎月の同じ日・半年・1年はべつに src/bond.js）",
+    "gain": {
+      "open": [2, 2],
+      "time": [1, 6],
+      "focus": [1, 4],
+      "task": [1, 3]
+    },
+    "day_cap": 12,
+    "time_every": 15,
+    "at": {
+      "friend": 60,
+      "name": 80,
+      "special": 360
+    },
+    "anniv": [7, 30, 100, 365],
+    "birthday": "8-8",
+    "lover_days": [7, 100, 500, 1000]
+  },
+  "memory": {
+    "_note": "覚えている話（src/memory.js）。行間を残す＝数字や時刻をそのまま言わず、気づいていることだけ伝える。chance＝自分からのひとことのうち思い出を話す割合（段ごと）・greet_after＝おはよう・おかえりのあと何秒で思い出を話すか・late＝遅くまでいたと思う時刻（分）・many_focus＝たくさん集中したと思う回数・streak・focus_total・task_total＝区切りの数・book_days＝こはるが絵本のラフを1冊ぶん描く日数（mem の book_new・book_mid・book_end）・keep_days＝覚えておく日数",
+    "chance": { "work": 0.15, "friend": 0.3, "lover": 0.45 },
+    "greet_after": 40,
+    "late": 1410,
+    "many_focus": 4,
+    "streak": [3, 7, 14, 30, 50, 100, 200, 365],
+    "focus_total": [10, 30, 50, 100, 200, 300, 500, 1000],
+    "task_total": [10, 30, 50, 100, 200, 500],
+    "met_days": [10, 45, 120, 200, 300],
+    "book_days": 10,
+    "keep_days": 60
+  }
+}

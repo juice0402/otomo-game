@@ -21,7 +21,7 @@ import numpy as np
 from scipy import ndimage
 
 from lib import (OUT, ROOT, SRC, despill, edge_from_inside, export_web, feature_patch, fit_color, glass_box, hair_near, mirror_bottom, extract_strands, crisp,
-                 lid_shape, load, match_stats, matte, night_factor, night_person, prop_shadow, save, similarity, soften)
+                 lid_shape, load, match_stats, matte, fit_ab, night_factor, night_person, prop_shadow, save, similarity, soften)
 
 
 def pick(v, i):
@@ -49,6 +49,11 @@ def main(cfg_path):
     props = []
     for p in cfg.get("props", []):
         raw = matte(load(p["src"]))
+        if "box" in p:  # 1枚の絵に小物が2つ（12/3 こはる：タブレットとマグ）・机のふちより下だけ（タブレット。上は人の層）
+            bx0, by0, bx1, by1 = p["box"]
+            keep = np.zeros(raw.shape, bool)
+            keep[by0:by1, bx0:bx1] = True
+            raw = np.where(keep, raw, 0)
         a = soften(raw, grow=0, blur=0.8)
         rgb = edge_from_inside(kv, raw)
         save(p["id"], rgb, a, layers)
@@ -63,6 +68,12 @@ def main(cfg_path):
     R = cfg["person"]
     person = load(R["src"])
     pm = matte(person)
+    if R.get("extend_to"):  # 12/3 こはる：Codex が体を机のふちより上で切った → 下の数行の形を机のふちまでのばす（色は KV）
+        rows = np.nonzero(pm.max(1) > 0.5)[0]
+        b, to = int(rows.max()), int(R["extend_to"])
+        pm[b - 2:to] = pm[b - 3][None, :]
+        person = person.copy()
+        person[b - 2:to] = kv[b - 2:to]
     pa0 = pa = soften(pm, grow=0, blur=0.8)
     ys_, xs_ = np.nonzero(pa > 0.01)
     spans["person"] = [int(xs_.min()), int(ys_.min()), int(xs_.max() + 1 - xs_.min()), int(ys_.max() + 1 - ys_.min())]
@@ -72,7 +83,7 @@ def main(cfg_path):
     room = load(cfg["room"]["src"])
     ra = soften(matte(room), grow=0, blur=0.6)
     keep = (ra > 0.99) & ~ndimage.binary_dilation(pa0 > 0.01, iterations=12) & ~ndimage.binary_dilation(prop_alpha > 0.01, iterations=40)
-    room_c = fit_color(despill(room), kv, keep)
+    room_c = fit_color(despill(room), kv, keep, robust=True)
     save(cfg["room"]["id"], room_c, ra, layers, crop=False)
 
     # 窓の外：ガラスの所（人のうしろ以外）の色を KV に合わせる
@@ -93,7 +104,7 @@ def main(cfg_path):
         if has(v["src"]):
             win_saves.append((v["id"], np.clip(load(v["src"]) + 0.5, 0, 255).astype(np.uint8)))
     # 部屋のくもり（陽だまりなし）：昼の部屋と同じ式で色を合わせる
-    room_ab = [tuple(np.polyfit(despill(room)[..., c][keep], kv[..., c][keep], 1)) for c in range(3)]
+    room_ab = [fit_ab(despill(room)[..., c][keep], kv[..., c][keep], robust=True) for c in range(3)]
     room_vars = []
     for v in WD.get("room", []):
         if has(v["src"]):
@@ -146,6 +157,14 @@ def main(cfg_path):
         m = ((pm < 0.02) & (back > 0.5)).astype(np.float32)
         sg = HL.get("detail", 3.0)
         LP = np.stack([ndimage.gaussian_filter(D[..., c] * m, sg) for c in range(3)], 2) / np.maximum(ndimage.gaussian_filter(m, sg), 1e-3)[..., None]
+        if HL.get("mismatch"):  # 12/3 こはる：部屋の絵の椅子が原画と別の形 → 肩のよこで原画の椅子のふちが部屋の植木にかさなってにじんだ。
+            # 原画と部屋の絵が大きくちがう所（ぼかしたちがいが大きい所）はふちどらない（人の形で切って、うしろは部屋の絵）
+            t0, t1 = HL["mismatch"]
+            mis = np.abs(LP).mean(2)
+            w_mis = np.clip(ndimage.gaussian_filter(np.clip((mis - t0) / (t1 - t0), 0, 1), 4) * 1.5, 0, 1)
+            zone *= 1 - w_mis
+            kvw *= 1 - w_mis
+            strands *= 1 - w_mis
         kv_back = np.clip(bg + D - LP, 0, 255)
         halo_rim = np.clip(D - LP, 0, 255) * (1 - pa[..., None])  # うしろの上の明るい毛先（窓の光）＝光のふちの層へ
         kv_use = kv * pa[..., None] + kv_back * (1 - pa[..., None])
@@ -426,8 +445,16 @@ def main(cfg_path):
     G = glass_box(*glass_alphas)
     for id_, rgb in win_saves:  # 窓の外（春・季節・くもり・雪・夜）：ガラスの外わくだけ
         save(id_, rgb.astype(np.float32), np.ones(ra.shape, np.float32), layers, box=G)
-    meta = {"base_size": [kv.shape[1], kv.shape[0]], "from": f"art/source（Codex の絵）・色は {cfg['kv']}", "desk_y": desk_y,
-            "glass": G, "layers": layers}
+    # layers.json は全キャラで1つ（12/3 こはる・あおい）：前のキャラの層はのこして、このキャラの層を足す・入れかえる。
+    # 場面ごとの値（ガラスの外わく・机の行）は scenes.<キャラ> に。しおり（ch01）は前と同じ上の段にも書く（道具とビルドがそのまま読める）
+    char = Path(cfg_path).parent.name
+    old = json.loads((OUT / "layers.json").read_text(encoding="utf-8")) if (OUT / "layers.json").exists() else {}
+    here = {"base_size": [kv.shape[1], kv.shape[0]], "from": f"art/source（Codex の絵）・色は {cfg['kv']}", "desk_y": desk_y, "glass": G}
+    meta = {k: v for k, v in old.items() if k not in ("layers", "scenes")}
+    if char == "ch01" or not meta:
+        meta.update(here)
+    meta["scenes"] = {**old.get("scenes", {}), char: here}
+    meta["layers"] = {**old.get("layers", {}), **layers}
     (OUT / "layers.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     export_web(layers, cfg.get("web", {}))
 

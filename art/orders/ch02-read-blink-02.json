@@ -1,0 +1,22 @@
+{
+  "about": "こはるの表情（しおりと同じ7つ・12/3 夜）。元の絵は人だけの基準ポーズ（docs/recipe.md の expression）",
+  "name": "ch02-read-blink-02",
+  "kind": "expression",
+  "char": "ch02",
+  "date": "2026-12-03",
+  "title": "こはる・描く：半目（瞬きの途中）",
+  "from": "ch02-read-base",
+  "from_note": "こはるの人だけの基準ポーズ",
+  "refs": [
+    [
+      "ch02_ref",
+      "承認済みの設定画のこはるの列"
+    ]
+  ],
+  "asset_id": "CH02_READ_BLINK_02",
+  "change": "目だけ：半分とじる（瞬きのとちゅう）",
+  "english": "Edit this image. Change only her eyes: both eyes are naturally half closed, as in the middle of a slow blink while drawing. The upper eyelids come down to about half, the eyelashes stay visible, and she still looks down at her drawing. Keep everything else exactly the same: face shape, eyebrow shape, nose, head angle, hair, hoodie, hands, stylus, tablet and the green background.",
+  "memo": [
+    "届いたら measure.py face で目と口だけ使う（art-pipeline の「表情の差分」）"
+  ]
+}

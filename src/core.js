@@ -16,6 +16,9 @@ OT.settings = { calm: false, wake: false };
 try {
   Object.assign(OT.settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"));
 } catch (e) { /* 保存できない端末ではそのまま */ }
+// キャラごとの保存（関係・覚えている話・最近のセリフ・好みの服）：しおり（ch01）は前のまま・ほかのキャラは後ろにキャラの記号（12/3 こはる・あおい）
+OT.CHAR = "ch01";
+OT.ckey = (k) => (OT.CHAR && OT.CHAR !== "ch01" ? `${k}.${OT.CHAR}` : k);
 OT.saveSettings = () => {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(OT.settings)); } catch (e) { /* 何もしない */ }
 };

@@ -1,0 +1,20 @@
+{
+  "name": "bg02-room-day",
+  "kind": "bg",
+  "char": "ch02",
+  "title": "こはるの部屋・昼（人とタブレットとマグのいない部屋。窓ガラスは緑）",
+  "change": "人・タブレット・マグをけして、うしろを自然にうめる。窓ガラスだけ緑 #00FF00",
+  "fields": {
+    "background": "部屋の絵のまま。窓ガラスの所だけ無地の緑 #00FF00"
+  },
+  "english": "Edit this image. Remove the woman completely, together with the stylus in her hand and the black drawing tablet on its stand in front of her. Also remove the terracotta mug of cafe au lait from the desk, together with its shadow, but keep the small round lace coaster where it is. Fill in what was behind them naturally: the empty wooden chair, the white wall, the floor and the rug, the lower part of the bookshelf, and the bare wooden desk surface with the same wood grain and the same soft light. Fill every glass pane of the window with flat solid pure green (#00FF00), keeping the window frame, the mullions, the sill and the curtain exactly as they are.",
+  "check": "人・タブレット・マグがない（レースのコースターは残る）／窓ガラスはぜんぶ緑で、窓わく・格子・カーテンは元のまま／椅子・壁・本棚・机の木目が自然につながる",
+  "memo": [
+    "部屋の層（BG02_ROOM_DAY）と机の手前（BG02_DESK_FG）のもと。夜の部屋はこの絵から"
+  ],
+  "date": "2026-12-03",
+  "from": "ch02-spring-kv-c",
+  "from_note": "12/3 夜 Claude が選んだこはるの完成画面 C（しょーくんの OK は朝）",
+  "refs": [],
+  "about": "こはるの完成画面 C から切り分ける最初の4枚（12/3 夜・しょーくん「明日の朝には…直しててほしい」）"
+}

@@ -1,0 +1,592 @@
+{
+  "id": "ch02-spring-afternoon",
+  "character": "CH02",
+  "season": "spring",
+  "base": [
+    1536,
+    1024
+  ],
+  "safe": [
+    115,
+    175,
+    1421,
+    876
+  ],
+  "focus": [
+    800,
+    500
+  ],
+  "layers": [
+    {
+      "id": "BG02_WINDOW_SPRING_DAY",
+      "slot": "window"
+    },
+    {
+      "id": "BG02_WINDOW_NIGHT",
+      "slot": "window",
+      "phase": "night",
+      "optional": true
+    },
+    {
+      "id": "BG02_ROOM_DAY",
+      "slot": "room"
+    },
+    {
+      "id": "BG02_ROOM_NIGHT",
+      "slot": "room",
+      "phase": "night",
+      "optional": true
+    },
+    {
+      "id": "CH02_READ_BASE",
+      "slot": "char",
+      "breath": {
+        "period": 4.6,
+        "scaleX": 1.002,
+        "scaleY": 1.006
+      }
+    },
+    {
+      "id": "CH02_READ_BASE_NIGHT",
+      "slot": "char",
+      "in": "CH02_READ_BASE",
+      "phase": "night",
+      "optional": true
+    },
+    {
+      "id": "BG02_DESK_FG",
+      "slot": "desk"
+    },
+    {
+      "id": "BG02_DESK_FG_NIGHT",
+      "slot": "desk",
+      "phase": "night",
+      "optional": true
+    },
+    {
+      "id": "BG02_PROP_TABLET_SHADOW",
+      "slot": "prop",
+      "day_alpha": 0.5
+    },
+    {
+      "id": "BG02_PROP_TABLET",
+      "slot": "prop"
+    },
+    {
+      "id": "BG02_PROP_TABLET_NIGHT",
+      "slot": "prop",
+      "phase": "night",
+      "optional": true
+    },
+    {
+      "id": "BG02_PROP_MUG_SHADOW",
+      "slot": "prop",
+      "day_alpha": 0.5
+    },
+    {
+      "id": "BG02_PROP_MUG",
+      "slot": "prop"
+    },
+    {
+      "id": "BG02_PROP_MUG_NIGHT",
+      "slot": "prop",
+      "phase": "night",
+      "optional": true
+    }
+  ],
+  "world": {
+    "about": "季節と天気（src/world.js・12/3）。layers＝層ごとの季節の絵（season）・くもりの絵（cloudy：季節ごと・all はどの季節も）・つもった雪の絵（snow・冬だけ）。夜の層は季節と雪だけ。まだない絵はビルドがとばす（春の絵・晴れの絵のまま）。petals＝季節ごとの窓の外の粒（petal 花びら・leaf 落ち葉）。precip＝雨・雪の粒とガラスの水滴（src/rain.js）",
+    "layers": {
+      "BG02_WINDOW_SPRING_DAY": {
+        "season": {
+          "summer": "BG02_WINDOW_SUMMER_DAY",
+          "autumn": "BG02_WINDOW_AUTUMN_DAY",
+          "winter": "BG02_WINDOW_WINTER_DAY"
+        },
+        "cloudy": {
+          "spring": "BG02_WINDOW_SPRING_CLOUDY",
+          "summer": "BG02_WINDOW_SUMMER_CLOUDY",
+          "autumn": "BG02_WINDOW_AUTUMN_CLOUDY",
+          "winter": "BG02_WINDOW_WINTER_CLOUDY"
+        },
+        "snow": "BG02_WINDOW_SNOW_DAY"
+      },
+      "BG02_WINDOW_NIGHT": {
+        "season": {
+          "summer": "BG02_WINDOW_SUMMER_NIGHT",
+          "autumn": "BG02_WINDOW_AUTUMN_NIGHT",
+          "winter": "BG02_WINDOW_WINTER_NIGHT"
+        },
+        "snow": "BG02_WINDOW_SNOW_NIGHT"
+      },
+      "BG02_ROOM_DAY": {
+        "cloudy": {
+          "all": "BG02_ROOM_CLOUDY"
+        }
+      },
+      "BG02_DESK_FG": {
+        "cloudy": {
+          "all": "BG02_DESK_FG_CLOUDY"
+        }
+      }
+    },
+    "petals": {
+      "spring": "petal",
+      "autumn": "leaf"
+    },
+    "precip": {
+      "slot": "outside",
+      "rect": [
+        0,
+        0,
+        340,
+        578
+      ],
+      "rain": 110,
+      "snow": 60,
+      "calm": 0.5,
+      "drops": 14,
+      "res": 1,
+      "night": [
+        0.42,
+        0.44,
+        0.52
+      ]
+    }
+  },
+  "fx": {
+    "petals": {
+      "slot": "outside",
+      "rect": [
+        0,
+        0,
+        340,
+        578
+      ],
+      "count": 18,
+      "calm": 8,
+      "night": [
+        0.47,
+        0.47,
+        0.53
+      ],
+      "res": 1.5
+    },
+    "steam": {
+      "slot": "near",
+      "rect": [
+        1110,
+        612,
+        180,
+        190
+      ],
+      "origin": [
+        1200,
+        778
+      ],
+      "count": 9,
+      "calm": 5,
+      "night": [
+        0.36,
+        0.29,
+        0.24
+      ],
+      "res": 0.6
+    },
+    "motes": {
+      "slot": "near",
+      "rect": [
+        0,
+        0,
+        1236,
+        1000
+      ],
+      "count": 18,
+      "calm": 8,
+      "avoid": [
+        690,
+        250,
+        215,
+        180
+      ],
+      "zones": [
+        [
+          0,
+          40,
+          600,
+          660,
+          1
+        ],
+        [
+          0,
+          600,
+          430,
+          260,
+          0.8
+        ],
+        [
+          900,
+          300,
+          320,
+          520,
+          0.4
+        ]
+      ],
+      "res": 0.45,
+      "dark": 4
+    },
+    "suns": [
+      {
+        "slot": "roomsun",
+        "id": "FX_SUN_WALL_CH02",
+        "rect": [
+          560,
+          0,
+          420,
+          540
+        ],
+        "mode": "spots",
+        "min_l": 0.5,
+        "bright": 0.42,
+        "dark": 0.3,
+        "mask": "art/web/FX_SUN_WALL_CH02.png",
+        "light": [
+          255,
+          242,
+          214
+        ],
+        "shade": [
+          58,
+          36,
+          22
+        ],
+        "res": 0.35,
+        "scale": 0.4,
+        "src": "room"
+      },
+      {
+        "slot": "roomsun",
+        "id": "FX_SUN_FLOOR_CH02",
+        "rect": [
+          180,
+          660,
+          960,
+          150
+        ],
+        "mode": "spots",
+        "min_l": 0.5,
+        "bright": 0.4,
+        "dark": 0.28,
+        "mask": "art/web/FX_SUN_FLOOR_CH02.png",
+        "light": [
+          255,
+          242,
+          214
+        ],
+        "shade": [
+          58,
+          36,
+          22
+        ],
+        "res": 0.35,
+        "scale": 0.4,
+        "src": "room"
+      },
+      {
+        "slot": "roomsun",
+        "id": "FX_SUN_SILL_CH02",
+        "rect": [
+          0,
+          520,
+          340,
+          140
+        ],
+        "mode": "area",
+        "bright": 0.2,
+        "dark": 0.16,
+        "mask": "art/web/FX_SUN_SILL_CH02.png",
+        "light": [
+          255,
+          242,
+          214
+        ],
+        "shade": [
+          58,
+          36,
+          22
+        ],
+        "res": 0.35,
+        "scale": 0.4,
+        "src": "room"
+      }
+    ],
+    "trees": {
+      "slot": "window",
+      "flex": "art/web/FX_TREE_FLEX_CH02.png",
+      "scale": 0.5,
+      "amp": [
+        0.35,
+        1.2
+      ],
+      "lean": 0.8,
+      "calm": 0.6,
+      "_note": "窓の外の木のゆれ（src/trees.js・tools/art/make_tree_flex.py）。座標はガラスの外わくの中（左上が 0,0）。base＝幹のつけね（ここから遠いほど大きくゆれる）。phase＝木ごとのずれ（木の中はいっしょにゆれる＝波にしない）。12/2 しょーくん「さざなみみたい → アハ体験レベルで」",
+      "zones": [
+        {
+          "name": "桜（右）",
+          "shape": "ellipse",
+          "box": [
+            170,
+            280,
+            230,
+            340
+          ],
+          "base": [
+            300,
+            640
+          ],
+          "dmax": 380,
+          "w": 1.0,
+          "color": "any",
+          "phase": 0.0
+        },
+        {
+          "name": "桜（左下）",
+          "shape": "ellipse",
+          "box": [
+            -40,
+            430,
+            260,
+            200
+          ],
+          "base": [
+            90,
+            640
+          ],
+          "dmax": 220,
+          "w": 0.8,
+          "color": "any",
+          "phase": 0.4
+        },
+        {
+          "name": "遠くの木",
+          "shape": "rect",
+          "box": [
+            0,
+            200,
+            340,
+            70
+          ],
+          "base": [
+            170,
+            290
+          ],
+          "dmax": 120,
+          "w": 0.3,
+          "color": "green",
+          "phase": 0.2
+        }
+      ],
+      "keep": [
+        [
+          0,
+          270,
+          170,
+          160
+        ]
+      ],
+      "keep_any": [
+        [
+          140,
+          255,
+          125,
+          120
+        ],
+        [
+          250,
+          250,
+          90,
+          40
+        ]
+      ],
+      "fps": 8,
+      "res": 0.75
+    },
+    "outMotes": {
+      "slot": "outside",
+      "rect": [
+        0,
+        0,
+        340,
+        578
+      ],
+      "glass": true,
+      "at": [
+        150,
+        200
+      ],
+      "rgb": [
+        255,
+        214,
+        150
+      ],
+      "count": 28,
+      "calm": 12,
+      "dark": 3,
+      "big": 0.45,
+      "size": [
+        2.8,
+        5,
+        16,
+        34
+      ],
+      "alpha": [
+        0.9,
+        1.0,
+        0.5,
+        0.7
+      ],
+      "zones": [
+        [
+          0,
+          0,
+          340,
+          430,
+          1
+        ],
+        [
+          0,
+          380,
+          340,
+          200,
+          0.7
+        ]
+      ],
+      "night": [
+        0.47,
+        0.47,
+        0.53
+      ],
+      "res": 0.45,
+      "bokeh": true
+    }
+  },
+  "lamp": {
+    "at": [
+      1300,
+      560
+    ],
+    "radius": 1150
+  },
+  "blink": {
+    "on": "CH02_READ_BASE",
+    "frames": [
+      "CH02_READ_BLINK_02",
+      "CH02_READ_BLINK_03"
+    ]
+  },
+  "face": {
+    "on": "CH02_READ_BASE",
+    "parts": {
+      "lookEyes": "CH02_READ_LOOK_EYES",
+      "lookMouth": "CH02_READ_LOOK_MOUTH",
+      "talkMouth": "CH02_READ_TALK_MOUTH",
+      "softEyes": "CH02_READ_SOFT_EYES",
+      "softMouth": "CH02_READ_SOFT_MOUTH",
+      "shyEyes": "CH02_READ_SHY_EYES",
+      "shyMouth": "CH02_READ_SHY_MOUTH",
+      "laughEyes": "CH02_READ_LAUGH_EYES",
+      "laughMouth": "CH02_READ_LAUGH_MOUTH"
+    },
+    "_note": "気分（moods）ごとの目（頬の赤みもいっしょ）と口。絵がまだない気分は look で代わる（src/face.js）。差分の夜の版はビルドが <ID>_NIGHT を見つけてつなぐ",
+    "moods": {
+      "look": {
+        "eyes": [
+          "lookEyes"
+        ],
+        "mouth": "lookMouth"
+      },
+      "soft": {
+        "eyes": [
+          "softEyes"
+        ],
+        "mouth": "softMouth"
+      },
+      "shy": {
+        "eyes": [
+          "shyEyes"
+        ],
+        "mouth": "shyMouth"
+      },
+      "laugh": {
+        "eyes": [
+          "laughEyes"
+        ],
+        "mouth": "laughMouth"
+      }
+    }
+  },
+  "gaze": {
+    "every": [
+      10,
+      20
+    ],
+    "look": [
+      2,
+      3
+    ],
+    "away": 5,
+    "delay": 1
+  },
+  "outfits": {
+    "_note": "服（src/wardrobe.js）。base＝いつもの服（人の層そのまま）。ほかは人の層と同じ入れ物に重ねる1枚（夜の版は <ID>_NIGHT）。when＝着る時間（after_bath＝お風呂のあとから朝の身じたくまで）・season＝その季節の昼の服（季節の絵ができたら）。絵がまだない服はビルドがとばす",
+    "on": "CH02_READ_BASE",
+    "list": {
+      "roomwear": {
+        "id": "CH02_READ_ROOMWEAR",
+        "label": "夜の部屋着",
+        "when": "after_bath"
+      },
+      "summer": {
+        "id": "CH02_READ_SUMMER",
+        "label": "夏のブラウス",
+        "season": "summer"
+      },
+      "autumn": {
+        "id": "CH02_READ_AUTUMN",
+        "label": "秋のニットベスト",
+        "season": "autumn"
+      },
+      "winter": {
+        "id": "CH02_READ_WINTER",
+        "label": "冬のセーター",
+        "season": "winter"
+      }
+    }
+  },
+  "motion": {
+    "about": "顔・髪・首の動き（src/motion.js）：人の層を WebGL で少しだけたわませる。地図は tools/art/make_person_flex.py。tilt＝首のかたむき（度）・period＝2つの波（秒）・lag＝毛先のおくれ（秒・倍）・sway＝毛先のゆれ（点・秒）・pivot＝首の中心（舞台の点）・cut＝この行より下は動かさない（2D の絵のまま）・reach＝首からいちばん遠い所（点。描きなおすかを決める）",
+    "on": "CH02_READ_BASE",
+    "flex": "art/web/FX_PERSON_FLEX_CH02.png",
+    "pivot": [
+      805,
+      450
+    ],
+    "tilt": 0.5,
+    "period": [
+      13,
+      19
+    ],
+    "lag": [
+      0.7,
+      1.4
+    ],
+    "sway": [
+      0.6,
+      4.2
+    ],
+    "fps": 8,
+    "cut": 480,
+    "reach": 410
+  }
+}

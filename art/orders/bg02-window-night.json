@@ -1,0 +1,19 @@
+{
+  "name": "bg02-window-night",
+  "kind": "bg",
+  "char": "ch02",
+  "date": "2026-12-03",
+  "title": "こはるの部屋の窓の外・春の夜（家の灯り・街灯）",
+  "from": "bg02-window-spring-day",
+  "from_note": "こはるの窓の外・春の昼",
+  "refs": [],
+  "change": "時刻だけ夜に：深い青の空と星・家の窓の灯り・街灯・街灯にてらされた桜",
+  "fields": {
+    "lighting": "春の夜：家の窓の灯りと街灯"
+  },
+  "english": "Edit this image. Change only the time of day: it is now a calm spring night. The sky is a deep, soft blue with a few faint stars, and the distant hills are dark silhouettes. Many windows of the houses glow with warm light, and a few street lamps between the houses give a soft, warm light. The cherry trees in bloom are gently lit by the nearest street lamps, so their blossoms look softly pale against the night. Everything else is in quiet blue shadow.",
+  "check": "家・桜・山の形と位置は昼の絵と同じ／空は深い青で星が少し／家の窓の灯りと街灯",
+  "memo": [
+    "夜の窓の外（BG02_WINDOW_NIGHT）"
+  ]
+}

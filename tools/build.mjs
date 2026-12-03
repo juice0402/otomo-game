@@ -15,9 +15,9 @@ const JS = [
   "src/daylight.js", "src/clock.js", "src/life.js", "src/presence.js", "src/talk.js", "src/memory.js", "src/wardrobe.js", "src/motion.js", "src/sound.js", "src/sound-season.js", "src/bgm-score.js", "src/bgm.js", "src/bgm-play.js", "src/pomodoro.js", "src/tasks.js", "src/bond.js",
   "src/board.js", "src/panel-life.js", "src/panel.js", "src/setup.js",
 ];
-const SCENES = ["chars/ch01/scene.json"];
-const LIFE = "chars/ch01/life.json"; // 生活（キャラごと）
-const LINES = "chars/ch01/lines.json"; // 台本（キャラごと・形は docs/lines.md）
+// キャラ（12/3 こはる・あおい）：chars/<キャラ>/ の scene.json（場面）・life.json（生活）・lines.json（台本・形は docs/lines.md）。
+// 人の層（scene の breath の層）が layers.json にあって、生活と台本があるキャラだけ入れる（絵がそろうまでは出さない）
+const CHARS = ["ch01", "ch02", "ch03"];
 const BGM = "audio/bgm"; // BGM の部品（tools/bgm/make_parts.py --out audio/bgm）。mp3 は assets/ へ写して、場所を OT.BGM_PARTS に
 
 mkdirSync(ASSETS, { recursive: true });
@@ -33,6 +33,13 @@ const asset = (file) => {
 
 const meta = JSON.parse(readFileSync(P("art/layers/layers.json"), "utf8"));
 const layers = meta.layers;
+const ready = (c) => {
+  const f = `chars/${c}/scene.json`, need = [f, `chars/${c}/life.json`, `chars/${c}/lines.json`];
+  if (!need.every((x) => existsSync(P(x)))) return false;
+  const s = JSON.parse(readFileSync(P(f), "utf8")), person = s.layers.find((L) => L.breath);
+  return !!(person && layers[person.id]);
+};
+const SCENES = CHARS.filter(ready).map((c) => `chars/${c}/scene.json`);
 const scenes = SCENES.map((f) => {
   const s = JSON.parse(readFileSync(P(f), "utf8"));
   // 人のまわりのふちどりのうしろ（昼 _BACK・夜 _BACKN）：絵とその重み。いまの季節の窓の外・天気の部屋に入れかえるのに使う（src/bake.js）
@@ -66,7 +73,8 @@ const scenes = SCENES.map((f) => {
   for (const sun of (s.fx && s.fx.suns) || []) sun.mask = asset(sun.mask); // 陽だまりの形（tools/art/make_sun_mask.py）
   if (s.fx && s.fx.trees) s.fx.trees.flex = asset(s.fx.trees.flex); // 窓の外の木のゆれ方（tools/art/make_tree_flex.py）
   if (s.motion) s.motion.flex = asset(s.motion.flex); // 顔・髪・首の動きの地図（tools/art/make_person_flex.py）
-  if (!s.glass && meta.glass) s.glass = meta.glass; // 窓のガラスの外わく（make_layers.py が測る）
+  const sm = (meta.scenes && meta.scenes[f.split("/")[1]]) || meta; // 場面ごとの値（make_layers.py の scenes.<キャラ>・しおりは上の段と同じ）
+  if (!s.glass && sm.glass) s.glass = sm.glass; // 窓のガラスの外わく（make_layers.py が測る）
   // 差分（瞬き・表情）：<ID>_NIGHT があれば夜の版も（夜の人と同じ色をのせた絵）
   const part = (id) => {
     const r = resolve({ id, optional: true });
@@ -129,9 +137,10 @@ const font = asset("art/fonts/shippori-mincho-500-digits.woff2");
 const css = readFileSync(P("src/style.css"), "utf8").replace("{{FONT}}", font);
 const js = [
   ...JS.map((f) => `// ---- ${f}\n` + readFileSync(P(f), "utf8")),
-  `// ---- chars（データ）\nOT.SCENE = ${JSON.stringify(scenes[0])};`,
-  `OT.LIFE = ${JSON.stringify(JSON.parse(readFileSync(P(LIFE), "utf8")))};`,
-  `OT.LINES = ${JSON.stringify(checkLines(JSON.parse(readFileSync(P(LINES), "utf8"))))};`,
+  `// ---- chars（データ・キャラごと）\nOT.CHARS = {${SCENES.map((f, i) => {
+    const c = f.split("/")[1], j = (n) => JSON.parse(readFileSync(P(`chars/${c}/${n}.json`), "utf8"));
+    return `\n${JSON.stringify(c)}: { scene: ${JSON.stringify(scenes[i])}, life: ${JSON.stringify(j("life"))}, lines: ${JSON.stringify(checkLines(j("lines")))} }`;
+  }).join(",")}\n};`,
   `OT.BGM_PARTS = ${JSON.stringify(bgmParts())};`,
   `// ---- src/main.js\n` + readFileSync(P("src/main.js"), "utf8"),
 ].join("\n");

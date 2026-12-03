@@ -1,0 +1,22 @@
+{
+  "about": "こはるの表情（しおりと同じ7つ・12/3 夜）。元の絵は人だけの基準ポーズ（docs/recipe.md の expression）",
+  "name": "ch02-read-soft",
+  "kind": "expression",
+  "char": "ch02",
+  "date": "2026-12-03",
+  "title": "こはる・描く：恋人のやわらかい目（こちらを見る・目と頬と口）",
+  "from": "ch02-read-base",
+  "from_note": "こはるの人だけの基準ポーズ",
+  "refs": [
+    [
+      "ch02_ref",
+      "承認済みの設定画のこはるの列"
+    ]
+  ],
+  "asset_id": "CH02_READ_SOFT",
+  "change": "目と頬と口：こちらを見るやわらかい目・少し温かいほほえみ・ごくうすい頬の赤み",
+  "english": "Edit this image. Change only her eyes, her cheeks and her mouth: she lifts her gaze from her drawing and looks straight at the viewer with gentle, relaxed eyes, very slightly narrowed with affection, her head still in the same position and angle. Her mouth forms a soft, warm, closed-lip smile, a little warmer than a friendly smile. Add a very faint, natural pink blush on her cheeks, softly blended, with no lines or hatching. A calm, tender expression, not exaggerated. Keep everything else exactly the same: face shape, eyebrow shape, nose, head angle, hair, hoodie, hands, stylus, tablet and the green background.",
+  "memo": [
+    "届いたら measure.py face で目と口だけ使う（art-pipeline の「表情の差分」）"
+  ]
+}

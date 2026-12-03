@@ -1,0 +1,21 @@
+{
+  "name": "bg02-window-spring-day",
+  "kind": "bg",
+  "char": "ch02",
+  "title": "こはるの部屋の窓の外・春の昼（外の景色だけ。画面いっぱいに広げる）",
+  "change": "窓から見える外の景色はそのままの位置で、部屋の物をぜんぶけして、外の景色を画面いっぱいに広げる",
+  "fields": {
+    "background": "外の景色のまま（緑にしない）",
+    "tail": "Keep the camera angle, the perspective, and the position and scale of everything that is seen through the window exactly the same. No people. Same size 1536x1024, nothing moved.",
+    "check": "窓から見えていた所の家・桜・山・空が元の絵と同じ位置／画面いっぱいが外の景色で、部屋の物（窓わく・カーテン・植木）が残っていない／人がいない／文字がない"
+  },
+  "english": "Edit this image. Keep the outdoor scene that is seen through the large window on the left exactly where it is: the rooftops of the calm town, the cherry trees in bloom between the houses, the distant green hills and the blue spring sky with soft clouds, at the same position, scale, perspective and lighting. Remove everything indoors: the woman, the room, the walls, the curtain, the window frame, the mullions and the sill, the plants, the furniture, the desk and everything on it. In their place, extend the same outdoor scene naturally so that it fills the entire image: more of the same town rooftops, cherry trees, hills and sky, all seen from the same upper-floor eye level and the same direction.",
+  "memo": [
+    "窓の外の層（BG02_WINDOW_SPRING_DAY）。夜・季節・天気はこの絵から（docs/recipe.md の「季節・天気」）"
+  ],
+  "date": "2026-12-03",
+  "from": "ch02-spring-kv-c",
+  "from_note": "12/3 夜 Claude が選んだこはるの完成画面 C（しょーくんの OK は朝）",
+  "refs": [],
+  "about": "こはるの完成画面 C から切り分ける最初の4枚（12/3 夜・しょーくん「明日の朝には…直しててほしい」）"
+}
