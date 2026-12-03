@@ -549,17 +549,17 @@
       },
       "summer": {
         "id": "CH02_READ_SUMMER",
-        "label": "夏のブラウス",
+        "label": "夏のシャツ",
         "season": "summer"
       },
       "autumn": {
         "id": "CH02_READ_AUTUMN",
-        "label": "秋のニットベスト",
+        "label": "秋のデニムシャツ",
         "season": "autumn"
       },
       "winter": {
         "id": "CH02_READ_WINTER",
-        "label": "冬のセーター",
+        "label": "冬のニット",
         "season": "winter"
       }
     }
