@@ -39,6 +39,7 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .panel button{font:inherit;font-size:14px;padding:8px 12px;min-height:40px;border-radius:10px;border:1px solid var(--edge);background:transparent;color:inherit;cursor:pointer}
 .btns{display:flex;gap:8px}
 .btns button{flex:1}
+.pane[data-pane=test] .btns{flex-wrap:wrap}.pane[data-pane=test] .btns button{flex:1 1 5.5em}.pane[data-pane=test] .seg button{padding:4px 2px;white-space:nowrap} /* ためし：ボタンが多い行は折り返す（縦書きのようにならない）・季節と天気は1行 */
 .panel button:active{background:rgba(255,248,236,.12)}
 .rotate{position:fixed;left:16px;right:16px;bottom:calc(16px + var(--sab));display:none;justify-content:center;pointer-events:none}
 .rotate span{padding:8px 14px;border-radius:999px;background:var(--shade);font-size:14px}

@@ -11,8 +11,8 @@ const ASSETS = P("assets");
 
 // 読む順（core が最初・main が最後）
 const JS = [
-  "src/core.js", "src/data/daylight.js", "src/data/rhythm.js", "src/bake.js", "src/stage.js", "src/fx.js", "src/light.js", "src/trees.js", "src/blink.js", "src/face.js", "src/gaze.js",
-  "src/daylight.js", "src/clock.js", "src/life.js", "src/presence.js", "src/talk.js", "src/memory.js", "src/wardrobe.js", "src/motion.js", "src/sound.js", "src/bgm-score.js", "src/bgm.js", "src/bgm-play.js", "src/pomodoro.js", "src/tasks.js", "src/bond.js",
+  "src/core.js", "src/data/daylight.js", "src/data/rhythm.js", "src/world.js", "src/bake.js", "src/bake-world.js", "src/stage.js", "src/fx.js", "src/rain.js", "src/light.js", "src/trees.js", "src/blink.js", "src/face.js", "src/gaze.js",
+  "src/daylight.js", "src/clock.js", "src/life.js", "src/presence.js", "src/talk.js", "src/memory.js", "src/wardrobe.js", "src/motion.js", "src/sound.js", "src/sound-season.js", "src/bgm-score.js", "src/bgm.js", "src/bgm-play.js", "src/pomodoro.js", "src/tasks.js", "src/bond.js",
   "src/board.js", "src/panel-life.js", "src/panel.js", "src/setup.js",
 ];
 const SCENES = ["chars/ch01/scene.json"];
@@ -35,6 +35,8 @@ const meta = JSON.parse(readFileSync(P("art/layers/layers.json"), "utf8"));
 const layers = meta.layers;
 const scenes = SCENES.map((f) => {
   const s = JSON.parse(readFileSync(P(f), "utf8"));
+  // 人のまわりのふちどりのうしろ（昼 _BACK・夜 _BACKN）：絵とその重み。いまの季節の窓の外・天気の部屋に入れかえるのに使う（src/bake.js）
+  const back = (id) => Object.fromEntries([["back", "_BACK"], ["backN", "_BACKN"]].filter(([, s]) => layers[id + s]).map(([k, s]) => [k, asset(`art/web/${id}${s}.webp`)]));
   const resolve = (L) => {
     const meta = layers[L.id];
     if (!meta) {
@@ -43,9 +45,24 @@ const scenes = SCENES.map((f) => {
     }
     const r = { ...L, anchor: meta.anchor, src: asset(`art/web/${L.id}.webp`) };
     if (layers[`${L.id}_RIM`] && L.phase !== "night") r.rim = asset(`art/web/${L.id}_RIM.webp`); // 窓の光のふちだけの層（時間で強さと色を変える・src/bake.js）
+    if (L.phase !== "night") Object.assign(r, back(L.id)); // ふちどりのうしろ（季節・天気で入れかえる・src/bake.js）
     return r;
   };
   s.layers = s.layers.map(resolve).filter(Boolean);
+  // 季節・天気の絵（src/world.js・bake.js の vars）：scene の world.layers の ID を場所に。まだない絵はとばす
+  if (s.world && s.world.layers) {
+    const url = (id) => (layers[id] ? asset(`art/web/${id}.webp`) : null);
+    for (const L of s.layers) {
+      const V = s.world.layers[L.id], vars = {};
+      for (const [k, v] of Object.entries(V || {})) {
+        if (typeof v === "string") { if (url(v)) vars[k] = url(v); continue; }
+        const o = Object.fromEntries(Object.entries(v).map(([kk, id]) => [kk, url(id)]).filter(([, u]) => u));
+        if (Object.keys(o).length) vars[k] = o;
+      }
+      if (Object.keys(vars).length) L.vars = vars;
+    }
+    delete s.world.layers;
+  }
   for (const sun of (s.fx && s.fx.suns) || []) sun.mask = asset(sun.mask); // 陽だまりの形（tools/art/make_sun_mask.py）
   if (s.fx && s.fx.trees) s.fx.trees.flex = asset(s.fx.trees.flex); // 窓の外の木のゆれ方（tools/art/make_tree_flex.py）
   if (s.motion) s.motion.flex = asset(s.motion.flex); // 顔・髪・首の動きの地図（tools/art/make_person_flex.py）
@@ -56,6 +73,7 @@ const scenes = SCENES.map((f) => {
     const n = r && resolve({ id: `${id}_NIGHT`, optional: true });
     if (n) r.night = { src: n.src, anchor: n.anchor };
     if (r && layers[`${id}_RIM`]) r.rim = asset(`art/web/${id}_RIM.webp`);
+    if (r) Object.assign(r, back(id));
     return r;
   };
   if (s.blink) {
@@ -84,7 +102,7 @@ const scenes = SCENES.map((f) => {
 // 台本の点検（台本を書きかえたときに、こわれた行で止まらないように）
 function checkLines(doc) {
   const WHEN = ["greet", "greet_long", "idle", "leave", "return", "focus_start", "focus_end", "break_end", "task_soon", "task_done", "all_done",
-    "stage_friend", "ask_name", "name_set", "name_skip", "confess", "confess_yes", "confess_stay", "tell_yes", "anniv", "memory"];
+    "stage_friend", "ask_name", "name_set", "name_skip", "confess", "confess_yes", "confess_stay", "tell_yes", "anniv", "memory", "weather"];
   const FACE = ["look", "soft", "shy", "laugh"];
   const ids = new Set();
   for (const L of doc.lines) {

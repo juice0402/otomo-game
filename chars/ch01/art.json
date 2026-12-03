@@ -19,6 +19,21 @@
   },
   "room": { "id": "BG01_ROOM_DAY", "src": "bg01-room-day", "night": { "id": "BG01_ROOM_NIGHT", "src": "bg01-room-night" } },
   "window": { "id": "BG01_WINDOW_SPRING_DAY", "src": "bg01-window-spring-day", "night": { "id": "BG01_WINDOW_NIGHT", "src": "bg01-window-night" } },
+  "world": {
+    "about": "季節・天気の絵（src/world.js・12/3）。窓の外の昼（季節・くもり・雪）は春の昼と同じ色の合わせ方・夜はそのまま・部屋と机の手前のくもりは昼の部屋と同じ合わせ方（tools/art/make_layers.py）。まだ届いていない絵はとばす",
+    "window_day": [
+      { "id": "BG01_WINDOW_SUMMER_DAY", "src": "bg01-window-summer-day" }, { "id": "BG01_WINDOW_AUTUMN_DAY", "src": "bg01-window-autumn-day" },
+      { "id": "BG01_WINDOW_WINTER_DAY", "src": "bg01-window-winter-day" },
+      { "id": "BG01_WINDOW_SPRING_CLOUDY", "src": "bg01-window-spring-cloudy" }, { "id": "BG01_WINDOW_SUMMER_CLOUDY", "src": "bg01-window-summer-cloudy" },
+      { "id": "BG01_WINDOW_AUTUMN_CLOUDY", "src": "bg01-window-autumn-cloudy" }, { "id": "BG01_WINDOW_WINTER_CLOUDY", "src": "bg01-window-winter-cloudy" },
+      { "id": "BG01_WINDOW_SNOW_DAY", "src": "bg01-window-snow-day" }
+    ],
+    "window_night": [
+      { "id": "BG01_WINDOW_SUMMER_NIGHT", "src": "bg01-window-summer-night" }, { "id": "BG01_WINDOW_AUTUMN_NIGHT", "src": "bg01-window-autumn-night" },
+      { "id": "BG01_WINDOW_WINTER_NIGHT", "src": "bg01-window-winter-night" }, { "id": "BG01_WINDOW_SNOW_NIGHT", "src": "bg01-window-snow-night" }
+    ],
+    "room": [{ "id": "BG01_ROOM_CLOUDY", "src": "bg01-room-cloudy", "desk": "BG01_DESK_FG_CLOUDY" }]
+  },
   "desk": { "id": "BG01_DESK_FG", "night": "BG01_DESK_FG_NIGHT", "above_person_bottom": 0, "seam": { "rows": 0, "blend": 0, "pad": 30 } },
   "tints": {
     "person": { "stops": [[0, [255, 214, 172]], [0.45, [186, 152, 150]], [1, [92, 86, 118]]], "strength": 0.85, "span": "person" },

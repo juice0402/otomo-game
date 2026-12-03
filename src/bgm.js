@@ -93,7 +93,7 @@ OT.Bgm = class {
   }
   // 夜の濃さ → 昼と夜の楽器の重み（足して同じ大きさ）。T＝壁の時計の時刻（ms）
   weights(T) {
-    const h = OT.nowHours() + (T - Date.now()) / 3.6e6, n = this.daylight.at(((h % 24) + 24) % 24).night;
+    const h = OT.nowHours() + (T - Date.now()) / 3.6e6, n = this.daylight.sunAt(h).night;
     return { day: Math.cos((n * Math.PI) / 2), night: Math.sin((n * Math.PI) / 2) };
   }
   // いる部品を読む（いまの時間の楽器 → 休憩の音 → リズム）。読めなかったら1分あけて読みなおす

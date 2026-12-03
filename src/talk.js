@@ -42,8 +42,8 @@ OT.Talk = class {
       rel: OT.bond ? OT.bond.stage : "work", // 関係の段（work＝作業仲間・friend＝友だち・lover＝恋人）
       name: OT.bond ? OT.bond.name : "",
       time: OT.timeBand(),
-      season: this.scene.season, // 季節の絵ができるまでは、場面の季節（いまは春）
-      weather: "clear", // 天気はまだない
+      season: OT.world ? OT.world.season : this.scene.season, // 季節・天気（src/world.js）
+      weather: OT.world ? OT.world.kind : "clear", // clear・cloudy・rain・snow
       kind: s.kind, act: s.act,
       bond: OT.bond ? OT.bond.value : 0,
       wear: OT.wardrobe ? OT.wardrobe.now : "base", // いま着ている服（src/wardrobe.js）
@@ -53,7 +53,7 @@ OT.Talk = class {
   match(L, when, c) {
     if (L.when !== when) return false;
     if (!c.name && L.text.includes("{name}")) return false; // 呼び名を聞くまでは、名前を呼ぶ行は出さない
-    for (const k of ["rel", "time", "season", "weather", "kind", "act", "away", "anniv", "mem", "wear"]) {
+    for (const k of ["rel", "time", "season", "weather", "was", "kind", "act", "away", "anniv", "mem", "wear"]) {
       if (Array.isArray(L[k]) && L[k].length && !L[k].includes(c[k])) return false;
     }
     if (Array.isArray(L.bond) && (c.bond < L.bond[0] || c.bond > L.bond[1])) return false;

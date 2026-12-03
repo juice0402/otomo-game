@@ -1,7 +1,7 @@
 // 音：Web Audio で、コードで作った音だけ（環境音・生活音は音のファイルなし。出どころは docs/sounds.md）
 // 12/2 しょーくん：最初は音なし・ボタン1つで入れる。BGM・環境音・生活音の3つの音量（声は未決定なので枠なし）
 // ・生活音：ページをめくる音（仕事・読書のあいだ）・カップの音（お茶）・椅子の音（出かける・戻る）・ポモドーロの区切りの鈴
-// ・環境音：部屋の空気の音（とても小さく）・昼の鳥（春の朝から夕方）
+// ・環境音：部屋の空気の音（とても小さく）・昼の鳥（春がいちばん多い）・季節と天気の音（src/sound-season.js：雨音・夏の蝉と風鈴・秋の虫）
 // ・BGM：src/bgm.js（自分の AudioContext）。ここの入れる・切る・音量・見える／見えないを this.bgm に伝える。
 //   ここの音（環境音・生活音）は裏で止めるが、BGM は設定「裏でも BGM を鳴らす」なら止めない
 OT.Sound = class {
@@ -51,7 +51,7 @@ OT.Sound = class {
     const run = OT.settings.sound && !hidden;
     if (run && this.ctx.state !== "running") this.ctx.resume().catch(() => {});
     if (!run && this.ctx.state === "running") this.ctx.suspend().catch(() => {});
-    if (run) { this.room(); this.birds(); this.pages(); } else this.quiet();
+    if (run) { this.room(); this.birds(); this.pages(); this.weather(); this.ambient(); } else this.quiet();
   }
   quiet() { Object.values(this.timers).forEach(clearTimeout); this.timers = {}; }
   later(name, ms, fn) { clearTimeout(this.timers[name]); this.timers[name] = setTimeout(fn, ms); }
@@ -76,11 +76,12 @@ OT.Sound = class {
     s.start();
     this.roomNode = s;
   }
-  // 鳥：春の朝から夕方だけ。ときどき短く2〜4回さえずる
+  // 鳥：朝から夕方（日の長さは季節で変わる）。ときどき短く2〜4回さえずる。春がいちばん多く・夏は朝・冬は少し・雨と雪の日はなし（src/world.js）
   birds() {
     if (!this.on) return;
-    const h = OT.nowHours();
-    if (h >= 5.5 && h < 17.5) {
+    const W = OT.world, h = W ? W.sunHours(OT.nowHours()) : OT.nowHours(), s = W ? W.season : "spring";
+    const rate = W && (W.v.rain > 0.3 || W.v.snow > 0.3) ? 0 : { spring: 1, summer: h < 9 ? 0.8 : 0.25, autumn: 0.5, winter: 0.3 }[s];
+    if (h >= 5.5 && h < 17.5 && Math.random() < rate) {
       const c = this.ctx, t0 = c.currentTime + 0.05, base = 2600 + Math.random() * 1600, n = 2 + (Math.random() * 3) | 0;
       for (let i = 0; i < n; i++) {
         const t = t0 + i * (0.11 + Math.random() * 0.06), o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null;

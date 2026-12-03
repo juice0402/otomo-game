@@ -92,6 +92,24 @@
       "scale": 0.92
     }
   },
+  "world": {
+    "about": "季節と天気（src/world.js・12/3）。layers＝層ごとの季節の絵（season）・くもりの絵（cloudy：季節ごと・all はどの季節も）・つもった雪の絵（snow・冬だけ）。夜の層は季節と雪だけ。まだない絵はビルドがとばす（春の絵・晴れの絵のまま）。petals＝季節ごとの窓の外の粒（petal 花びら・leaf 落ち葉）。precip＝雨・雪の粒とガラスの水滴（src/rain.js）",
+    "layers": {
+      "BG01_WINDOW_SPRING_DAY": {
+        "season": { "summer": "BG01_WINDOW_SUMMER_DAY", "autumn": "BG01_WINDOW_AUTUMN_DAY", "winter": "BG01_WINDOW_WINTER_DAY" },
+        "cloudy": { "spring": "BG01_WINDOW_SPRING_CLOUDY", "summer": "BG01_WINDOW_SUMMER_CLOUDY", "autumn": "BG01_WINDOW_AUTUMN_CLOUDY", "winter": "BG01_WINDOW_WINTER_CLOUDY" },
+        "snow": "BG01_WINDOW_SNOW_DAY"
+      },
+      "BG01_WINDOW_NIGHT": {
+        "season": { "summer": "BG01_WINDOW_SUMMER_NIGHT", "autumn": "BG01_WINDOW_AUTUMN_NIGHT", "winter": "BG01_WINDOW_WINTER_NIGHT" },
+        "snow": "BG01_WINDOW_SNOW_NIGHT"
+      },
+      "BG01_ROOM_DAY": { "cloudy": { "all": "BG01_ROOM_CLOUDY" } },
+      "BG01_DESK_FG": { "cloudy": { "all": "BG01_DESK_FG_CLOUDY" } }
+    },
+    "petals": { "spring": "petal", "autumn": "leaf" },
+    "precip": { "slot": "outside", "rect": [900, 0, 636, 560], "rain": 110, "snow": 60, "calm": 0.5, "drops": 14, "res": 1, "night": [0.42, 0.44, 0.52] }
+  },
   "fx": {
     "petals": {
       "slot": "outside",

@@ -1,0 +1,17 @@
+{
+  "name": "bg01-window-autumn-day",
+  "title": "窓の外・秋の昼（春の昼から季節だけ変える）",
+  "change": "秋の昼：右の桜は同じ木で紅葉（オレンジ・赤・黄・花なし）・ほかの木は黄色やオレンジ（少し緑も）・道の花びらを落ち葉に少し・空は高い秋の空とうすい雲・光は少し低く暖かく",
+  "english": "Edit this image. Change the season from spring to mid autumn, nothing else. The blossoming tree on the right becomes the same tree with the same trunk and branches, now with warm autumn leaves in orange, soft red and yellow, with no blossoms at all. The other trees turn warm yellow and orange, with some leaves still green. The pink and white flowering bushes become leafy shrubs without flowers in muted autumn greens and browns. Replace the fallen pink petals on the road with a few scattered fallen autumn leaves. The sky becomes a high, clear, pale-blue autumn sky with thin wispy clouds. Soft, warm autumn afternoon sunlight with gentle leaf shadows on the road, coming from the same direction as now. Calm, natural colors, not oversaturated.",
+  "check": "右の木は同じ幹と枝の形で紅葉（花なし）／道の落ち葉は少し／色が強すぎない（春の絵とならべて浮かない）／影の向きが今と同じ",
+  "kind": "bg",
+  "date": "2026-12-03",
+  "from": "bg01-window-spring-day",
+  "from_note": "承認済みの窓の外・春の昼",
+  "refs": [],
+  "memo": [
+    "ゲームでは窓のガラスから見えるのは右上（右の桜の木・空・道の奥の家）。そこがいちばん大事",
+    "時間の色（朝・夕方・夜）と天気（くもり・雨・雪）は Claude がコードで足す。この絵は季節の昼だけ"
+  ],
+  "about": "12/3 季節・天気（しょーくん「全部おすすめ」）の1回目。季節の昼の絵"
+}

@@ -1,0 +1,22 @@
+{
+  "name": "bg01-window-snow-night",
+  "kind": "bg",
+  "date": "2026-12-03",
+  "about": "12/3 季節・天気の4回目。雪がつもった冬の夜（冬の夜から）",
+  "title": "窓の外・雪がつもった冬の夜（冬の夜に雪を・雪の昼と同じつもり方）",
+  "from": "bg01-window-winter-night",
+  "from_note": "12/3 届いた冬の夜（カメラ ✅）",
+  "refs": [
+    [
+      "bg01-window-snow-day",
+      "12/3 届いた雪の昼（つもり方の見本）"
+    ]
+  ],
+  "change": "冬の夜に、雪の昼と同じところ・同じくらいの雪をつもらせる。明かり（夜空・街灯・窓の明かり）は冬の夜のまま。ふっている雪の粒は描かない",
+  "english": "Edit this image. Add the same thin layer of fresh snow as in the reference image (the same street in daytime after snow), in the same places and the same amount: snow on the roof tiles, on top of the stone walls and fence posts, along the bare branches, on the shrubs and hedges, and along both edges of the road; the middle of the road is wet and dark with soft reflections of the street lamps. Keep the night lighting of this image exactly: the same night sky, the same warm street-lamp glow and the same lit windows; the snow is softly lit by them. No falling snowflakes in the air. Keep every tree, branch, shrub, fence and building exactly as they are.",
+  "check": "木・枝・家の形と場所が元の絵と同じ／雪のつもり方が雪の昼と同じくらい／夜の明かりが冬の夜と同じ／空中にふっている雪がない",
+  "memo": [
+    "ゲームでは窓のガラスから見えるのは右上（右の木・空・道の奥の家）。そこがいちばん大事",
+    "昼と夜・晴れとくもりは、ゲームの中でまぜて切りかえる（木の形がずれると、まぜたときに二重に見える）"
+  ]
+}

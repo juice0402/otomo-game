@@ -77,8 +77,31 @@ def main(cfg_path):
 
     # 窓の外：ガラスの所（人のうしろ以外）の色を KV に合わせる
     glass = (ra < 0.01) & (pa0 < 0.01)
-    win_c = match_stats(load(cfg["window"]["src"]), kv, glass, glass)
-    save(cfg["window"]["id"], win_c, np.ones(ra.shape, np.float32), layers, crop=False)
+    win_src = load(cfg["window"]["src"])
+    win_c = match_stats(win_src, kv, glass, glass)
+    # 窓の外はガラスの所だけ見えるので、ガラスの外わくで切って保存する（12/3 最適化：ファイルが 1/4 くらい）。外わくは最後に決まるので、保存はあと
+    win_saves = [(cfg["window"]["id"], win_c)]
+    # 季節・天気の窓の外（12/3・src/world.js）：春の昼と同じ式（a×色＋b）で色を合わせる（季節の色のちがいは残す）
+    WD = cfg.get("world", {})
+    win_ab = [(kv[..., c][glass].std() / (win_src[..., c][glass].std() + 1e-6), 0.0) for c in range(3)]
+    win_ab = [(a, kv[..., c][glass].mean() - a * win_src[..., c][glass].mean()) for c, (a, _) in enumerate(win_ab)]
+    for v in WD.get("window_day", []):
+        if has(v["src"]):
+            s = load(v["src"])
+            win_saves.append((v["id"], np.clip(np.stack([a * s[..., c] + b for c, (a, b) in enumerate(win_ab)], 2) + 0.5, 0, 255).astype(np.uint8)))
+    for v in WD.get("window_night", []):  # 夜は春の夜と同じ（そのまま）
+        if has(v["src"]):
+            win_saves.append((v["id"], np.clip(load(v["src"]) + 0.5, 0, 255).astype(np.uint8)))
+    # 部屋のくもり（陽だまりなし）：昼の部屋と同じ式で色を合わせる
+    room_ab = [tuple(np.polyfit(despill(room)[..., c][keep], kv[..., c][keep], 1)) for c in range(3)]
+    room_vars = []
+    for v in WD.get("room", []):
+        if has(v["src"]):
+            s = load(v["src"])
+            va = soften(matte(s), grow=0, blur=0.6)
+            vc = np.clip(np.stack([a * despill(s)[..., c] + b for c, (a, b) in enumerate(room_ab)], 2), 0, 255)
+            save(v["id"], vc, va, layers, crop=False)
+            room_vars.append((v, vc, va))
 
     person_fit = fit_color(despill(person), kv, (pm > 0.99) & ~ndimage.binary_dilation(hidden, iterations=10))
     w = np.clip(ndimage.gaussian_filter(hidden.astype(np.float32), 3), 0, 1)[..., None]
@@ -206,6 +229,8 @@ def main(cfg_path):
         day = rgb * (1 - kw[..., None]) + kv_use * kw[..., None]
         add = window_light(a_tight)
         save(id_, np.clip(day + add, 0, 255), a_day, layers)
+        if HL:  # ふちどりのうしろの昼の絵（部屋＋春の窓の外）とその重み（12/3 季節・天気：bake.js がいまの部屋と窓の外に入れかえる）
+            save(id_ + "_BACK", np.clip(bg, 0, 255), np.clip(kw * (1 - pa), 0, 1) * (a_day > 0.001), layers, like=a_day)
         who = np.maximum(a_tight, st)  # 人らしさ（光のふちのおさえ・昼と夜のまぜ方）
         if RL:  # 窓の光で明るく描かれたふち（髪・服）だけの層。すけ具合＝人らしさ（壁は 0）
             H = np.clip(day - night_person(day, who, RL), 0, 255) * (1 - kw[..., None] * (1 - pa[..., None]))
@@ -214,36 +239,43 @@ def main(cfg_path):
             g = glassy * kw  # すけ具合に「窓の前」の印：1（ふつう）〜 0.5（窓の前）。半分より下にしない（色をくずさない）
             save(id_ + "_RIM", np.clip(H, 0, 255), (a_day > 0.001) * (1 - 0.5 * g), layers, like=a_day)
         if NR:  # 夜：人は明るいふちをおさえて夜の色。ふちどりの壁は夜の部屋の絵
-            np_rgb = night_person(rgb, a_tight, NR["rim"]) * tint(NR["tint"])
-            a_n = a_day
-            if bg_night is not None:  # ふちどりのうしろは夜の部屋と夜の窓の外
-                A = np.maximum(a_day, 1e-3)[..., None]
-                at = np.minimum(a_tight, a_day)[..., None]
-                np_rgb = np.where(a_day[..., None] > a_tight[..., None] + 1e-3, (np_rgb * at + bg_night * (A - at)) / A, np_rgb)
-                if kvn_ok:
-                    inner_m = (a_tight > 0.9).astype(np.float32)
-                    bl = lambda v: np.stack([ndimage.gaussian_filter(v[..., c] * inner_m, 5) for c in range(3)], 2) / np.maximum(ndimage.gaussian_filter(inner_m, 5), 1e-3)[..., None]
-                    nb = bl(np_rgb)[near_idx[0], near_idx[1]]
-                    db3 = bl(day)[near_idx[0], near_idx[1]]
-                    # すけ具合：毛らしさを「内側の髪の色とうしろの色の差」で割る（ふちが原画どおりなめらか・ガタガタにならない）
-                    den = np.maximum(NH_.get("full", 40), np.sqrt(((db3 - B_dec) ** 2).sum(2)) * NH_.get("norm", 0.0))
-                    a_kv = np.clip(num_kv / den, 0, 1) * fade_out
-                    a_kv = np.where(d_in > 0, np.maximum(a_kv, np.clip((d_in - 1) / 2, 0, 1) * (a_tight > 0.5)), a_kv)  # 人の形の奥はすかさない
-                    src = day * rs[..., None] + kv * (1 - rs[..., None])  # 窓の前は原画そのもの
-                    F = np.where((d_in > 0)[..., None], day, B_dec + (src - B_dec) / np.maximum(a_kv, NH_.get("dec_min", 0.3))[..., None])  # 部屋の色を取りのぞいた毛の色
-                    Fn = np.clip(F, 0, 255) * ((nb + 4) / (db3 + 4))  # 内側の髪の昼→夜の割合
-                    lum = Fn.mean(2)
-                    cap = nb.mean(2) + NH_.get("lift", 4)
-                    low = ndimage.gaussian_filter(lum, NH_["smooth"]) if NH_.get("smooth") else lum
-                    low2 = np.where(low > cap, cap + (low - cap) * NH_.get("keep", 0.15), low)  # 窓の光で明るい毛は内側の髪くらいに（髪のふちのおさえと同じ）
-                    Fn = Fn * np.clip(low2 / np.maximum(low, 1e-3), 0, 1)[..., None]
-                    hu = NH_.get("hue", 0.85)  # 色あいは内側の夜の髪（部屋の色が残って灰色・クリーム色に浮かない）
-                    Fn = Fn * (1 - hu) + nb / np.maximum(nb.mean(2, keepdims=True), 1e-3) * Fn.mean(2, keepdims=True) * hu
-                    w = (w_kv * kw)[..., None]
-                    C0 = np_rgb * a_day[..., None] + bg_night * (1 - a_day[..., None])  # いままでの夜（夜の部屋にのせた色）
-                    C = C0 * (1 - w) + (Fn * a_kv[..., None] + bg_night * (1 - a_kv[..., None])) * w
-                    a_n = np.maximum(a_day, a_kv * w[..., 0])
-                    np_rgb = np.where(a_n[..., None] > 1e-3, bg_night + (C - bg_night) / np.maximum(a_n, 1e-3)[..., None], np_rgb)
+            def night_of(bgN):  # 夜の色（ふちどりのうしろ＝bgN。12/3 うしろの重みを測るために関数に）
+                np_rgb = night_person(rgb, a_tight, NR["rim"]) * tint(NR["tint"])
+                a_n = a_day
+                if bgN is not None:  # ふちどりのうしろは夜の部屋と夜の窓の外
+                    A = np.maximum(a_day, 1e-3)[..., None]
+                    at = np.minimum(a_tight, a_day)[..., None]
+                    np_rgb = np.where(a_day[..., None] > a_tight[..., None] + 1e-3, (np_rgb * at + bgN * (A - at)) / A, np_rgb)
+                    if kvn_ok:
+                        inner_m = (a_tight > 0.9).astype(np.float32)
+                        bl = lambda v: np.stack([ndimage.gaussian_filter(v[..., c] * inner_m, 5) for c in range(3)], 2) / np.maximum(ndimage.gaussian_filter(inner_m, 5), 1e-3)[..., None]
+                        nb = bl(np_rgb)[near_idx[0], near_idx[1]]
+                        db3 = bl(day)[near_idx[0], near_idx[1]]
+                        # すけ具合：毛らしさを「内側の髪の色とうしろの色の差」で割る（ふちが原画どおりなめらか・ガタガタにならない）
+                        den = np.maximum(NH_.get("full", 40), np.sqrt(((db3 - B_dec) ** 2).sum(2)) * NH_.get("norm", 0.0))
+                        a_kv = np.clip(num_kv / den, 0, 1) * fade_out
+                        a_kv = np.where(d_in > 0, np.maximum(a_kv, np.clip((d_in - 1) / 2, 0, 1) * (a_tight > 0.5)), a_kv)  # 人の形の奥はすかさない
+                        src = day * rs[..., None] + kv * (1 - rs[..., None])  # 窓の前は原画そのもの
+                        F = np.where((d_in > 0)[..., None], day, B_dec + (src - B_dec) / np.maximum(a_kv, NH_.get("dec_min", 0.3))[..., None])  # 部屋の色を取りのぞいた毛の色
+                        Fn = np.clip(F, 0, 255) * ((nb + 4) / (db3 + 4))  # 内側の髪の昼→夜の割合
+                        lum = Fn.mean(2)
+                        cap = nb.mean(2) + NH_.get("lift", 4)
+                        low = ndimage.gaussian_filter(lum, NH_["smooth"]) if NH_.get("smooth") else lum
+                        low2 = np.where(low > cap, cap + (low - cap) * NH_.get("keep", 0.15), low)  # 窓の光で明るい毛は内側の髪くらいに（髪のふちのおさえと同じ）
+                        Fn = Fn * np.clip(low2 / np.maximum(low, 1e-3), 0, 1)[..., None]
+                        hu = NH_.get("hue", 0.85)  # 色あいは内側の夜の髪（部屋の色が残って灰色・クリーム色に浮かない）
+                        Fn = Fn * (1 - hu) + nb / np.maximum(nb.mean(2, keepdims=True), 1e-3) * Fn.mean(2, keepdims=True) * hu
+                        w = (w_kv * kw)[..., None]
+                        C0 = np_rgb * a_day[..., None] + bgN * (1 - a_day[..., None])  # いままでの夜（夜の部屋にのせた色）
+                        C = C0 * (1 - w) + (Fn * a_kv[..., None] + bgN * (1 - a_kv[..., None])) * w
+                        a_n = np.maximum(a_day, a_kv * w[..., 0])
+                        np_rgb = np.where(a_n[..., None] > 1e-3, bgN + (C - bgN) / np.maximum(a_n, 1e-3)[..., None], np_rgb)
+                return np_rgb, a_n
+            np_rgb, a_n = night_of(bg_night)
+            if HL and bg_night is not None:  # ふちどりのうしろの夜の絵とその重み（うしろを少し明るくしたときの変わり方）。bake.js がいまの夜の窓の外に入れかえる（季節・雪）
+                np2, _ = night_of(bg_night + 16.0)
+                wnb = np.clip((np2 - np_rgb).mean(2) / 16.0, 0, 1) * (a_n > 0.001)
+                save(id_ + "_BACKN", np.clip(bg_night, 0, 255), wnb, layers, like=a_day)
             save(id_ + "_NIGHT", np.clip(np_rgb, 0, 255), a_n, layers, like=a_day)
         return a_day
 
@@ -307,6 +339,13 @@ def main(cfg_path):
     w3 = wseam[..., None]
     save(cfg["desk"]["id"], room_c * (1 - w3) + edge * w3, da, layers)
     glass_alphas = [ra]
+    # 机の手前のくもり：くもりの部屋の絵から。机のふちの帯は KV に「くもり ÷ 昼」の色の比をかける（夜と同じやり方）
+    for v, vc, va in room_vars:
+        if v.get("desk"):
+            body = (slice(desk_y + 12, desk_y + 60), slice(x0, x1))
+            ratio = vc[body].mean((0, 1)) / (room_c[body].mean((0, 1)) + 1e-3)
+            save(v["desk"], vc * (1 - w3) + edge * ratio * w3, da, layers)
+        glass_alphas.append(va)
 
     # 夜：部屋・机の手前・窓の外は夜の絵
     if rn_c is not None:
@@ -317,7 +356,7 @@ def main(cfg_path):
         save(cfg["desk"]["night"], rn_c * (1 - w3) + edge * ratio * w3, da, layers)
         glass_alphas.append(rna)
     if wn is not None:
-        save(wn_cfg["id"], wn, np.ones(ra.shape, np.float32), layers, crop=False)
+        win_saves.append((wn_cfg["id"], wn))
 
     # 小物の夜：夜の色をのせる
     for p, rgb, a in props:
@@ -359,8 +398,11 @@ def main(cfg_path):
             feature_patch(kv, layers, part["src"], part["id"], regions, M, t, keep_hair=hair, specks=part.get("specks", ()), night=night,
                           tint_regions=tints, eye_core=core, sharp=R.get("sharp"))
 
+    G = glass_box(*glass_alphas)
+    for id_, rgb in win_saves:  # 窓の外（春・季節・くもり・雪・夜）：ガラスの外わくだけ
+        save(id_, rgb.astype(np.float32), np.ones(ra.shape, np.float32), layers, box=G)
     meta = {"base_size": [kv.shape[1], kv.shape[0]], "from": f"art/source（Codex の絵）・色は {cfg['kv']}", "desk_y": desk_y,
-            "glass": glass_box(*glass_alphas), "layers": layers}
+            "glass": G, "layers": layers}
     (OUT / "layers.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     export_web(layers, cfg.get("web", {}))
 

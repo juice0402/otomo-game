@@ -1,0 +1,17 @@
+{
+  "name": "bg01-window-spring-cloudy",
+  "kind": "bg",
+  "date": "2026-12-03",
+  "about": "12/3 季節・天気の3回目。春のくもり（春の昼から）",
+  "title": "窓の外・春のくもり（春の昼から天気だけ変える）",
+  "from": "bg01-window-spring-day",
+  "from_note": "承認済みの窓の外・春の昼",
+  "refs": [],
+  "change": "くもりの昼：空は一様なうすい灰白色（青なし）・日ざしとくっきりした影（道の木もれ日）をなくす・やわらかい一様な光・少し暗く少し青み・道はかわいたまま",
+  "english": "Edit this image. Change the weather to a soft, calm overcast day, nothing else. The sky becomes an even, pale grey-white overcast sky with soft cloud texture and no blue. Remove the direct sunlight and every sharp shadow, including the dappled leaf and branch shadows on the road; everything is lit by soft, even, diffused daylight with very gentle soft shadows. Slightly dimmer and slightly cooler than now, still calm and pleasant, not gloomy. The road stays dry. Keep every tree, branch, leaf, flower, shrub, fence and building exactly as they are.",
+  "check": "木・枝・家の形と場所が元の絵と同じ／空に青がない／道の木もれ日がない／暗くなりすぎない",
+  "memo": [
+    "ゲームでは窓のガラスから見えるのは右上（右の木・空・道の奥の家）。そこがいちばん大事",
+    "昼と夜・晴れとくもりは、ゲームの中でまぜて切りかえる（木の形がずれると、まぜたときに二重に見える）"
+  ]
+}
