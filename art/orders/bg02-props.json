@@ -1,0 +1,22 @@
+{
+  "name": "bg02-props",
+  "kind": "bg",
+  "char": "ch02",
+  "title": "こはるの机の小物（タブレットと台・マグだけ。ほかは緑）",
+  "change": "タブレット（台ごと）とマグだけ残して、ほかは緑 #00FF00。タブレットの上の手とペンはけして、ふちを自然につなぐ",
+  "fields": {
+    "background": "無地の緑 #00FF00",
+    "transparency": "なし（緑で、取りこむときに抜く）",
+    "tail": "Replace everything else with flat solid pure green (#00FF00): the woman, the room, the walls, the window, the furniture, the desk and every other object. Keep these objects exactly where they are, with the same shapes, sizes, colors and lighting. No people. Same size 1536x1024, nothing moved.",
+    "check": "タブレット（台ごと）とマグだけが元の絵と同じ位置・大きさ・形で残る／手・ペン・レースのコースターがない／ほかは全部まっすぐな緑／文字がない"
+  },
+  "english": "Edit this image. Keep only two objects on the desk, exactly as they are: the black drawing tablet in the middle, together with its stand, and the terracotta mug of cafe au lait on the right, without the lace coaster under it. Remove the woman's hands and the stylus from the tablet, and complete the top edge of the tablet naturally where her fingers were.",
+  "memo": [
+    "形だけ使う（色は完成画面から）。タブレットは机のふちより下だけ（上は人の層）・マグは湯気の場所"
+  ],
+  "date": "2026-12-03",
+  "from": "ch02-spring-kv-c",
+  "from_note": "12/3 夜 Claude が選んだこはるの完成画面 C（しょーくんの OK は朝）",
+  "refs": [],
+  "about": "こはるの完成画面 C から切り分ける最初の4枚（12/3 夜・しょーくん「明日の朝には…直しててほしい」）"
+}

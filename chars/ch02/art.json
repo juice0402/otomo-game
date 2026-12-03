@@ -1,24 +1,49 @@
 {
   "about": "こはるの絵の作り方（tools/art/make_layers.py が読む）。ch01 から写した。座標は ch01 のまま → todo の所を届いた絵で測りなおす。書き方は docs/art-pipeline.md・手順は docs/recipe.md",
   "todo": [
-    "kv：しょーくんが OK した完成画面の名前",
     "person.src：人だけの絵の名前（check_look.py person で ✅ のもの）",
-    "face.eyes・face.mouth：measure.py grid <KV> <四角> で目じり・目がしら・口の角を読む",
     "face.parts：表情が届いたら measure.py face で shift・eyes_in_src（ch01 の parts はけしてある）",
     "person.halo（strand_below・night.hair_rows）・person.night.rim.hair_below・light_add.rows：髪と服のさかい・本と手の行",
     "motion（hair_below・chin・neck・sway_rows・still）：髪の色がしおりとちがえば hair_lum・hair_rb も（make_person_flex.py --show で見る）",
     "outfits：服が届いたら below（首の行）",
     "check.rim：点検で並べる髪と肩の四角",
-    "light_add.dir：部屋がちがって窓が左にあれば向きを変える（同じ部屋ならそのまま）",
     "room・window・desk・props（マグ）：部屋だけ・窓の外だけ・机の上の物の絵が届いたら src と、机のふち・マグの置き場所",
     "world（季節・天気）：その部屋の窓の外の季節・くもり・雪の絵（docs/recipe.md の「季節・天気」と同じ順）",
     "scene：lamp（ランプの場所と半径）・fx（陽だまりの形 suns の mask・湯気の origin・空気の粒・窓の外の木 trees の地図）・safe と focus"
   ],
-  "kv": "ch02-spring-kv",
+  "kv": "ch02-spring-kv-c",
   "props": [
     {
+      "id": "BG02_PROP_TABLET",
+      "src": "bg02-props",
+      "box": [
+        480,
+        804,
+        1110,
+        1010
+      ],
+      "shadow": {
+        "id": "BG02_PROP_TABLET_SHADOW",
+        "color": [
+          38,
+          22,
+          12
+        ]
+      },
+      "night": {
+        "id": "BG02_PROP_TABLET_NIGHT",
+        "tint": "prop"
+      }
+    },
+    {
       "id": "BG02_PROP_MUG",
-      "src": "bg02-prop-mug",
+      "src": "bg02-props",
+      "box": [
+        1100,
+        680,
+        1330,
+        960
+      ],
       "shadow": {
         "id": "BG02_PROP_MUG_SHADOW",
         "color": [
@@ -74,7 +99,7 @@
         18
       ],
       "dir": [
-        0.85,
+        -0.85,
         -0.5
       ],
       "base": 0.25,
@@ -259,33 +284,33 @@
     "eyes": {
       "left": [
         [
-          798,
-          318
+          728,
+          334
         ],
         [
-          846,
-          321
+          778,
+          336
         ]
       ],
       "right": [
         [
-          897,
-          300
+          832,
+          316
         ],
         [
-          950,
-          287.5
+          886,
+          301
         ]
       ]
     },
     "mouth": [
       [
-        874.5,
-        383
+        808,
+        398
       ],
       [
-        918,
-        374
+        851,
+        388
       ]
     ],
     "shapes": {

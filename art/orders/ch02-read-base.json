@@ -1,0 +1,24 @@
+{
+  "name": "ch02-read-base",
+  "kind": "person",
+  "char": "ch02",
+  "title": "こはる・描く基準ポーズ（人だけ。ほかは緑・完成画面 C から）",
+  "refs": [
+    [
+      "ch02_ref",
+      "承認済みの設定画のこはるの列"
+    ]
+  ],
+  "asset_id": "CH02_READ_BASE",
+  "change": "人・ペン・タブレットの上の部分（机のふちより上）のほかを全部、緑 #00FF00 にする",
+  "english": "Edit this image. Keep only the woman, together with the stylus in her right hand and the upper part of the black drawing tablet that her hands rest on, exactly as they are: the same position, size, pose, face, hair, hoodie, hands, stylus, tablet and lighting. Do not redraw, move, crop or resize her. The tablet ends along the same line as her body, at the far edge of the desk.",
+  "check": "手・ペン・タブレットの上の部分が元のまま残る（タブレットも机のふちの線で切れる）",
+  "memo": [
+    "この層を Claude が顔・前髪・横の髪・うしろの髪・首のパーツに分ける（動き：まばたき・目線・口・呼吸・髪のゆれ・首のかたむき）",
+    "タブレットはしおりの本と同じで人の層に入る。机のふちより下のタブレットと台は小物（bg02-props）"
+  ],
+  "date": "2026-12-03",
+  "from": "ch02-spring-kv-c",
+  "from_note": "12/3 夜 Claude が選んだこはるの完成画面 C（しょーくんの OK は朝）",
+  "about": "こはるの完成画面 C から切り分ける最初の4枚（12/3 夜・しょーくん「明日の朝には…直しててほしい」）"
+}

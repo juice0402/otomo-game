@@ -64,34 +64,36 @@
       "optional": true
     },
     {
+      "id": "BG02_PROP_TABLET_SHADOW",
+      "slot": "prop",
+      "day_alpha": 0.5
+    },
+    {
+      "id": "BG02_PROP_TABLET",
+      "slot": "prop"
+    },
+    {
+      "id": "BG02_PROP_TABLET_NIGHT",
+      "slot": "prop",
+      "phase": "night",
+      "optional": true
+    },
+    {
       "id": "BG02_PROP_MUG_SHADOW",
       "slot": "prop",
-      "group": "mug",
       "day_alpha": 0.5
     },
     {
       "id": "BG02_PROP_MUG",
-      "slot": "prop",
-      "group": "mug"
+      "slot": "prop"
     },
     {
       "id": "BG02_PROP_MUG_NIGHT",
       "slot": "prop",
-      "group": "mug",
       "phase": "night",
       "optional": true
     }
   ],
-  "groups": {
-    "mug": {
-      "origin_from": "BG02_PROP_MUG",
-      "bottom_center": [
-        1300,
-        872
-      ],
-      "scale": 0.92
-    }
-  },
   "world": {
     "about": "季節と天気（src/world.js・12/3）。layers＝層ごとの季節の絵（season）・くもりの絵（cloudy：季節ごと・all はどの季節も）・つもった雪の絵（snow・冬だけ）。夜の層は季節と雪だけ。まだない絵はビルドがとばす（春の絵・晴れの絵のまま）。petals＝季節ごとの窓の外の粒（petal 花びら・leaf 落ち葉）。precip＝雨・雪の粒とガラスの水滴（src/rain.js）",
     "layers": {

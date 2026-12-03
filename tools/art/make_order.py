@@ -102,8 +102,9 @@ def build(order, force=False):
     tool = {"person": f"python3 tools/check/check_look.py person {name} --char {char}" + (f" --from {order['from']}" if order["kind"] == "outfit" else ""),
             "scene": f"python3 tools/check/check_look.py scene {name} --from {order['from']}",
             "measure": f"python3 tools/art/measure.py face {name}"}[kind["tool"]]
-    english = [T["11.2"], T["11.3"][kind["identity"]], T["look"] if kind["look"] else "", order["english"].strip(), kind["tail"],
-               "Avoid: " + kind["avoid"] + (order["avoid"].rstrip("; ") + "; " if order.get("avoid") else "") + KINDS["common_avoid"]]
+    # fields で種類の決まった文も変えられる（12/3 こはる：窓の外だけ・小物だけは、部屋の bg とちがう tail）
+    english = [T["11.2"], T["11.3"][f["identity"]], T["look"] if f["look"] else "", order["english"].strip(), f["tail"],
+               "Avoid: " + f["avoid"] + (order["avoid"].rstrip("; ") + "; " if order.get("avoid") else "") + KINDS["common_avoid"]]
     lines = [
         f"# {order['title']}", "",
         "状態：依頼中",

@@ -49,6 +49,11 @@ def main(cfg_path):
     props = []
     for p in cfg.get("props", []):
         raw = matte(load(p["src"]))
+        if "box" in p:  # 1枚の絵に小物が2つ（12/3 こはる：タブレットとマグ）・机のふちより下だけ（タブレット。上は人の層）
+            bx0, by0, bx1, by1 = p["box"]
+            keep = np.zeros(raw.shape, bool)
+            keep[by0:by1, bx0:bx1] = True
+            raw = np.where(keep, raw, 0)
         a = soften(raw, grow=0, blur=0.8)
         rgb = edge_from_inside(kv, raw)
         save(p["id"], rgb, a, layers)
