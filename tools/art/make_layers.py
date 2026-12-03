@@ -300,12 +300,37 @@ def main(cfg_path):
         ch = (diff > O.get("thresh", 28)) | (np.abs(om - pm) > 0.5)
         band = O.get("band", 30)
         ch[: O["below"] - band] = False
-        ch[O["below"]:] = False
+        # 12/3 しょーくん「ネックの右うしろが切れてる」：below で ch を切ると、ぼかした ch が below の上でうすくなり、vert もまだ 0 なので、
+        # タートルネックの上が横一線にすけていた → below より下は ch もぜんぶ服（ぼかしても below のまわりで服がうすくならない）
+        ch[O["below"]:] = True
         ch = ndimage.binary_closing(ndimage.binary_opening(ch, iterations=2), iterations=4)
         wo = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(ch, iterations=3).astype(np.float32), 2.0), 0, 1)
         wo = np.maximum(wo, vert)
+        # 12/3 しょーくん「髪の左下の跳ねてる所が緑」：below より下の毛先も服の絵だったので、緑の背景が毛先に残っていた。
+        # 毛先は人の層と同じ髪なので、人の層が髪の所（こい茶色・すけない）は人の層の色にする（服の絵の毛先の緑を使わない）
+        P = person_rgb
+        lum = 0.3 * P[..., 0] + 0.59 * P[..., 1] + 0.11 * P[..., 2]
+        hair = (pm > 0.9) & (lum < 140) & (P[..., 0] - P[..., 1] > -6) & (P[..., 0] - P[..., 1] < 45) & (P[..., 1] - P[..., 2] > -6) & (P[..., 1] - P[..., 2] < 40)
+        lab, _ = ndimage.label(hair)  # 頭の髪とつながっている所だけ（カーディガンの中の暗いシャツは髪ではない）
+        top = np.unique(lab[: O["below"] - band - 20][lab[: O["below"] - band - 20] > 0])
+        hair = np.isin(lab, top)
+        Q = img  # 服の絵のその点も髪らしい（こい茶色。毛先の緑はゆるす・服の色〔ピンク・青・うすい緑〕はちがう）
+        lq = 0.3 * Q[..., 0] + 0.59 * Q[..., 1] + 0.11 * Q[..., 2]
+        hair &= (lq < 140) & (Q[..., 0] - Q[..., 1] > -40) & (Q[..., 0] - Q[..., 1] < 45) & (Q[..., 2] < Q[..., 1] + 10) & (Q[..., 2] < Q[..., 0] + 15)
+        hair &= (yy >= O["below"] - band) & (om > 0.5)  # 服の絵でも同じ所に髪がある所だけ
+        hair = ndimage.binary_opening(hair, iterations=1)
+        wh = np.clip(ndimage.gaussian_filter(hair.astype(np.float32), 0.8), 0, 1)
+        wo = wo * (1 - wh)
         raw = pm * (1 - wo) + om * wo
-        o_rgb = person_rgb * (1 - wo[..., None]) + edge_from_inside(o_fit, om) * wo[..., None]
+        o_in = edge_from_inside(o_fit, om)
+        # のこった毛先のまわり（髪から 4px）の、こい緑がかった点は、同じ明るさの髪の色にする（明るい服の色〔夏のブラウスのうすい緑〕はさわらない）
+        near = ndimage.binary_dilation(hair, iterations=4)
+        lo = 0.3 * o_in[..., 0] + 0.59 * o_in[..., 1] + 0.11 * o_in[..., 2]
+        hl = 0.3 * P[hair][:, 0] + 0.59 * P[hair][:, 1] + 0.11 * P[hair][:, 2]
+        ratio = (P[hair] / np.maximum(hl, 1)[:, None]).mean(0) if hair.any() else np.array([1.1, 0.95, 0.85])
+        k = np.clip((o_in[..., 1] - (o_in[..., 0] + o_in[..., 2]) / 2) / 10, 0, 1) * (near & (lo < 150))
+        o_in = o_in * (1 - k[..., None]) + (lo[..., None] * ratio) * k[..., None]
+        o_rgb = person_rgb * (1 - wo[..., None]) + o_in * wo[..., None]
         o_a = soften(raw, grow=0, blur=0.8)
         o_rgb = mirror_bottom(o_rgb, o_a, o_rgb, rows=5)
         finish(O["id"], o_rgb, o_a, rows=O["below"] - O.get("band", 30) - 10)
