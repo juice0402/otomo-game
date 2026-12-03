@@ -8,6 +8,7 @@
 - 人物の基準：`art/references/character_design_approved.png`（承認済み）
 - 絵の固定文と発注票：`docs/art-direction.md`／素材台帳：`docs/asset-manifest.json`
 - 地図：`docs/MAP.md`（コードを読む・直す前に見る）
+- **同じ作り方で足す手順：`docs/recipe.md`**（依頼書は `tools/art/make_order.py`・届いたら `tools/check/check_look.py`・作品の基準 `art/standard.json`・キャラの基準 `chars/<キャラ>/look.json`）
 - 絵を足す・直すとき：`docs/art-pipeline.md`（測る → `chars/<場面>/art.json` → 作る → `tools/check/check_art.py` で点検）。時間の表を変えたら `check_art.py light`（外の明るさにそろっているか）
 
 ## 決まり
@@ -39,4 +40,5 @@
 - 12/2 しおりの絵を描きなおした（しょーくん「ギザギザが残る・作り直そう」）：前の顔のまま、人は光の向きなし・はみ出した細い毛なし（完成画面 `ch01-spring-kv3a`・人だけ `ch01-read-base2`・服4つも描きなおし）。窓の光は `light_add` で足す（`docs/art-pipeline.md`）。パーツは顔・髪・首まで動く前提
 - 12/2 顔・髪・首の動き（`src/motion.js`・地図 `tools/art/make_person_flex.py`）：首から上を WebGL で少したわませる。#13・#14 は 12/3 にマージ
 - 12/3 横固定（しょーくん「自動で横固定とかならんの？」→ 縦のときは回して横で出す）：指で操作する端末を縦に持つと、`#app` ごと右に 90 度回す（`src/style.css` の最後・vw/vh と安全な余白は `--vw` などの変数）。設定「画面」の「全画面にする」で Android は横に固定。App Store 版はアプリの設定で横固定（【ios】）
-- 次：季節の服の OK・季節・天気か、こはる・あおい
+- 12/3 しょーくん v40「特に気になったことはない」→ 作り方をしくみに（`docs/recipe.md`：依頼書の道具・見た目の点検・作品とキャラの基準・新しいキャラのひな形）
+- 次：季節・天気か、こはる・あおい（どちらも `docs/recipe.md` の手順で）

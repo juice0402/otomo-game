@@ -1,0 +1,18 @@
+{
+  "about": "12/2 に頼んで承認された、しおりの人だけの絵（基準ポーズ2）。make_order.py の見本（同じ依頼書がまた作れる）",
+  "name": "ch01-read-base2",
+  "kind": "person",
+  "char": "ch01",
+  "date": "2026-12-02",
+  "title": "しおり・読む基準ポーズ2（人だけ。ほかは緑・描きなおした完成画面から）",
+  "from": "ch01-spring-kv3a",
+  "from_note": "12/2 描きなおして承認された完成画面",
+  "refs": [["ch01_ref", "承認済みの設定画のしおりの列"]],
+  "asset_id": "CH01_READ_BASE2",
+  "change": "人と本のほかを全部、緑 #00FF00 にする",
+  "english": "Edit this image. Keep only the woman, together with the open book in her hands, exactly as she is: the same position, size, pose, face, hair, clothing, hands, book and lighting. Do not redraw, move, crop or resize her.",
+  "memo": [
+    "この層を Claude が顔・前髪・横の髪・うしろの髪・首のパーツに分ける（動き：まばたき・目線・口・呼吸・髪のゆれ・首のかたむき）",
+    "人の光は正面の一様な光のまま。窓の光・ふちの光・夜の明かりは Claude がゲームの中で足す"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "about": "12/2 に頼んで承認された、しおりの冬の服。make_order.py の見本（服）",
+  "name": "ch01-read-winter2",
+  "kind": "outfit",
+  "char": "ch01",
+  "date": "2026-12-02",
+  "title": "しおり・読む：冬の服（人だけ・ほかは緑）（描きなおした基準ポーズ2から）",
+  "from": "ch01-read-base2",
+  "from_note": "承認済みの基準ポーズ2",
+  "refs": [["ch01_ref", "承認済みの設定画のしおりの列"]],
+  "asset_id": "CH01_READ_WINTER2",
+  "change": "服だけを冬のタートルネックのセーター（くすんだローズ・リブ編み・長袖）にする",
+  "check": "タートルネックが首を自然にかくしていて、あごや髪の毛先にかかりすぎない／袖口は手首の同じ所（少しだけ手の甲にかかってもよい）",
+  "english": "Edit this image. Change only her clothing: replace the cream cable-knit cardigan and the dark T-shirt with a cozy winter sweater: a soft, thick, dusty-rose turtleneck sweater with long sleeves and a gentle rib-knit texture. The turtleneck covers her neck naturally below her chin without covering her chin or the tips of her hair. The cuffs end at the same place on her wrists, perhaps slightly over the backs of her hands.",
+  "avoid": "a low or open neckline; bare shoulders",
+  "memo": [
+    "冬の昼の服（季節の絵ができたら冬に着る・恋人になったら「お休みの日の服」にもえらべる）。首もとがかわるので、取りこむときは below を小さく",
+    "瞬き・表情の差分は顔だけなので、この服にもそのまま重ねる。夜の版は Claude が作る"
+  ]
+}
