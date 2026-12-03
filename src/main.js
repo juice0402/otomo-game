@@ -1,4 +1,11 @@
 // はじまり：舞台・粒・時間帯・時計・生活・セリフ・音・ポモドーロ・タスク・設定をつなぐ（中身はデータ OT.SCENE・OT.LIFE・OT.LINES から）
+// キャラ（12/3 しょーくん「設定でいつでも」）：OT.CHARS（絵がそろったキャラだけ・build.mjs）から、設定の char のキャラ。切りかえは設定から（ページを読みなおす）
+{
+  const ids = Object.keys(OT.CHARS);
+  OT.CHAR = OT.CHARS[OT.settings.char] ? OT.settings.char : ids[0];
+  const C = OT.CHARS[OT.CHAR];
+  OT.SCENE = C.scene; OT.LIFE = C.life; OT.LINES = C.lines;
+}
 OT.start = () => {
   const root = document.getElementById("app");
   const scene = OT.SCENE;

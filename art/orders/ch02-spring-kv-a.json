@@ -1,0 +1,26 @@
+{
+  "about": "こはるの最初の依頼（完成画面・こはるの部屋）。12/3 しょーくん「それぞれの部屋」。カメラ・机の線・窓の場所・人の大きさは ch01 の完成画面のまま、部屋と人を替える。A：壁にスケッチ（マスキングテープ）・棚・小さなイーゼル",
+  "name": "ch02-spring-kv-a",
+  "kind": "kv_room",
+  "char": "ch02",
+  "char_name": "こはる",
+  "title": "こはる・春の午後の完成画面 A（こはるのアトリエ・カメラは ch01 の完成画面のまま）",
+  "from": "ch01-spring-kv3a",
+  "from_note": "承認済みの ch01 の完成画面（カメラ・机の線・窓の場所・人の大きさの正本）",
+  "refs": [
+    [
+      "ch02_ref",
+      "承認済みの設定画のこはるの列"
+    ]
+  ],
+  "asset_id": "CH02_SPRING_AFTERNOON_KV_A",
+  "change": "部屋をこはるのアトリエに、人をこはる（設定画どおり・液晶タブレットで絵を描く）に替える。カメラ・机のふちの線・右の窓の場所と大きさ・人の大きさと位置はそのまま",
+  "english": "The person becomes Hinata Koharu from the second image (the approved character design sheet, middle column): a 22-year-old woman with chestnut-brown hair loosely gathered up in a messy bun, with a few soft side locks framing her face drawn as neat bundled strands, natural brown eyes, a bright and friendly face, wearing a terracotta pullover hoodie with white drawstrings. She sits behind the desk drawing on a pen display tablet that lies on the desk in front of her, holding a stylus in her right hand, her left hand resting lightly on the edge of the tablet, looking down at her drawing with a soft, happy, concentrated smile. Natural adult proportions, calm and natural, not exaggerated. The room becomes her small home atelier: warm, cozy and a little cluttered. Behind her, rough sketches and small colorful illustrations are pinned to the wall with washi tape; a wooden shelf holds jars of brushes and colored pencils, paint tubes, sketchbooks and art books; a small easel with a canvas, a potted plant and a floor cushion. On the desk: the pen display tablet, an open sketchbook, a pencil case, a few colored pencils and a mug of cafe au lait on the right. The window stays on the right with a sunny spring afternoon view of a quiet residential street with blossoming cherry trees; soft warm afternoon sunlight falls through it onto the wall and the desk. Colors: warm cream, terracotta, soft brown and muted olive green, natural and calm, not oversaturated. No text anywhere, also not on the sketches or the screen.",
+  "memo": [
+    "届いたら：机の線（833 行）・頭の高さとはば・目の高さを standard.json の scale と見る。部屋が新しいので check_look.py scene（目印）は使えない",
+    "しょーくんが A か B を OK → 部屋だけ・窓の外だけ・人だけ（緑の背景）を頼む",
+    "こはるの飲み物はひとまずカフェオレ（湯気がそのまま使える）。クリームソーダは緑で緑の背景とまざるので、あとで考える"
+  ],
+  "date": "2026-12-03",
+  "check": "こはるの顔・まとめ髪・テラコッタのパーカーが設定画どおり／しおりの物（本・カーディガン・しおりの部屋の本棚）が残っていない／絵や画面に文字がない"
+}

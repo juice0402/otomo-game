@@ -24,7 +24,7 @@ OT.Talk = class {
     this.hideTimer = 0;
     this.due = 0;
     this.left = 0;
-    try { this.seen = JSON.parse(localStorage.getItem(LINES_KEY) || "{}"); } catch (e) { this.seen = {}; }
+    try { this.seen = JSON.parse(localStorage.getItem(OT.ckey(LINES_KEY)) || "{}"); } catch (e) { this.seen = {}; }
     presence.hooks.push((cur, prev, how) => {
       if (how === "leave") return this.say("leave", { away: cur.away });
       if (how === "return") return this.say("return", { away: prev && prev.away });
@@ -82,7 +82,7 @@ OT.Talk = class {
     this.seen[L.id] = Date.now();
     const cut = Date.now() - 7 * 86400000;
     for (const k of Object.keys(this.seen)) if (this.seen[k] < cut) delete this.seen[k];
-    try { localStorage.setItem(LINES_KEY, JSON.stringify(this.seen)); } catch (e) { /* 何もしない */ }
+    try { localStorage.setItem(OT.ckey(LINES_KEY), JSON.stringify(this.seen)); } catch (e) { /* 何もしない */ }
     const ms = OT.clamp(2400 + text.length * 110, 3500, 8000);
     this.show(text, ms);
     if (this.face) this.face.talk(OT.clamp(text.length * 90, 900, 2400), L.face); // 行に表情があればその表情（なければ段で選ぶ）

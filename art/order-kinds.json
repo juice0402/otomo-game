@@ -22,6 +22,26 @@
       "avoid": "changes to the room or the objects; exaggerated expressions or poses; unnatural hands, fingers or anatomy; extreme stylization or chibi proportions; oversaturated colors; other people; ",
       "tool": "scene"
     },
+    "kv_room": {
+      "label": "完成画面（新しいキャラ・新しい部屋）",
+      "method": "編集（カメラの高さと向き・机の上のふちの線・人の大きさと位置だけ元の絵のまま、部屋は構造から新しく描く）",
+      "background": "元の絵のまま（緑にしない。完成画面）",
+      "asset_type": "背景＋キャラクター（完成画面）",
+      "identity": "first2",
+      "look": true,
+      "needs_look": false,
+      "base_pose": "机の向こうに座る（元の絵の人と同じ所・同じ距離・同じ目の高さ・同じ大きさ）",
+      "locked": "カメラの高さと向き・机の上のふちの線（人の体がかくれる線・833 行）・人の大きさと位置（頭の高さ・はば・目の高さ）",
+      "camera": "元の絵と完全に同じ（目の高さ・一人称で座った目線）",
+      "lighting": "部屋は窓からのやわらかい午後の光（日なたは部屋にだけ）。人は正面からのやわらかい一様な光（人の窓の光はゲームで足す）",
+      "transparency": "なし",
+      "anchor": "元の絵と同じ座標。体の下は机のふち（833 行）",
+      "frame": "なし",
+      "check": "カメラの高さ・机の上のふちの線（833 行）が元の絵と同じ／人の頭の高さ・はば・目の高さが元の絵の人と同じくらい（standard.json の scale）／部屋はしおりの部屋と構造からちがう（壁・窓・家具・窓の外）／遠近感がそろっている（たての線はたて・窓わくや棚はまっすぐで間がそろう・物が面にきちんとのる）／つながっていないコードがない／人は承認済みの設定画の顔・髪・体つき／人に窓からの光るふちがなく、はみ出した細い毛がない／文字がない",
+      "tail": "Keep only these from this image: the camera height and angle, the straight horizontal line where the top of the desk meets the character's body (at the same height), and the character's size and position (the same head size, the same head and eye height, sitting behind the desk at the same distance, the body hidden below that line). Everything else is newly designed: the walls, the window, the view outside, the furniture, the desk and every object. Draw the whole room with one consistent, correct perspective from this eye-level camera: vertical lines stay vertical, window frames, mullions and shelves are straight and evenly spaced, and every object sits naturally on its surface at the right scale. Every cable or cord is connected at both ends; avoid loose cords. Same size 1536x1024.",
+      "avoid": "exaggerated expressions or poses; unnatural hands, fingers or anatomy; extreme stylization or chibi proportions; oversaturated colors; other people; any object or furniture copied from the previous room; distorted perspective; crooked or uneven window frames; floating objects; loose or unconnected cables; ",
+      "tool": "scene"
+    },
     "person": {
       "label": "人だけ（基準ポーズ。ほかは緑）",
       "method": "編集（元の絵を直す）",

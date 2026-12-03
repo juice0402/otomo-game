@@ -426,8 +426,16 @@ def main(cfg_path):
     G = glass_box(*glass_alphas)
     for id_, rgb in win_saves:  # 窓の外（春・季節・くもり・雪・夜）：ガラスの外わくだけ
         save(id_, rgb.astype(np.float32), np.ones(ra.shape, np.float32), layers, box=G)
-    meta = {"base_size": [kv.shape[1], kv.shape[0]], "from": f"art/source（Codex の絵）・色は {cfg['kv']}", "desk_y": desk_y,
-            "glass": G, "layers": layers}
+    # layers.json は全キャラで1つ（12/3 こはる・あおい）：前のキャラの層はのこして、このキャラの層を足す・入れかえる。
+    # 場面ごとの値（ガラスの外わく・机の行）は scenes.<キャラ> に。しおり（ch01）は前と同じ上の段にも書く（道具とビルドがそのまま読める）
+    char = Path(cfg_path).parent.name
+    old = json.loads((OUT / "layers.json").read_text(encoding="utf-8")) if (OUT / "layers.json").exists() else {}
+    here = {"base_size": [kv.shape[1], kv.shape[0]], "from": f"art/source（Codex の絵）・色は {cfg['kv']}", "desk_y": desk_y, "glass": G}
+    meta = {k: v for k, v in old.items() if k not in ("layers", "scenes")}
+    if char == "ch01" or not meta:
+        meta.update(here)
+    meta["scenes"] = {**old.get("scenes", {}), char: here}
+    meta["layers"] = {**old.get("layers", {}), **layers}
     (OUT / "layers.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     export_web(layers, cfg.get("web", {}))
 

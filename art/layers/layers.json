@@ -11,6 +11,22 @@
     628,
     538
   ],
+  "scenes": {
+    "ch01": {
+      "base_size": [
+        1536,
+        1024
+      ],
+      "from": "art/source（Codex の絵）・色は ch01-spring-kv3a",
+      "desk_y": 833,
+      "glass": [
+        908,
+        0,
+        628,
+        538
+      ]
+    }
+  },
   "layers": {
     "BG01_PROP_MUG": {
       "file": "BG01_PROP_MUG.png",

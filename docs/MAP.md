@@ -1,12 +1,12 @@
 # 地図
 
-出口は `index.html`＋`assets/`（作りかたの D）。ビルド：`node tools/build.mjs`（層を作りなおすときは先に `python3 tools/art/make_layers.py`・BGM の部品は `audio/bgm/` の mp3 を assets/ へ名前に印をつけて写し、場所を `OT.BGM_PARTS` に入れる）。
+出口は `index.html`＋`assets/`（作りかたの D）。ビルド：`node tools/build.mjs`（層を作りなおすときは先に `python3 tools/art/make_layers.py`・BGM の部品は `audio/bgm/` の mp3 を assets/ へ名前に印をつけて写し、場所を `OT.BGM_PARTS` に入れる）。キャラは `OT.CHARS`（人の層・生活・台本がそろったキャラだけ入る＝絵がそろうまで出ない）
 座標はすべて絵の 1536×1024（仕様書の 1920×1080 は暫定。最終の解像度は未決定）。
 
 ## コード（src/・1ファイル200行くらいまで）
 | 場所 | 役目 |
 | --- | --- |
-| `src/core.js` | 名前空間 OT・道具・設定（localStorage `otomo.settings.v1`）・`OT.tween`（いる・いないの消え方などを loop の中で）・`OT.CHECK`（`?check`＝点検：はじめの設定・生活・セリフ・音を止めて、いつもいる）・ためしの時刻・fps を決めて回す loop（決めた間をあけてから次のこまを頼む＝そのあいだ画面を作らない）・見えないときは全部止める |
+| `src/core.js` | 名前空間 OT・道具・設定（localStorage `otomo.settings.v1`）・`OT.CHAR`（いまのキャラ）と `OT.ckey(k)`（キャラごとの保存の名前：しおりは k のまま・ほかは `k.<キャラ>`＝関係・覚えている話・セリフの記録・服）・`OT.tween`（いる・いないの消え方などを loop の中で）・`OT.CHECK`（`?check`＝点検：はじめの設定・生活・セリフ・音を止めて、いつもいる）・ためしの時刻・fps を決めて回す loop（決めた間をあけてから次のこまを頼む＝そのあいだ画面を作らない）・見えないときは全部止める |
 | `src/bake.js` | **時間の色を絵に焼きこむ**（CSS の mix-blend-mode は使わない＝Safari・App Store のアプリでも同じ色）：昼と夜の絵をまぜる → 窓は外の色（multiply）と空の色（color）→ どの層も部屋の色（multiply）とランプ（screen）。絵は読んだら点の色で持つ。色が変わったときだけ、1こま 8ms までに分けて作り、全部できてから一度に出す。`idle()`＝焼き終わり（点検が待つ）・`tone()`＝粒の色。人の層は `<ID>_RIM`（窓の光のふち）を時間の表の `rim` の強さと外の光の色で引く（昼は原画のまま）。`_RIM` のすけ具合が 1 より小さい所は、人のまわりのふちどりの窓の前（窓の層と同じ外の色・空の色をまぜる） |
 | `src/world.js` | **季節と天気**（12/3）：季節は月（春3〜5・夏6〜8・秋9〜11・冬12〜2）。天気は日付の種（`OT.weatherDay`・月ごとの出やすさ CLIMATE・1日のとちゅうで変わる日も・変わるのに 24 分）→ `v`＝cloud・rain・snow・cover（雪がつもる）と `kind`（台本の weather）。日の長さ（`sun`・`sunHours`＝時間の表を引く時刻をずらす。冬は日の入りが早い）・天気で時間の色を灰色に（`tint`）。ためし：設定「ためし」の季節・天気（`setTest`）と URL の `?season=winter&weather=rain`。点検（`?check`）で指定がないときは春・晴れ・日の長さそのまま（前の版と同じ絵）。`hooks`（season・weather が変わったとき） |
 | `src/bake-world.js` | bake.js に足す（12/3）：季節・天気の絵（scene の world.layers → 層の `vars`）を要るときだけ読む（`world`・`swap`）。人のまわりのふちどりのうしろ（make_layers の `<ID>_BACK`・`_BACKN`＝春のうしろと重み）を、いまの部屋と窓の外に入れかえる（`bgAt`・`fixes`。row の中） |
@@ -38,7 +38,7 @@
 | `src/tasks.js` | タスク：名前・時刻（なくてもよい）・完了・お知らせ（localStorage `otomo.tasks.v1`）。終わらなかったものは次の日へ。時刻になったらひとこと（いないときは字幕だけ）。開いているあいだだけ |
 | `src/bond.js` | **関係が育つ**：親密度（その日はじめて・いっしょにいた時間・終えた集中・終えたタスク。1日の上限つき・下がらない・数は画面に出さない）→ 段（作業仲間 → 友だち → 呼び名を聞く → 特別な一歩 → 恋人）と記念日（出会ってから・恋人になってから＝1週間・毎月の同じ日・半年・1年・100日…）。段が進んだ日は `s.since`。出来事はいて・集中していなくて・話していないときに1つずつ。呼び名と特別な一歩はカードで聞く。localStorage `otomo.bond.v1`。数字は life.json の bond |
 | `src/board.js` | 作業の板（右のタイマーのボタン）：ポモドーロと「今日のこと」。`OT.sheets`＝右から開く板（1つ開いたらほかは閉じる） |
-| `src/panel-life.js` | 設定の「生活」（いまのようす・関係の段と呼び名・「このまま」のあとの気持ちを伝えるボタン・平日と休日の7つの時刻・休みの曜日）と「話す・音」のタブ（音量・BGM のリズムと「裏でも BGM を鳴らす」・クレジット）。「ためし」に関係のためし（1日分ふやす・はじめにもどす） |
+| `src/panel-life.js` | 設定の「生活」（いっしょに過ごす人＝キャラが2人より多いとき・選ぶと読みなおす・いまのようす・関係の段と呼び名・「このまま」のあとの気持ちを伝えるボタン・平日と休日の7つの時刻・休みの曜日）と「話す・音」のタブ（音量・BGM のリズムと「裏でも BGM を鳴らす」・クレジット）。「ためし」に関係のためし（1日分ふやす・はじめにもどす） |
 | `src/setup.js` | はじめて開いたとき：起きる・寝る時刻だけ聞く（関係は聞かない＝育つもの） |
 | `src/panel.js` | 右下の設定（タブ：生活・話す・音・画面・ためし）：置き時計モード・画面を消さない（Wake Lock）・時間のためし（生活もこの時刻で動く）・fps とメモリと次のひとことまでの表示 |
 | `src/main.js` | はじまり：つなぐだけ |
@@ -65,7 +65,7 @@
 | --- | --- |
 | `art/references/` | 承認済みの設定画（1448×1086）と、しおりの列の切り出し `ch01_ref.png`（x4〜446・y155〜885）。変えない |
 | `art/source/` | Codex の絵（PNG のまま）。`ch01-spring-kv.png`＝承認済みの完成画面・ほかは切り分け |
-| `tools/art/make_layers.py` | `art/source/` → `art/layers/`（透明つきの PNG・`layers.json` に位置とガラスの外わく）と `art/web/`（ゲームで読む WebP・試し）。何をどう作るかは `chars/<場面>/art.json`。窓の外の層（春・季節・くもり・雪・夜）は**ガラスの外わくだけで保存**（12/3・ファイルが 1/4）。季節・天気の窓の外は春の昼と同じ色の合わせ方・くもりの部屋と机の手前は昼の部屋と同じ合わせ方（art.json の world）。人の層には ふちどりのうしろ `<ID>_BACK`・`_BACKN`（絵と重み・src/bake-world.js が入れかえる）。Python（numpy・Pillow・scipy）・3 分くらい |
+| `tools/art/make_layers.py` | `art/source/` → `art/layers/`（透明つきの PNG・`layers.json` に位置とガラスの外わく）と `art/web/`（ゲームで読む WebP・試し）。layers.json はキャラみんなで1つ（層はまぜる・場面ごとの値は `scenes.<キャラ>`）。何をどう作るかは `chars/<場面>/art.json`。窓の外の層（春・季節・くもり・雪・夜）は**ガラスの外わくだけで保存**（12/3・ファイルが 1/4）。季節・天気の窓の外は春の昼と同じ色の合わせ方・くもりの部屋と机の手前は昼の部屋と同じ合わせ方（art.json の world）。人の層には ふちどりのうしろ `<ID>_BACK`・`_BACKN`（絵と重み・src/bake-world.js が入れかえる）。Python（numpy・Pillow・scipy）・3 分くらい |
 | `tools/art/lib.py` | 絵の道具：緑を抜く・ふちの色・色合わせ・影・夜の人（ふちのおさえ）・夜の色・目と口の形・相似変換・差分（髪の束を残す・点をうめる）・WebP |
 | `tools/art/measure.py` | 組みこむ前に測る：表情の絵のずれ（眉・鼻・くちびる・目）と方眼のアップ・好きな所の方眼・夜／昼の明るさの比（粒の夜の倍率） |
 | `tools/art/make_sun_mask.py` | 陽だまりの地図：fx.suns の1つにつき `art/web/FX_SUN_*.png`（白＋とうめい度）。spots＝机・壁（近くより明るい暖かい所。min_l より暗い所〔椅子の木〕は外す）／area＝本棚・ブランケット（柄を拾わないよう、ぼかした広い形）。四角のふちはうすく。机はマグをぬいた机の手前の層・ほかは部屋の層から |
@@ -75,7 +75,7 @@
 | `chars/<キャラ>/look.json` | **キャラの基準**：しょーくんが OK した人だけの絵から `check_look.py save` で作る（変えない所 keep・目・色・描きこみ）。これがないと服・表情は頼めない |
 | `art/order-kinds.json`・`art/orders/` | 依頼書の種類ごとのひな形（kv・person・outfit・expression・bg）と、1つずつの依頼のメモ（見本：`ch01-read-base2.json`・`ch01-read-winter2.json`） |
 | `tools/art/make_order.py` | art-irai の依頼書を作る：art-direction の固定文＋見た目の決まり＋種類のひな形＋依頼のメモ。`--to <art-irai>` で requests/otomo/ と sources/otomo/ に。基準のない服・表情・英文の日本語やまねる言い方で止まる |
-| `tools/art/new_char.py` | 新しいキャラのひな形（chars/<キャラ>/ の art.json・scene.json を ch01 から写して ID を替え、測りなおす所を todo に・最初の依頼のメモ） |
+| `tools/art/new_char.py` | 新しいキャラのひな形（chars/<キャラ>/ の art.json・scene.json を ch01 から写して ID を替え、測りなおす所を todo に・最初の依頼のメモ）。`--room bg02` でそのキャラの部屋（部屋の ID も替え、部屋を構造から新しく描く kind `kv_room`） |
 | `tools/check/check_look.py` | **見た目の点検**（ブラウザなし・数秒）：person（人だけ・服）・scene（完成画面・部屋・窓のカメラと色）・save（キャラの基準を書く）。✅・⚠️・❌ と並べた画像（`/tmp/otomo-look`） |
 | `tools/art/tune_light.py` | 時間の表の明け方・夕方の行を、外の明るさにそろえる値（night と outside の強さ）を計算する。使い方は `docs/art-pipeline.md` の「外の明るさにそろえる」 |
 | `tools/check/check_art.py` | 点検（ブラウザで撮る・ゲームには入らない）：faces（表情で輪郭・髪が動かないか・0 が合格）・rim（夜のふち）・compare（前の版とピクセル）・perf（こま/秒と CPU）・light（明け方・夕方に部屋・人・机が外の明るさにそろって変わるか。時間の表を変えたら必ず） |

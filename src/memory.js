@@ -13,7 +13,7 @@ OT.Memory = class {
     this.cfg = cfg;
     this.life = life;
     this.s = { days: {}, total: { focus: 0, tasks: 0 }, said: {}, firsts: {} };
-    try { Object.assign(this.s, JSON.parse(localStorage.getItem(MEM_KEY) || "{}")); } catch (e) { /* そのまま */ }
+    try { Object.assign(this.s, JSON.parse(localStorage.getItem(OT.ckey(MEM_KEY)) || "{}")); } catch (e) { /* そのまま */ }
     this.timer = 0;
     this.greetTimer = 0;
     OT.memory = this;
@@ -33,7 +33,7 @@ OT.Memory = class {
     this.timer = setInterval(() => this.minute(), 60000);
   }
   stop() { clearInterval(this.timer); clearTimeout(this.greetTimer); }
-  save() { try { localStorage.setItem(MEM_KEY, JSON.stringify(this.s)); } catch (e) { /* 何もしない */ } }
+  save() { try { localStorage.setItem(OT.ckey(MEM_KEY), JSON.stringify(this.s)); } catch (e) { /* 何もしない */ } }
   today() {
     const k = OT.isoDay();
     let d = this.s.days[k];

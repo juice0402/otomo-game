@@ -18,7 +18,7 @@ OT.Wardrobe = class {
       this.items[k] = box;
     }
     this.now = "base";
-    try { this.pref = JSON.parse(localStorage.getItem(WEAR_KEY) || "{}"); } catch (e) { this.pref = {}; }
+    try { this.pref = JSON.parse(localStorage.getItem(OT.ckey(WEAR_KEY)) || "{}"); } catch (e) { this.pref = {}; }
     OT.wardrobe = this;
   }
   follow(life, presence) {
@@ -50,7 +50,7 @@ OT.Wardrobe = class {
   }
   setPref(k) {
     this.pref.holiday = k || "";
-    try { localStorage.setItem(WEAR_KEY, JSON.stringify(this.pref)); } catch (e) { /* 何もしない */ }
+    try { localStorage.setItem(OT.ckey(WEAR_KEY), JSON.stringify(this.pref)); } catch (e) { /* 何もしない */ }
   }
   // ためし（設定の「ためし」）：いま見えている服を切りかえる
   test(k) { this.wear(k); }

@@ -6,7 +6,11 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
   const S = OT.lifeSettings;
   const name = (presence && presence.cfg.name) || "";
   const opts = (list, cur) => list.map(([k, label]) => `<option value="${k}"${k === cur ? " selected" : ""}>${label}</option>`).join("");
-  lifePane.innerHTML = `
+  // いっしょに過ごす人（12/3 しょーくん「設定でいつでも」）：絵がそろったキャラが2人より多いときだけ出す。関係・覚えている話はキャラごと（OT.ckey）。切りかえはページを読みなおす
+  const chars = Object.entries(OT.CHARS || {});
+  const who = chars.length > 1 ? `<div class="row col"><span>いっしょに過ごす人</span><div class="seg" data-char>${chars.map(([k, c]) => `<button type="button" data-v="${k}"${k === OT.CHAR ? ' class="on"' : ""}>${c.life.name}</button>`).join("")}</div></div>
+    <p class="note">関係や覚えている話は、それぞれの人ごとに育ちます</p>` : "";
+  lifePane.innerHTML = who + `
     <p class="now"><span>いまの${name}</span><b data-now></b></p>
     <p class="now"><span>${name}との関係</span><b data-rel></b></p>
     <label class="row" data-name-row><span>呼び名</span><input type="text" maxlength="12" data-name placeholder="まだ聞かれていません" aria-label="呼び名"></label>
@@ -19,6 +23,14 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
     <div class="row col"><span>休みの曜日</span><div class="days">${"日月火水木金土".split("").map((d, i) => `<label><input type="checkbox" data-off="${i}"><span>${d}</span></label>`).join("")}</div></div>
     <p class="note">${name}は、この時刻に合わせて暮らします（毎日すこしずれます）</p>`;
   const q = (s) => lifePane.querySelector(s);
+  const cs = q("[data-char]");
+  if (cs) cs.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || b.dataset.v === OT.CHAR) return;
+    OT.settings.char = b.dataset.v;
+    OT.saveSettings();
+    location.reload(); // 部屋も人も台本もちがうので、読みなおして作りなおす
+  });
   let day = "weekday";
   const changed = () => { OT.saveLife(); if (presence) presence.update(false); showNow(); };
   const showNow = () => { if (presence) q("[data-now]").textContent = presence.describe(); };
