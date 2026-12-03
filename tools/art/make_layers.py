@@ -21,7 +21,7 @@ import numpy as np
 from scipy import ndimage
 
 from lib import (OUT, ROOT, SRC, despill, edge_from_inside, export_web, feature_patch, fit_color, glass_box, hair_near, mirror_bottom, extract_strands, crisp,
-                 lid_shape, load, match_stats, matte, night_factor, night_person, prop_shadow, save, similarity, soften)
+                 lid_shape, load, match_stats, matte, fit_ab, night_factor, night_person, prop_shadow, save, similarity, soften)
 
 
 def pick(v, i):
@@ -83,7 +83,7 @@ def main(cfg_path):
     room = load(cfg["room"]["src"])
     ra = soften(matte(room), grow=0, blur=0.6)
     keep = (ra > 0.99) & ~ndimage.binary_dilation(pa0 > 0.01, iterations=12) & ~ndimage.binary_dilation(prop_alpha > 0.01, iterations=40)
-    room_c = fit_color(despill(room), kv, keep)
+    room_c = fit_color(despill(room), kv, keep, robust=True)
     save(cfg["room"]["id"], room_c, ra, layers, crop=False)
 
     # 窓の外：ガラスの所（人のうしろ以外）の色を KV に合わせる
@@ -104,7 +104,7 @@ def main(cfg_path):
         if has(v["src"]):
             win_saves.append((v["id"], np.clip(load(v["src"]) + 0.5, 0, 255).astype(np.uint8)))
     # 部屋のくもり（陽だまりなし）：昼の部屋と同じ式で色を合わせる
-    room_ab = [tuple(np.polyfit(despill(room)[..., c][keep], kv[..., c][keep], 1)) for c in range(3)]
+    room_ab = [fit_ab(despill(room)[..., c][keep], kv[..., c][keep], robust=True) for c in range(3)]
     room_vars = []
     for v in WD.get("room", []):
         if has(v["src"]):
@@ -157,6 +157,14 @@ def main(cfg_path):
         m = ((pm < 0.02) & (back > 0.5)).astype(np.float32)
         sg = HL.get("detail", 3.0)
         LP = np.stack([ndimage.gaussian_filter(D[..., c] * m, sg) for c in range(3)], 2) / np.maximum(ndimage.gaussian_filter(m, sg), 1e-3)[..., None]
+        if HL.get("mismatch"):  # 12/3 こはる：部屋の絵の椅子が原画と別の形 → 肩のよこで原画の椅子のふちが部屋の植木にかさなってにじんだ。
+            # 原画と部屋の絵が大きくちがう所（ぼかしたちがいが大きい所）はふちどらない（人の形で切って、うしろは部屋の絵）
+            t0, t1 = HL["mismatch"]
+            mis = np.abs(LP).mean(2)
+            w_mis = np.clip(ndimage.gaussian_filter(np.clip((mis - t0) / (t1 - t0), 0, 1), 4) * 1.5, 0, 1)
+            zone *= 1 - w_mis
+            kvw *= 1 - w_mis
+            strands *= 1 - w_mis
         kv_back = np.clip(bg + D - LP, 0, 255)
         halo_rim = np.clip(D - LP, 0, 255) * (1 - pa[..., None])  # うしろの上の明るい毛先（窓の光）＝光のふちの層へ
         kv_use = kv * pa[..., None] + kv_back * (1 - pa[..., None])

@@ -85,7 +85,11 @@
         "lift": -6,
         "smooth": 0,
         "hue": 0.85
-      }
+      },
+      "mismatch": [
+        70,
+        100
+      ]
     },
     "light_add": {
       "width": 2.5,

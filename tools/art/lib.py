@@ -215,12 +215,21 @@ def hair_near(kv, area, eyes):
     return np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(hair, iterations=1).astype(np.float32), 0.8) * 1.3, 0, 1)
 
 
-def fit_color(src, ref, mask):
+def fit_ab(x, y, robust=False):
+    """y ≒ a*x + b。robust：かたむきが 0.75〜1.33 の外なら、ばらつきの比で（12/3 こはる：明るい部屋で赤が 255 近くに集まり、
+    少しのずれでかたむきが 0.48 につぶれて、部屋の赤がうすくなった）"""
+    a, b = np.polyfit(x, y, 1)
+    if robust and not 0.75 <= a <= 1.33:
+        a = y.std() / (x.std() + 1e-6)
+        b = y.mean() - a * x.mean()
+    return a, b
+
+
+def fit_color(src, ref, mask, robust=False):
     """色ごとに ref ≒ a*src + b を合わせる。"""
     out = src.copy()
     for c in range(3):
-        x, y = src[..., c][mask], ref[..., c][mask]
-        a, b = np.polyfit(x, y, 1)
+        a, b = fit_ab(src[..., c][mask], ref[..., c][mask], robust)
         out[..., c] = a * src[..., c] + b
     return np.clip(out, 0, 255)
 
