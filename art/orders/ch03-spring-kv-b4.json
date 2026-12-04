@@ -1,0 +1,30 @@
+{
+  "about": "あおいの完成画面 B3 の直し（12/4 13:04 しょーくん「机に対して、右の壁の角度が、立体的に考えて変」）。窓の上（ブラインドとわく）は横の壁のように奥へ傾いているのに、窓の下（窓台）は正面向きで、ねじれて見えた → 窓をうしろの壁と同じ正面向きの平らな面に",
+  "name": "ch03-spring-kv-b4",
+  "kind": "kv",
+  "char": "ch03",
+  "char_name": "あおい",
+  "title": "あおい・春の午後の完成画面 B4（B3 から右の窓の面を、机と平行な正面向きに）",
+  "from": "ch03-spring-kv-b3",
+  "from_note": "12/4 の完成画面 B3（左の壁を直して望遠鏡をなくした B）",
+  "refs": [
+    [
+      "ch03_ref",
+      "承認済みの設定画のあおいの列"
+    ]
+  ],
+  "asset_id": "CH03_SPRING_AFTERNOON_KV_B4",
+  "change": "右の窓のまわりだけ：窓をうしろのネイビーの壁と同じ平らな面（机と平行・正面向き）にする。ブラインドの下のふち・窓わくの上・窓台はまっすぐ横、たての線はまっすぐたて。窓は浅くへこんでいて、左の内がわと窓台の上が少し見えるだけ。外の景色・窓の大きさと場所はそのまま",
+  "english": "Edit this image. Change only the window area on the right side. Right now its top (the roller blind and the top of the frame) slants like a side wall going away from us, while the sill below looks flat and straight on, so the wall looks twisted. Make the window part of the same flat back wall as the navy wall behind her, facing the camera straight on and parallel to the desk: the bottom edge of the roller blind, the top of the window frame and the window sill are perfectly horizontal, and every vertical frame line is perfectly vertical. The window is set into the wall with a shallow recess: we see only a little of the inner side of the frame on its left side and a thin strip of the top of the sill, nothing else. The roller blind hangs straight and level inside the top of the frame. Keep the same spring view outside (the cherry tree and the distant buildings), the window at about the same size and position, and the navy wall below the window. Keep everything else exactly the same.",
+  "check": "ブラインドの下のふち・窓わくの上・窓台がまっすぐ横（左右の高さが同じ）／たての線がまっすぐたて／窓が横の壁に見えず、うしろの壁と同じ面に見える／外の景色はそのまま／ほかは B3 と重ねても動かない／字がない",
+  "avoid": "a side wall; slanted frame lines; a new object by the window; changes to her, the chair, the desk, the penguin plush or the left wall; text on anything",
+  "fields": {
+    "tail": "Keep her face, hair, clothes, headphones and pose, the chair, the desk and every object on the desk including the penguin plush, and the left wall with its shelves, lamp and cabinet exactly the same as in this image, in the same positions. Same size 1536x1024, nothing else moved.",
+    "locked": "人・椅子・机・机の上の物・左の壁・カメラ"
+  },
+  "memo": [
+    "届いたら check_look.py scene ch03-spring-kv-b4 --from ch03-spring-kv-b3 と、窓の横の線が水平か（左右の高さ）を測る",
+    "しょーくんの OK のあと、人だけ・部屋だけ・窓の外だけ・小物を頼む"
+  ],
+  "date": "2026-12-04"
+}
