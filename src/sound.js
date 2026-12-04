@@ -115,7 +115,27 @@ OT.Sound = class {
   pages() {
     const a = this.act && this.cfg && this.cfg.pages && this.cfg.pages[this.act];
     if (!a || !this.on) return;
-    this.later("pages", (a[0] + Math.random() * (a[1] - a[0])) * 1000, () => { this.cfg.hand === "pen" ? this.pen() : this.page(); this.pages(); }); // 手元の音：本（ページ）かペン（life の hand）
+    this.later("pages", (a[0] + Math.random() * (a[1] - a[0])) * 1000, () => { const h = this.cfg.hand; h === "pen" ? this.pen() : h === "keys" ? this.keys() : this.page(); this.pages(); }); // 手元の音：本（ページ）・ペン・キーボード（life の hand）
+  }
+  // キーボードの音（12/4 あおい）：うすいノートPC のキーを打つ、やわらかい「とととっ」を短いまとまりで。たまに少し強いキー（決定）
+  keys() {
+    if (!this.on) return;
+    const c = this.ctx, bursts = 1 + ((Math.random() * 3) | 0);
+    let t = c.currentTime + 0.02;
+    for (let b = 0; b < bursts; b++) {
+      const n = 3 + ((Math.random() * 7) | 0);
+      for (let i = 0; i < n; i++) {
+        const last = i === n - 1 && Math.random() < 0.3, len = 0.025 + Math.random() * 0.015;
+        const s = this.src(1), bp = c.createBiquadFilter(), g = c.createGain();
+        bp.type = "bandpass"; bp.Q.value = 2.2;
+        bp.frequency.value = (last ? 1500 : 2600) + Math.random() * 900;
+        this.env(g, t, 0.002, (last ? 0.05 : 0.03) * (0.7 + Math.random() * 0.5), len);
+        s.connect(bp).connect(g).connect(this.bus.life);
+        s.start(t, Math.random()); s.stop(t + len + 0.03);
+        t += 0.07 + Math.random() * 0.11;
+      }
+      t += 0.35 + Math.random() * 0.9;
+    }
   }
   // ペンの音（12/3 こはる）：タブレットの上をペン先がすべる、かすかな「しゅっ」を2〜4回。こつっと置く音をたまに
   pen() {
