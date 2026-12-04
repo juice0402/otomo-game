@@ -360,8 +360,8 @@
     "on": "CH03_READ_BASE",
     "flex": "art/web/FX_PERSON_FLEX_CH03.png",
     "pivot": [
-      870,
-      440
+      895,
+      415
     ],
     "tilt": 0.5,
     "period": [
@@ -377,7 +377,7 @@
       4.2
     ],
     "fps": 8,
-    "cut": 480,
+    "cut": 455,
     "reach": 420
   }
 }

@@ -1,7 +1,7 @@
 {
   "about": "あおいの絵の作り方（tools/art/make_layers.py が読む）。ch01 から写した。座標は ch01 のまま → todo の所を届いた絵で測りなおす。書き方は docs/art-pipeline.md・手順は docs/recipe.md",
   "todo": [
-    "12/4：kv は B4 の部屋に描きなおした人（ch03-read-base-3c＝細い毛を Claude が消した）をのせた合成 ch03-spring-kv-b5（tools/art/compose_kv.py）",
+    "12/4 18:55：しょーくんが描きなおし B（大人っぽくクール・ch03-read-base-4b → 細い毛を Claude が消した 4bc）をえらんだ → kv は B4 の部屋にのせた合成 ch03-spring-kv-b6（tools/art/compose_kv.py）。目・口・あご・髪と服のさかいは 4bc で測りなおした（168cm で、しおりより約 45px 高く座る）",
     "face.parts：表情が届いたら measure.py face で shift・eyes_in_src（ch01 の parts はけしてある）",
     "person.halo（strand_below・night.hair_rows）・person.night.rim.hair_below・light_add.rows：髪と服のさかい・本と手の行",
     "motion（hair_below・chin・neck・sway_rows・still）：髪の色がしおりとちがえば hair_lum・hair_rb も（make_person_flex.py --show で見る）",
@@ -11,7 +11,7 @@
     "world（季節・天気）：その部屋の窓の外の季節・くもり・雪の絵（docs/recipe.md の「季節・天気」と同じ順）",
     "scene：lamp（ランプの場所と半径）・fx（陽だまりの形 suns の mask・湯気の origin・空気の粒・窓の外の木 trees の地図）・safe と focus"
   ],
-  "kv": "ch03-spring-kv-b5",
+  "kv": "ch03-spring-kv-b6",
   "props": [
     {
       "id": "BG03_PROP_LAPTOP",
@@ -60,13 +60,13 @@
   ],
   "person": {
     "id": "CH03_READ_BASE",
-    "src": "ch03-read-base-3c",
+    "src": "ch03-read-base-4bc",
     "halo": {
       "out": 10,
       "feather": 8,
       "glass": true,
       "detail": 3.0,
-      "strand_below": 470,
+      "strand_below": 430,
       "night": {
         "full": 40,
         "floor": 2.0,
@@ -77,8 +77,8 @@
           4
         ],
         "hair_rows": [
-          440,
-          470
+          400,
+          430
         ],
         "dec_min": 0.3,
         "alpha_smooth": 0.5,
@@ -139,7 +139,7 @@
         "detail": 2.5,
         "hue": 0.85,
         "hue_span": 30,
-        "hair_below": 465
+        "hair_below": 425
       }
     }
   },
@@ -288,33 +288,33 @@
     "eyes": {
       "left": [
         [
-          771,
-          321
+          776,
+          283
         ],
         [
           810,
-          316
+          280
         ]
       ],
       "right": [
         [
-          858,
-          292
+          860,
+          258
         ],
         [
-          915,
-          285
+          910,
+          251
         ]
       ]
     },
     "mouth": [
       [
         841,
-        380
+        346
       ],
       [
         886,
-        371
+        336
       ]
     ],
     "shapes": {
@@ -395,25 +395,31 @@
   "outfits": [],
   "motion": {
     "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）",
-    "hair_below": 462,
+    "hair_below": 418,
     "hair_lum": 150,
-    "chin": 415,
+    "chin": 388,
     "neck": [
-      405,
-      450
+      376,
+      430
     ],
     "spill": 4,
     "soft": 3.0,
     "sway_rows": [
-      240,
-      462
+      200,
+      418
     ],
     "still": [
       [
-        770,
-        255,
-        960,
-        410
+        755,
+        215,
+        965,
+        392
+      ],
+      [
+        795,
+        400,
+        1005,
+        470
       ]
     ]
   },
@@ -432,28 +438,28 @@
     "about": "tools/check/check_art.py rim が昼と夜で並べる所（髪の右・肩・左の髪・頭の上）",
     "rim": [
       [
-        960,
-        180,
-        1040,
-        450
+        970,
+        150,
+        1060,
+        420
       ],
       [
         1080,
-        470,
+        440,
         1200,
-        600
+        570
       ],
       [
         680,
-        180,
+        150,
         760,
-        460
+        420
       ],
       [
         760,
-        70,
+        30,
         940,
-        140
+        100
       ]
     ]
   }

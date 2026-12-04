@@ -1,0 +1,21 @@
+{
+  "name": "bg03-window-night-2",
+  "kind": "bg",
+  "char": "ch03",
+  "date": "2026-12-04",
+  "title": "あおいの窓の外・春の夜（都会の夜景）描きなおし：昼の絵と同じ構図で",
+  "from": "bg03-window-spring-day",
+  "from_note": "あおいの窓の外・春の昼",
+  "refs": [],
+  "change": "時刻だけ夜に：深い青の空・ビルの窓の灯り・高いビルの上の赤い灯り・街灯にてらされた桜",
+  "fields": {
+    "lighting": "春の夜：ビルの窓の灯り・街灯"
+  },
+  "english": "Edit this image. This is a relighting of the SAME picture, not a new picture: keep every building, every window grid, every tree, every branch, every blossom cluster and every cloud exactly where it is, with exactly the same shapes and outlines. If the original and the result are overlaid and toggled, nothing may move or change shape. Do not add, remove, move or redraw any building or tree. Change only the time of day and the light: it is now a calm spring night over the city. The sky becomes a deep, soft blue fading to a faint warm glow near the horizon. Some of the existing windows of the buildings glow with warm and cool white light, and a few tiny red aircraft warning lights shine on the tops of the tallest existing towers. The cherry blossoms are only faintly lit by street lamps below: dim, soft, muted pink in shadow, much darker than in the daytime, never bright or glowing. The green trees fall into quiet dark blue-green shadow.",
+  "check": "昼の絵と重ねて交互に出しても、ビル・桜・木・雲が1つも動かない（形も位置も同じ）／空は深い青・ビルの窓の灯り・高いビルの上の赤い灯り／桜は暗めでうすく明るいだけ（光らない）／字がない",
+  "memo": [
+    "夜の窓の外（BG03_WINDOW_NIGHT）。1回目は桜とビルの位置が昼とずれた → 同じ構図で頼みなおし"
+  ],
+  "about": "あおいを試作のページに入れる（12/4 しょーくん「アーティファクトとかで確認したい」）。夜の部屋と夜の窓の外",
+  "asset_id": "BG03_WINDOW_NIGHT"
+}

@@ -1,0 +1,43 @@
+{
+  "about": "このキャラの基準（tools/check/check_look.py save で、しょーくんが OK した人だけの絵から作った）。服・表情・季節の絵は、これとそろっているかを点検する。手順は docs/recipe.md",
+  "char": "ch03",
+  "name": "あおい",
+  "approved": "2026-12-04",
+  "base": "ch03-read-base-4bc",
+  "kv": "ch03-spring-kv-b6",
+  "keep": [
+    674,
+    31,
+    1059,
+    417
+  ],
+  "head_top": 37,
+  "head_width": 357,
+  "eyes": {
+    "y": 268.0,
+    "span": 134.0
+  },
+  "light": {
+    "rim": 1.086,
+    "bright_edge": 0.0,
+    "lr": 0.03,
+    "thin_per_edge": 0.518
+  },
+  "render": {
+    "hf": 6.249,
+    "sat": 0.29,
+    "con": 56.05
+  },
+  "palette": {
+    "hair": [
+      29.2,
+      10.9,
+      2.0
+    ],
+    "skin": [
+      78.4,
+      18.0,
+      16.5
+    ]
+  }
+}
