@@ -1486,6 +1486,15 @@
         404,
         436
       ]
+    },
+    "BG03_WINDOW_NIGHT": {
+      "file": "BG03_WINDOW_NIGHT.png",
+      "anchor": [
+        1098,
+        138,
+        404,
+        436
+      ]
     }
   }
 }
