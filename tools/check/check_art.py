@@ -1,13 +1,15 @@
 """絵を足した・直したあとの点検（ブラウザで本物の画面を撮ってくらべる。ゲームには入らない道具）。
 
-使い方:  python3 tools/check/check_art.py [faces|rim|perf|compare|all] [--ref main] [--out /tmp/otomo-check]
+使い方:  python3 tools/check/check_art.py [faces|rim|perf|compare|light|away|all] [--ref main] [--out /tmp/otomo-check]
   faces    いつもの顔と、瞬き・表情ごとの顔の線を重ねる（ピンク＝いつもだけ・緑＝表情だけ）。昼と夜。
            目と口の形の外で線が変わっていたら「輪郭・髪・眉が動いた」として数を出す（0 が合格）
   rim      夜のふち（art.json の check.rim の所）を昼と夜で並べる。髪や服のふちが光っていないかを目で見る
   perf     スマホの横画面で、昼・夕方・夜 × ふつう・置き時計モードの、画面のこま/秒と CPU（Linux のみ）
   compare  --ref（git の枝やコミット）の版と、いまの版を、昼・夕方・夜でピクセルくらべ（変えていない所が同じか）
   light    明け方・夕方の明るさ：部屋・人・机が外（窓から見える所）の明るさにそろって変わるか（夜 0・昼 1 で外との差 ±0.08 まで）
-  all      faces・rim・perf・light（--ref があれば compare も）
+  away     席をはずしたとき（12/5 あおいのノートPC・こはるのタブレットが半分消えた）：小物の絵の形が、人がいないときも全部見えるか（小物の層と
+           props.away の層でおおえている割合・98% より下は「人の層にふくまれていて、いないと欠ける」）＋いる・いないを --hours の時刻で並べた絵
+  all      faces・rim・perf・light・away（--ref があれば compare も）
 いるもの:  Python の playwright・numpy・scipy・Pillow と Chrome（CHROME で場所を指定できる）。くわしくは docs/art-pipeline.md
 """
 import argparse
@@ -269,9 +271,57 @@ def light(b, url, hours):
     print("  合格の目安：外との差 ±0.08 まで・夜より暗い所なし（印のついた行が", bad, "）")
 
 
+def away(b, url, art, out, hours):
+    """席をはずしたときに欠ける小物がないか（小物の絵の形 ↔ 小物の層）と、いる・いないの絵"""
+    sys.path.insert(0, str(ROOT / "tools" / "art"))
+    from lib import load, matte  # noqa: E402
+    meta = json.loads((ROOT / "art" / "layers" / "layers.json").read_text(encoding="utf-8"))["layers"]
+
+    def alpha_of(id_, shape):
+        m = meta.get(id_)
+        if not m:
+            return np.zeros(shape, np.float32)
+        x, y, w, h = m["anchor"]
+        a = np.asarray(Image.open(ROOT / "art" / "layers" / m["file"]).convert("RGBA"))[..., 3] / 255.0
+        o = np.zeros(shape, np.float32)
+        o[y:y + h, x:x + w] = a[:h, :w]
+        return o
+
+    bad = 0
+    for p in art.get("props", []):
+        raw = matte(load(p["src"])) > 0.5
+        box = p.get("box")
+        if box:  # 1枚の絵に小物が2つ：その四角にかかる形（つながった所）だけ
+            lab, _ = nd.label(raw)
+            ids = np.unique(lab[box[1]:box[3], box[0]:box[2]])
+            raw = np.isin(lab, ids[ids > 0])
+        cov = alpha_of(p["id"], raw.shape)
+        if p.get("away"):
+            cov = np.maximum(cov, alpha_of(p["away"]["id"], raw.shape))
+        r = float((cov[raw] > 0.5).mean()) if raw.any() else 1.0
+        mark = "  ← 席をはずすと欠ける（props の box を広げるか、手が前にあるなら away）" if r < 0.98 else ""
+        bad += r < 0.98
+        print(f"  {p['id']:28s} 小物の形のうち、いないときも見える所 {r * 100:5.1f}%{mark}")
+    rows = []
+    for h in hours:
+        cells = []
+        for gone in (False, True):
+            ctx, pg = open_page(b, url, h, dsf=1)
+            if gone:
+                pg.evaluate("() => OT.debug.presence.show(false, true)")
+                pg.wait_for_timeout(400)
+            path = out / f"away_{h}_{int(gone)}.png"
+            pg.screenshot(path=str(path))
+            ctx.close()
+            cells.append(("いない" if gone else "いる", Image.open(path).convert("RGB")))
+        rows.append((f"{h}時", cells))
+    sheet(rows, out / "away.png", width=640)
+    print(f"→ {out / 'away.png'} （いない＝机の上の物が全部残っているか・人の形の跡がないか）・欠ける小物 {bad}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", nargs="?", default="all", choices=["faces", "rim", "perf", "compare", "light", "all"])
+    ap.add_argument("what", nargs="?", default="all", choices=["faces", "rim", "perf", "compare", "light", "away", "all"])
     ap.add_argument("--light-hours", default="4.75,5,5.25,5.5,5.75,6,6.25,6.5,6.75,7,16.5,17,17.25,17.5,17.75,18,18.2,18.4,18.6,18.8,19,19.5",
                     help="light で測る時刻（カンマ区切り）")
     ap.add_argument("--ref", help="くらべる前の版（git の枝・コミット）")
@@ -299,6 +349,8 @@ def main():
             perf(b, url)
         if a.what in ("light", "all"):
             light(b, url, [float(x) for x in a.light_hours.split(",")])
+        if a.what in ("away", "all"):
+            away(b, url, art, out, [float(x) for x in a.hours.split(",")])
         if a.what == "compare" or (a.what == "all" and a.ref):
             if not a.ref:
                 sys.exit("compare には --ref がいる（例：--ref main）")

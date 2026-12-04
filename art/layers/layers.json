@@ -1346,18 +1346,18 @@
     "BG03_PROP_LAPTOP": {
       "file": "BG03_PROP_LAPTOP.png",
       "anchor": [
-        589,
-        848,
-        500,
-        82
+        574,
+        633,
+        531,
+        297
       ]
     },
     "BG03_PROP_LAPTOP_SHADOW": {
       "file": "BG03_PROP_LAPTOP_SHADOW.png",
       "anchor": [
-        557,
+        543,
         890,
-        574,
+        603,
         87
       ]
     },
@@ -1463,10 +1463,10 @@
     "BG03_PROP_LAPTOP_NIGHT": {
       "file": "BG03_PROP_LAPTOP_NIGHT.png",
       "anchor": [
-        589,
-        848,
-        500,
-        82
+        574,
+        633,
+        531,
+        297
       ]
     },
     "BG03_PROP_MUG_NIGHT": {
@@ -1494,6 +1494,24 @@
         138,
         404,
         436
+      ]
+    },
+    "BG02_PROP_TABLET_AWAY": {
+      "file": "BG02_PROP_TABLET_AWAY.png",
+      "anchor": [
+        529,
+        646,
+        550,
+        168
+      ]
+    },
+    "BG02_PROP_TABLET_AWAY_NIGHT": {
+      "file": "BG02_PROP_TABLET_AWAY_NIGHT.png",
+      "anchor": [
+        529,
+        646,
+        550,
+        168
       ]
     }
   }

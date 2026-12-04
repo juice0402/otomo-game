@@ -62,6 +62,24 @@ def main(cfg_path):
             save(p["shadow"]["id"], dark, shadow, layers)
         prop_alpha = np.maximum(prop_alpha, a)
         props.append((p, rgb, a))
+        if "away" in p:  # 人がいないときだけ出す所（12/5 こはるのタブレット：上の半分は手が前にある＝人の層 → 席をはずすと消えていた）
+            A = p["away"]
+            src = load(p["src"])
+            full = matte(src)
+            ax0, ay0, ax1, ay1 = A["box"]
+            k2 = np.zeros(full.shape, bool)
+            k2[ay0:ay1, ax0:ax1] = True
+            raw2 = np.where(k2, full, 0)
+            pm0 = matte(load(cfg["person"]["src"])) > 0.5  # 人の絵が前にある所（手）
+            over = ndimage.binary_dilation(pm0 & (raw2 > 0.02), iterations=2)
+            # 見えている所は KV の色。手の下は小物の絵（Codex）を KV の色に合わせて
+            seen = (raw2 > 0.99) & ~ndimage.binary_dilation(over, iterations=6)
+            fitted = fit_color(despill(src), kv, seen)
+            rgb2 = edge_from_inside(np.where(over[..., None], fitted, kv), raw2)
+            a2 = soften(raw2, grow=0, blur=0.8)
+            save(A["id"], rgb2, a2, layers)
+            if p.get("night"):
+                props.append(({"night": {"id": A["night"], "tint": p["night"]["tint"]}}, rgb2, a2))
 
     # 人：形は Codex、色は KV。KV で小物にかくれていた所（マグのうしろの袖）は、Codex の絵を KV の色に合わせて使う
     # ふちは内側の色を広げる（KV のうしろの椅子や緑が細い線で残らないように）

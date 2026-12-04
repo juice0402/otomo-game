@@ -29,6 +29,16 @@
       "night": {
         "id": "BG02_PROP_TABLET_NIGHT",
         "tint": "prop"
+      },
+      "away": {
+        "id": "BG02_PROP_TABLET_AWAY",
+        "box": [
+          470,
+          630,
+          1110,
+          812
+        ],
+        "night": "BG02_PROP_TABLET_AWAY_NIGHT"
       }
     },
     {
