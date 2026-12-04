@@ -1,0 +1,30 @@
+{
+  "about": "あおいの完成画面 B2 の直し（12/4 10:49 しょーくん「天体望遠鏡いらないと思う」）。望遠鏡と三脚だけをなくす",
+  "name": "ch03-spring-kv-b3",
+  "kind": "kv",
+  "char": "ch03",
+  "char_name": "あおい",
+  "title": "あおい・春の午後の完成画面 B3（B2 から望遠鏡と三脚をなくすだけ）",
+  "from": "ch03-spring-kv-b2",
+  "from_note": "12/4 の完成画面 B2（左の壁を直した B）",
+  "refs": [
+    [
+      "ch03_ref",
+      "承認済みの設定画のあおいの列"
+    ]
+  ],
+  "asset_id": "CH03_SPRING_AFTERNOON_KV_B3",
+  "change": "窓のそばの望遠鏡と三脚だけをなくす。そのうしろは、窓の外の景色（桜とビル）と窓の下の壁を、まわりとつながるように描く。ほかは B2 のまま",
+  "english": "Edit this image. Remove only the telescope and its tripod standing by the window on the right. Where they were, continue what is behind them naturally: the window glass with the same spring view outside (the cherry tree and the distant buildings), the window frame and sill, and the navy wall below the window, matching the surroundings seamlessly. Keep everything else exactly the same.",
+  "check": "望遠鏡と三脚がない／そのうしろの窓の外・窓わく・窓の下の壁がまわりとつながっている／ほかは B2 と重ねても動かない／字がない",
+  "avoid": "any new object where the telescope was; changes to her, the chair, the desk, the penguin plush or the left wall; text on anything",
+  "fields": {
+    "tail": "Keep her face, hair, clothes, headphones and pose, the chair, the desk and every object on the desk including the penguin plush, the left wall with its shelves, lamp and cabinet, the window frame, the blind and the view outside exactly the same as in this image, in the same positions. Same size 1536x1024, nothing else moved.",
+    "locked": "人・椅子・机・机の上の物・左の壁・窓わく・ブラインド・外の景色・カメラ"
+  },
+  "memo": [
+    "届いたら check_look.py scene ch03-spring-kv-b3 --from ch03-spring-kv-b2（望遠鏡のまわりのほかが動いていないか）",
+    "しょーくんの OK のあと、人だけ・部屋だけ・窓の外だけ・小物を頼む"
+  ],
+  "date": "2026-12-04"
+}

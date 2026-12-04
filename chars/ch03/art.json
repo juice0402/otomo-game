@@ -1,0 +1,431 @@
+{
+  "about": "あおいの絵の作り方（tools/art/make_layers.py が読む）。ch01 から写した。座標は ch01 のまま → todo の所を届いた絵で測りなおす。書き方は docs/art-pipeline.md・手順は docs/recipe.md",
+  "todo": [
+    "kv：しょーくんが OK した完成画面の名前",
+    "person.src：人だけの絵の名前（check_look.py person で ✅ のもの）",
+    "face.eyes・face.mouth：measure.py grid <KV> <四角> で目じり・目がしら・口の角を読む",
+    "face.parts：表情が届いたら measure.py face で shift・eyes_in_src（ch01 の parts はけしてある）",
+    "person.halo（strand_below・night.hair_rows）・person.night.rim.hair_below・light_add.rows：髪と服のさかい・本と手の行",
+    "motion（hair_below・chin・neck・sway_rows・still）：髪の色がしおりとちがえば hair_lum・hair_rb も（make_person_flex.py --show で見る）",
+    "outfits：服が届いたら below（首の行）",
+    "check.rim：点検で並べる髪と肩の四角",
+    "light_add.dir：部屋がちがって窓が左にあれば向きを変える（同じ部屋ならそのまま）",
+    "room・window・desk・props（マグ）：部屋だけ・窓の外だけ・机の上の物の絵が届いたら src と、机のふち・マグの置き場所",
+    "world（季節・天気）：その部屋の窓の外の季節・くもり・雪の絵（docs/recipe.md の「季節・天気」と同じ順）",
+    "scene：lamp（ランプの場所と半径）・fx（陽だまりの形 suns の mask・湯気の origin・空気の粒・窓の外の木 trees の地図）・safe と focus"
+  ],
+  "kv": "ch03-spring-kv",
+  "props": [
+    {
+      "id": "BG03_PROP_MUG",
+      "src": "bg03-prop-mug",
+      "shadow": {
+        "id": "BG03_PROP_MUG_SHADOW",
+        "color": [
+          38,
+          22,
+          12
+        ]
+      },
+      "night": {
+        "id": "BG03_PROP_MUG_NIGHT",
+        "tint": "prop"
+      }
+    }
+  ],
+  "person": {
+    "id": "CH03_READ_BASE",
+    "src": "ch03-read-base",
+    "halo": {
+      "out": 10,
+      "feather": 8,
+      "glass": true,
+      "detail": 3.0,
+      "strand_below": 460,
+      "night": {
+        "full": 40,
+        "floor": 2.0,
+        "floor_sigma": 6,
+        "depth": 12,
+        "inner": [
+          5,
+          4
+        ],
+        "hair_rows": [
+          415,
+          435
+        ],
+        "dec_min": 0.3,
+        "alpha_smooth": 0.5,
+        "norm": 0.8,
+        "fade": 0.6,
+        "fade_px": 8,
+        "keep": 0.15,
+        "lift": -6,
+        "smooth": 0,
+        "hue": 0.85
+      }
+    },
+    "light_add": {
+      "width": 2.5,
+      "amount": 70,
+      "soft": [
+        14,
+        18
+      ],
+      "dir": [
+        0.85,
+        -0.5
+      ],
+      "base": 0.25,
+      "rows": [
+        470,
+        560
+      ],
+      "color": [
+        255,
+        238,
+        210
+      ]
+    },
+    "rim_light": {
+      "inner": 12,
+      "full": 4,
+      "fade": 8,
+      "lift": 10,
+      "smooth": 1.5
+    },
+    "night": {
+      "id": "CH03_READ_BASE_NIGHT",
+      "tint": "person",
+      "rim": {
+        "inner": 12,
+        "full": 6,
+        "fade": 8,
+        "lift": 4,
+        "keep": [
+          0.15,
+          0.35
+        ],
+        "detail": 2.5,
+        "hue": 0.85,
+        "hue_span": 30,
+        "hair_below": 440
+      }
+    }
+  },
+  "room": {
+    "id": "BG03_ROOM_DAY",
+    "src": "bg03-room-day",
+    "night": {
+      "id": "BG03_ROOM_NIGHT",
+      "src": "bg03-room-night"
+    }
+  },
+  "window": {
+    "id": "BG03_WINDOW_SPRING_DAY",
+    "src": "bg03-window-spring-day",
+    "night": {
+      "id": "BG03_WINDOW_NIGHT",
+      "src": "bg03-window-night"
+    }
+  },
+  "world": {
+    "about": "季節・天気の絵（src/world.js・12/3）。窓の外の昼（季節・くもり・雪）は春の昼と同じ色の合わせ方・夜はそのまま・部屋と机の手前のくもりは昼の部屋と同じ合わせ方（tools/art/make_layers.py）。まだ届いていない絵はとばす",
+    "window_day": [
+      {
+        "id": "BG03_WINDOW_SUMMER_DAY",
+        "src": "bg03-window-summer-day"
+      },
+      {
+        "id": "BG03_WINDOW_AUTUMN_DAY",
+        "src": "bg03-window-autumn-day"
+      },
+      {
+        "id": "BG03_WINDOW_WINTER_DAY",
+        "src": "bg03-window-winter-day"
+      },
+      {
+        "id": "BG03_WINDOW_SPRING_CLOUDY",
+        "src": "bg03-window-spring-cloudy"
+      },
+      {
+        "id": "BG03_WINDOW_SUMMER_CLOUDY",
+        "src": "bg03-window-summer-cloudy"
+      },
+      {
+        "id": "BG03_WINDOW_AUTUMN_CLOUDY",
+        "src": "bg03-window-autumn-cloudy"
+      },
+      {
+        "id": "BG03_WINDOW_WINTER_CLOUDY",
+        "src": "bg03-window-winter-cloudy"
+      },
+      {
+        "id": "BG03_WINDOW_SNOW_DAY",
+        "src": "bg03-window-snow-day"
+      }
+    ],
+    "window_night": [
+      {
+        "id": "BG03_WINDOW_SUMMER_NIGHT",
+        "src": "bg03-window-summer-night"
+      },
+      {
+        "id": "BG03_WINDOW_AUTUMN_NIGHT",
+        "src": "bg03-window-autumn-night"
+      },
+      {
+        "id": "BG03_WINDOW_WINTER_NIGHT",
+        "src": "bg03-window-winter-night"
+      },
+      {
+        "id": "BG03_WINDOW_SNOW_NIGHT",
+        "src": "bg03-window-snow-night"
+      }
+    ],
+    "room": [
+      {
+        "id": "BG03_ROOM_CLOUDY",
+        "src": "bg03-room-cloudy",
+        "desk": "BG03_DESK_FG_CLOUDY"
+      }
+    ]
+  },
+  "desk": {
+    "id": "BG03_DESK_FG",
+    "night": "BG03_DESK_FG_NIGHT",
+    "above_person_bottom": 0,
+    "seam": {
+      "rows": 0,
+      "blend": 0,
+      "pad": 30
+    }
+  },
+  "tints": {
+    "person": {
+      "stops": [
+        [
+          0,
+          [
+            255,
+            214,
+            172
+          ]
+        ],
+        [
+          0.45,
+          [
+            186,
+            152,
+            150
+          ]
+        ],
+        [
+          1,
+          [
+            92,
+            86,
+            118
+          ]
+        ]
+      ],
+      "strength": 0.85,
+      "span": "person"
+    },
+    "prop": {
+      "stops": [
+        [
+          0,
+          [
+            108,
+            92,
+            112
+          ]
+        ],
+        [
+          1,
+          [
+            108,
+            92,
+            112
+          ]
+        ]
+      ],
+      "strength": 0.9
+    }
+  },
+  "face": {
+    "eyes": {
+      "left": [
+        [
+          798,
+          318
+        ],
+        [
+          846,
+          321
+        ]
+      ],
+      "right": [
+        [
+          897,
+          300
+        ],
+        [
+          950,
+          287.5
+        ]
+      ]
+    },
+    "mouth": [
+      [
+        874.5,
+        383
+      ],
+      [
+        918,
+        374
+      ]
+    ],
+    "shapes": {
+      "eyes_inside": {
+        "on": "eyes",
+        "pad": 3,
+        "up": 9,
+        "down": [
+          13,
+          17
+        ]
+      },
+      "blink": {
+        "on": "eyes",
+        "pad": 5,
+        "up": 12,
+        "down": [
+          15,
+          19
+        ]
+      },
+      "open": {
+        "on": "eyes",
+        "pad": 5,
+        "up": [
+          16,
+          20
+        ],
+        "down": [
+          14,
+          18
+        ]
+      },
+      "mouth": {
+        "on": "mouth",
+        "pad": 7,
+        "up": 11,
+        "down": 19
+      },
+      "cheeks": {
+        "on": "eyes",
+        "pad": 12,
+        "up": 16,
+        "down": 18,
+        "dy": 32,
+        "tint": true
+      },
+      "lashes": {
+        "on": "eyes",
+        "pad": 4,
+        "up": 12,
+        "down": [
+          14,
+          18
+        ]
+      },
+      "blink_big": {
+        "on": "eyes",
+        "pad": 8,
+        "up": [
+          17,
+          21
+        ],
+        "down": [
+          21,
+          25
+        ]
+      },
+      "mouth_open": {
+        "on": "mouth",
+        "pad": 9,
+        "up": 12,
+        "down": 24
+      }
+    },
+    "parts": []
+  },
+  "outfits": [],
+  "motion": {
+    "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）",
+    "hair_below": 452,
+    "hair_lum": 150,
+    "chin": 412,
+    "neck": [
+      400,
+      455
+    ],
+    "spill": 4,
+    "soft": 3.0,
+    "sway_rows": [
+      240,
+      448
+    ],
+    "still": [
+      [
+        780,
+        262,
+        975,
+        410
+      ]
+    ]
+  },
+  "web": {
+    "quality": 86,
+    "alpha_quality": 90,
+    "lossless": [
+      "_SHADOW"
+    ],
+    "hq": [
+      "CH03_"
+    ],
+    "hq_quality": 96
+  },
+  "check": {
+    "about": "tools/check/check_art.py rim が昼と夜で並べる所（髪の右・肩・左の髪・頭の上）",
+    "rim": [
+      [
+        985,
+        185,
+        1045,
+        320
+      ],
+      [
+        1100,
+        430,
+        1210,
+        560
+      ],
+      [
+        675,
+        150,
+        745,
+        330
+      ],
+      [
+        730,
+        75,
+        900,
+        140
+      ]
+    ]
+  }
+}

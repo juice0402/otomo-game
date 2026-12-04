@@ -1,0 +1,19 @@
+{
+  "name": "ch02-read-winter",
+  "kind": "outfit",
+  "char": "ch02",
+  "date": "2026-12-04",
+  "title": "こはる・描く：冬の服（人だけ・ほかは緑）（基準ポーズから）",
+  "from": "ch02-read-base",
+  "from_note": "承認済みの基準ポーズ",
+  "refs": [["ch02_ref", "承認済みの設定画のこはるの列"]],
+  "asset_id": "CH02_READ_WINTER",
+  "change": "服だけを冬のノルディック柄のニット（グレーの地に白い雪の結晶の柄・丸首・長袖）にする。フードとひもはなくす",
+  "check": "フードとひもが残っていない／柄は胸と肩のまわりの帯と袖口だけで、文字や記号に見えない／丸首は首のつけねで自然・タートルネックにしない／袖口は手首の同じ所で、手・ペン・タブレットは元のまま",
+  "english": "Edit this image. Change only her clothing: replace the terracotta hoodie (including its hood and white drawstrings) and the white T-shirt under it with a cozy, thick wool crew-neck sweater with a Nordic knit pattern: a heather-grey body with a white yoke of geometric snowflake motifs around the chest and shoulders, and simple white patterned bands at the cuffs. The crew neck sits naturally at the base of her neck, not a turtleneck. The long sleeves end at the same place on her wrists, and her hands stay exactly the same. Remove the hood completely so nothing bunches behind her neck.",
+  "avoid": "a turtleneck; a low or open neckline; a hood; red or brown in the pattern",
+  "memo": [
+    "冬の昼の服（冬に着る・恋人になったら「お休みの日の服」にもえらべる）。12/4 しょーくんが2案から「ノルディック柄のニット」",
+    "柄に赤や茶を入れない（髪の色と近いと動きの地図で服がゆれる）。夜の版は Claude が作る"
+  ]
+}
