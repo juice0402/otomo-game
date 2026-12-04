@@ -214,6 +214,8 @@ def compare(b, url, ref, out, hours=(14, 17.33, 21)):
     subprocess.run(["git", "-C", str(ROOT), "worktree", "add", "-q", "--detach", str(tmp / "w"), ref], check=True)
     try:
         old = serve(tmp / "w")
+        if "&char=" in url:  # 12/4：前の版も同じキャラで（前は ch02 のときも前の版がしおりのままだった）
+            old += url[url.index("&char="):]
         rows = []
         print(f"{ref} とくらべる（粒・時計はかくす）  時刻  いちばん大きい差  ちがう点の数")
         for h in hours:
