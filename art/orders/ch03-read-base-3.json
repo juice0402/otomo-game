@@ -1,0 +1,29 @@
+{
+  "name": "ch03-read-base-3",
+  "kind": "person",
+  "char": "ch03",
+  "title": "あおい・仕事の基準ポーズ 3（人だけ。頭を設定画のあおいに入れかえる）",
+  "refs": [
+    [
+      "ch03_ref",
+      "承認済みの設定画のあおいの列"
+    ]
+  ],
+  "asset_id": "CH03_READ_BASE",
+  "change": "頭（顔と髪）をまるごと設定画のあおいに入れかえる：こげ茶に近い暗い髪（赤みなし）・肩までのゆるいウェーブ・長い前髪を横に流して片目に少しかかる・右がわを耳にかける・面長で大人っぽい顔・グレーがかった少し細い目。首から下・位置・大きさ・頭のかたむきはそのまま",
+  "english": "Edit this image. Replace her whole head, both the face and the hair, with the head of the woman in the second image (the approved character design sheet for Kashiwagi Aoi), so that she clearly looks like that woman and no longer like the current face. Do not keep the current face shape, eyes or hair color. Keep the head at the same position, size and slight downward tilt, looking at the laptop screen, and keep everything from the neck down exactly the same. Hair: very dark brown, almost black-brown, cool-toned with no reddish tint, shoulder-length with the ends resting on her shoulders, softly layered with gentle loose waves; long side-swept bangs parted on one side that fall across her forehead and lightly over one eye; on the right side of the image the hair is tucked behind her ear, showing the ear and a small earring. Draw the hair as neat bundled strands with a clean outline and no stray thin hairs. Face: a calm, mature woman of 28 with a longer oval face and a defined jaw, calm grey eyes that are narrower and more almond-shaped than now under straight, relaxed brows, a small nose, and a gentle, faint closed-mouth smile. Keep the soft, even frontal lighting with no light from one side.",
+  "check": "設定画のあおいに見える（しおりに見えない）／髪：こげ茶に近い暗い色で赤みなし・肩まで・ゆるいウェーブ・長い前髪を横に流す・右がわを耳にかけてイヤリング／顔：面長・大人っぽい・グレーがかった少し細い目／首から下・位置・大きさは元のまま／まわりは緑・細い毛なし・光の向きなし",
+  "memo": [
+    "届いたら check_look.py person ch03-read-base-3 --char ch03 と、設定画の顔とならべて見る（いちばん大事なのは、設定画のあおいに見えるか）"
+  ],
+  "date": "2026-12-04",
+  "from": "ch03-read-base-2",
+  "from_note": "12/4 の描きなおし 2（体・服・ヘッドホン・PC・位置はこのまま使う）",
+  "about": "あおいの人だけの描きなおし 3（12/4 16:10）。2 は前髪と耳かけは近づいたが、髪の色（赤みの茶）・顔の形・目がしおりのままで、設定画のあおいに見えない → 頭（顔と髪）をまるごと設定画のあおいに入れかえる",
+  "avoid": "the current face shape, eyes or hair color; reddish-brown hair; a short bob; a straight-cut fringe; a young round face; changes below the neck; stray thin hairs; light from one side; text",
+  "fields": {
+    "locked": "体の位置と大きさ・服・ヘッドホン・ノートPC・首と肩・腕",
+    "tail": "Keep flat solid pure green (#00FF00) everywhere else, exactly as in this image. The body still ends cleanly along the same line at the bottom. Keep the outline of the new hair clean and smooth, with no leftover background color at the edges. Same size 1536x1024; her body, clothes, headphones and laptop are not moved.",
+    "avoid": "the current face shape, eyes or hair color; reddish-brown hair; a short bob; a straight-cut fringe; a young round face; changes below the neck; stray thin hairs; light from one side; text; other people"
+  }
+}
