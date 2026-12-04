@@ -1,0 +1,30 @@
+{
+  "about": "あおいの完成画面 B の直し（12/4 しょーくん「B がいい・左の壁のパースがおかしい」）。左の壁を目の高さにそろえる・花びんを別の物に・昼はランプと間接照明を消す（しょーくんがえらんだ）",
+  "name": "ch03-spring-kv-b2",
+  "kind": "kv",
+  "char": "ch03",
+  "char_name": "あおい",
+  "title": "あおい・春の午後の完成画面 B2（B の左の壁だけ直す：目の高さ・花びん・昼は照明を消す）",
+  "from": "ch03-spring-kv-b",
+  "from_note": "12/4 しょーくんがえらんだ完成画面 B（左の壁のほかはそのまま）",
+  "refs": [
+    [
+      "ch03_ref",
+      "承認済みの設定画のあおいの列"
+    ]
+  ],
+  "asset_id": "CH03_SPRING_AFTERNOON_KV_B2",
+  "change": "左の壁だけ：棚・ランプ・低い棚の遠近感をあおいの目の高さにそろえる（上の棚は下から少し・下の棚と低い棚は上から少し見える）／花びん → 小さな木のスピーカーと本2冊／昼なのでランプと棚の下の間接照明を消す。人・椅子・机・机の上・窓・望遠鏡・外の景色はそのまま",
+  "english": "Edit this image. Change only the left part of the room behind her (the navy wall area to the left of her head, the floating shelves, the floor lamp, the low cabinet and what stands on them); keep her, the chair, the desk, everything on the desk, the window, the telescope and the view outside exactly the same. 1) Fix the perspective so the whole left wall matches one eye level: the camera eye level is at the height of her eyes. The upper floating shelf is above eye level, so we see a little of its underside and not its top; the objects on it are seen slightly from below. The lower floating shelf is just below eye level, so we see only a thin sliver of its top surface. The top of the low cabinet is below eye level and shows its top surface a little more. The floor lamp shade is at about eye level, so we see it almost straight from the side, with only a very thin glimpse of its opening. All shelves and the cabinet stay perfectly horizontal and parallel to the wall, resting firmly against the wall with soft contact shadows. 2) Replace the vase of flowers on the cabinet with a small plain wooden bluetooth speaker and a short stack of two hardcover books (no text on them). 3) It is daytime: the floor lamp is switched off and the LED strips under the shelves are off, so there is no warm glow on the wall; the room is lit only by soft spring afternoon daylight from the window.",
+  "check": "上の棚は下の面が少し見え、上の面は見えない／下の棚・低い棚は上の面が少し見える／ランプはほぼ真横から（笠の中はほんの少し）／棚と低い棚はまっすぐで壁にぴったり／花びんがなく、スピーカーと本がある／ランプと間接照明が消えている／左の壁のほかは B と重ねても動かない／字がない",
+  "avoid": "changes to her, the chair, the desk or the objects on the desk; changes to the window or the view; tilted shelves; glowing lamps; text on anything",
+  "fields": {
+    "tail": "Keep her face, hair, clothes, headphones and pose, the chair, the desk and every object on the desk, the window, the blind, the telescope and the view outside exactly the same as in this image, in the same positions. Same size 1536x1024, nothing else moved.",
+    "locked": "人・椅子・机・机の上の物・窓・ブラインド・望遠鏡・外の景色・カメラ"
+  },
+  "memo": [
+    "届いたら check_look.py scene ch03-spring-kv-b2 --from ch03-spring-kv-b（左の壁のほかが動いていないか）＋左の壁を目で見る",
+    "しょーくんの OK のあと、人だけ・部屋だけ・窓の外だけ・小物を頼む"
+  ],
+  "date": "2026-12-04"
+}
