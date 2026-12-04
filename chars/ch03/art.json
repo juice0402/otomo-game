@@ -156,7 +156,7 @@
     "src": "bg03-window-spring-day",
     "night": {
       "id": "BG03_WINDOW_NIGHT",
-      "src": "bg03-window-night"
+      "src": "bg03-window-night-2"
     }
   },
   "world": {
