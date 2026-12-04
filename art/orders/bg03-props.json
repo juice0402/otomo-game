@@ -1,0 +1,22 @@
+{
+  "name": "bg03-props",
+  "kind": "bg",
+  "char": "ch02",
+  "title": "あおいの小物（ノートPC とマグだけ・ほかは緑）",
+  "change": "ノートPC とマグだけ残して、ほかは緑 #00FF00",
+  "fields": {
+    "background": "無地の緑 #00FF00",
+    "transparency": "なし（緑で、取りこむときに抜く）",
+    "tail": "Replace everything else with flat solid pure green (#00FF00): the woman, the room, the walls, the window, the furniture, the desk and every other object. Keep these objects exactly where they are, with the same shapes, sizes, colors and lighting. No people. Same size 1536x1024, nothing moved.",
+    "check": "タブレット（台ごと）とマグだけが元の絵と同じ位置・大きさ・形で残る／手・ペン・レースのコースターがない／ほかは全部まっすぐな緑／文字がない"
+  },
+  "english": "Edit this image. Keep only two objects on the desk, exactly as they are: the silver laptop in the middle (its back with the small penguin sticker) and the black mug of black coffee on the left. Where the woman's body was behind the top of the laptop, the laptop's top edge stays complete and clean.",
+  "memo": [
+    "形だけ使う（色は完成画面から）。ノートPC は机のふちより下だけ（上は人の層）・マグは湯気の場所"
+  ],
+  "date": "2026-12-04",
+  "from": "ch03-spring-kv-b4",
+  "from_note": "12/4 15:27 しょーくんが OK した あおいの完成画面 B4",
+  "refs": [],
+  "about": "あおいの完成画面 B4 から切り分ける最初の4枚（12/4 しょーくん「おっけい！マージして」）"
+}

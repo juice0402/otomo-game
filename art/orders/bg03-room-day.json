@@ -1,0 +1,21 @@
+{
+  "name": "bg03-room-day",
+  "kind": "bg",
+  "char": "ch02",
+  "title": "あおいの部屋・春の午後（人・PC・マグなし・窓ガラスは緑）",
+  "change": "人・ノートPC・マグをけして、うしろを自然にうめる。ペンギンのぬいぐるみとノートは残す。窓ガラスだけ緑 #00FF00",
+  "fields": {
+    "background": "部屋の絵のまま。窓ガラスの所だけ無地の緑 #00FF00"
+  },
+  "english": "Edit this image. Remove the woman completely, together with the headphones around her neck and the silver laptop in front of her. Also remove the black mug of coffee from the desk, together with its shadow. Keep the penguin plush and the closed notebook on the desk exactly where they are. Fill in what was behind them naturally: the empty office chair, the navy wall, the low wooden cabinet, and the bare wooden desk surface with the same wood grain and the same soft light. Fill every glass pane of the window with flat solid pure green (#00FF00), keeping the window frame, the mullions, the sill and the roller blind exactly as they are.",
+  "check": "人・PC・マグがない（ペンギンとノートは残る）／窓ガラスはぜんぶ緑で、窓わく・ブラインド・窓台は元のまま／椅子・壁・低い棚・机の木目が自然につながる",
+  "memo": [
+    "部屋の層（BG03_ROOM_DAY）と机の手前（BG03_DESK_FG）のもと。夜の部屋（夜景・ランプと棚の下の明かり）はこの絵から"
+  ],
+  "date": "2026-12-04",
+  "from": "ch03-spring-kv-b4",
+  "from_note": "12/4 15:27 しょーくんが OK した あおいの完成画面 B4",
+  "refs": [],
+  "about": "あおいの完成画面 B4 から切り分ける最初の4枚（12/4 しょーくん「おっけい！マージして」）",
+  "asset_id": "BG03_ROOM_DAY"
+}
