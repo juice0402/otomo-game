@@ -1,7 +1,7 @@
 // ビルド：src/ と chars/ と art/web/ と audio/bgm/ → index.html ＋ assets/（名前に中身の印）。Node の標準だけ
 // 使い方: node tools/build.mjs
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync, copyFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync, existsSync } from "node:fs";
 import { join, dirname, extname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,14 +22,15 @@ const BGM = "audio/bgm"; // BGM の部品（tools/bgm/make_parts.py --out audio/
 
 mkdirSync(ASSETS, { recursive: true });
 const used = new Set();
-const asset = (file) => {
-  const buf = readFileSync(P(file));
+// buf を assets/<名前>.<hash><拡張子> に置く（中身が同じなら名前も同じ）
+const put = (stem, ext, buf) => {
   const hash = createHash("sha256").update(buf).digest("hex").slice(0, 10);
-  const name = `${basename(file, extname(file))}.${hash}${extname(file)}`;
-  if (!existsSync(join(ASSETS, name))) copyFileSync(P(file), join(ASSETS, name));
+  const name = `${stem}.${hash}${ext}`;
+  if (!existsSync(join(ASSETS, name))) writeFileSync(join(ASSETS, name), buf);
   used.add(name);
   return `assets/${name}`; // 相対パス（頭に / をつけない）
 };
+const asset = (file) => put(basename(file, extname(file)), extname(file), readFileSync(P(file)));
 
 const meta = JSON.parse(readFileSync(P("art/layers/layers.json"), "utf8"));
 const layers = meta.layers;
@@ -137,9 +138,12 @@ const font = asset("art/fonts/shippori-mincho-500-digits.woff2");
 const css = readFileSync(P("src/style.css"), "utf8").replace("{{FONT}}", font);
 const js = [
   ...JS.map((f) => `// ---- ${f}\n` + readFileSync(P(f), "utf8")),
-  `// ---- chars（データ・キャラごと）\nOT.CHARS = {${SCENES.map((f, i) => {
+  // キャラのデータ（場面・生活・台本＝1人 約85KB）は assets/char-<キャラ>.<hash>.js に分けて、選んだキャラだけ読む（12/5 軽く・src/main.js）
+  `// ---- chars（キャラの一覧。データは assets/ の char-*.js）\nOT.CHARS = {${SCENES.map((f, i) => {
     const c = f.split("/")[1], j = (n) => JSON.parse(readFileSync(P(`chars/${c}/${n}.json`), "utf8"));
-    return `\n${JSON.stringify(c)}: { scene: ${JSON.stringify(scenes[i])}, life: ${JSON.stringify(j("life"))}, lines: ${JSON.stringify(checkLines(j("lines")))} }`;
+    const life = j("life");
+    const src = put(`char-${c}`, ".js", Buffer.from(`OT.CHARS[${JSON.stringify(c)}].data = { scene: ${JSON.stringify(scenes[i])}, life: ${JSON.stringify(life)}, lines: ${JSON.stringify(checkLines(j("lines")))} };\n`));
+    return `\n${JSON.stringify(c)}: { name: ${JSON.stringify(life.name || c)}, src: ${JSON.stringify(src)} }`;
   }).join(",")}\n};`,
   `OT.BGM_PARTS = ${JSON.stringify(bgmParts())};`,
   `// ---- src/main.js\n` + readFileSync(P("src/main.js"), "utf8"),

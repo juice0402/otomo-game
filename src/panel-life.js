@@ -8,7 +8,7 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
   const opts = (list, cur) => list.map(([k, label]) => `<option value="${k}"${k === cur ? " selected" : ""}>${label}</option>`).join("");
   // いっしょに過ごす人（12/3 しょーくん「設定でいつでも」）：絵がそろったキャラが2人以上のときだけ出す。関係・覚えている話はキャラごと（OT.ckey）。切りかえはページを読みなおす
   const chars = Object.entries(OT.CHARS || {});
-  const who = chars.length > 1 ? `<div class="row col"><span>いっしょに過ごす人</span><div class="seg" data-char>${chars.map(([k, c]) => `<button type="button" data-v="${k}"${k === OT.CHAR ? ' class="on"' : ""}>${c.life.name}</button>`).join("")}</div></div>
+  const who = chars.length > 1 ? `<div class="row col"><span>いっしょに過ごす人</span><div class="seg" data-char>${chars.map(([k, c]) => `<button type="button" data-v="${k}"${k === OT.CHAR ? ' class="on"' : ""}>${c.name}</button>`).join("")}</div></div>
     <p class="note">関係や覚えている話は、それぞれの人ごとに育ちます</p>` : "";
   lifePane.innerHTML = who + `
     <p class="now"><span>いまの${name}</span><b data-now></b></p>

@@ -139,6 +139,8 @@ def night(args):
         if im.shape[:2] == rd.shape[:2]:
             return im
         x, y, w, h = layers[k]["anchor"]
+        if im.shape[:2] != (h, w):  # 窓の外は小さく書き出してある（12/5・lib.export_web の lo）
+            im = np.asarray(Image.fromarray(im.astype(np.uint8)).resize((w, h), Image.BILINEAR)).astype(float)
         out = np.zeros(rd.shape)
         out[y:y + h, x:x + w] = im
         return out

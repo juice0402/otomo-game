@@ -617,7 +617,12 @@
     "hq": [
       "CH02_"
     ],
-    "hq_quality": 96
+    "hq_quality": 96,
+    "lo": [
+      "BG02_WINDOW_"
+    ],
+    "lo_scale": 0.75,
+    "lo_quality": 75
   },
   "check": {
     "about": "tools/check/check_art.py rim が昼と夜で並べる所（髪の右・肩・左の髪・頭の上）",

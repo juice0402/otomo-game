@@ -79,6 +79,9 @@ OT.stepTweens = (dt) => {
   }
 };
 OT.CHECK = /[?&]check\b/.test(location.search); // 点検（tools/check）：はじめの設定・生活・セリフ・音を止めて、いつもいる
+// はじめて全部の絵を焼き終わったとき（12/5 軽く：舞台を出す・急がない絵〔表情・陽だまりの形・動きの地図〕はそのあとで読む）
+OT.painted = new Promise((ok) => (OT.markPainted = ok));
+OT.afterPaint = (f) => (OT.CHECK ? f() : OT.painted.then(f)); // 点検はすぐ（撮りくらべるため）
 
 document.addEventListener("visibilitychange", () => {
   const hidden = document.hidden;

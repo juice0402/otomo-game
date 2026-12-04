@@ -94,11 +94,13 @@ OT.buildStage = (root, scene) => {
 };
 
 // 差分（瞬き・表情）の1枚：入れ物の中に、昼と夜を1枚に焼いた canvas。出す・かくすは入れ物ごと
-OT.part = (st, holder, f) => {
+// 12/5 軽く：表情・瞬きは舞台が出てから読む（main.js）・服は着るときに読む（src/wardrobe.js）。点検（?check）の表情ははじめから
+OT.part = (st, holder, f, kind = "face") => {
   const box = OT.el("div", "layer", holder.el);
   const [x, y, w, h] = f.anchor;
   st.place(box, [x - holder.anchor[0], y - holder.anchor[1], w, h]);
-  st.bake.add({ parent: box, src: f.src, night: f.night && f.night.src, rim: f.rim, anchor: f.anchor, fill: true, person: true, back: f.back, backN: f.backN });
+  box.bakeItem = st.bake.add({ parent: box, src: f.src, night: f.night && f.night.src, rim: f.rim, anchor: f.anchor, fill: true, person: true, back: f.back, backN: f.backN,
+    kind, lazy: kind === "outfit" || !OT.CHECK });
   box.style.display = "none";
   return box;
 };

@@ -1,19 +1,15 @@
 // 季節と天気の絵（12/3・src/world.js）：OT.Bake に足す
-// ・world／urlsOf／swap：季節の絵（昼・夜）・くもりの絵・雪の絵を、要るときだけ読む（読み終わるまでは前の絵のまま）
+// ・world／urlsOf：季節の絵（昼・夜）・くもりの絵・雪の絵を、要るときだけ読む（読むのは bake.js の fill・読み終わるまでは前の絵のまま）
 // ・sparse／bgAt／fixes：人のまわりのふちどりのうしろを、いまの部屋と窓の外に入れかえる（row の中で使う）
 Object.assign(OT.Bake.prototype, {
-  // 季節と天気（src/world.js）：w { season, cloud, cover }。絵を読む前なら、はじめから季節の絵を読む
+  // 季節と天気（src/world.js）：w { season, cloud, cover }。要る絵が変わったら読みなおす（bake.js の fill）
   world(w) {
     this.w = w;
-    for (const it of this.items) {
-      if (!it.vars && !it.nightVars) continue;
-      if (!it.loading) { const u = this.urlsOf(it); it.src = u.day; it.nightSrc = u.night; continue; }
-      if (it.ready) this.swap(it);
-    }
+    this.fill();
     this.kick();
   },
   urlsOf(it) {
-    const w = this.w, V = it.vars || {}, NV = it.nightVars || {}, cold = w.season === "winter";
+    const w = this.w || { season: "spring", cloud: 0, cover: 0 }, V = it.vars || {}, NV = it.nightVars || {}, cold = w.season === "winter";
     return {
       day: (V.season && V.season[w.season]) || it.src0,
       night: it.nightSrc0 ? (NV.season && NV.season[w.season]) || it.nightSrc0 : null,
@@ -21,20 +17,6 @@ Object.assign(OT.Bake.prototype, {
       sn: w.cover > 0.001 && cold ? V.snow || null : null,                                // つもった雪（冬だけ）
       snn: w.cover > 0.001 && cold ? NV.snow || null : null,
     };
-  },
-  // 要る絵が変わったら読みなおす（読み終わるまでは前の絵のまま）。いらなくなった絵はすぐ捨てる
-  swap(it) {
-    const u = this.urlsOf(it), F = { day: "day", night: "night", cl: "cl", sn: "sn", snn: "snn" };
-    for (const k of Object.keys(F)) {
-      if (u[k] === it.urls[k]) continue;
-      it.urls[k] = u[k];
-      if (!u[k]) { if (k !== "day") { it[F[k]] = null; it.sig++; } continue; }
-      this.read(it, u[k]).then((d) => {
-        if (it.urls[k] !== u[k] || !d) return;
-        it[F[k]] = d; it.sig++;
-        this.kick();
-      });
-    }
   },
 
   // 人のまわりのふちどり（12/2）には、うしろの部屋と春の窓の外が焼きこんである（make_layers.py の _BACK・_BACKN＝その絵と重み）。

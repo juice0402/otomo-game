@@ -1,11 +1,10 @@
 // はじまり：舞台・粒・時間帯・時計・生活・セリフ・音・ポモドーロ・タスク・設定をつなぐ（中身はデータ OT.SCENE・OT.LIFE・OT.LINES から）
 // キャラ（12/3 しょーくん「設定でいつでも」）：OT.CHARS（絵がそろったキャラだけ・build.mjs）から、設定の char のキャラ。切りかえは設定から（ページを読みなおす）
+// 12/5 軽く：キャラのデータ（場面・生活・台本）は assets/char-<キャラ>.js に分けてあり、選んだキャラのぶんだけ読む（OT.boot）
 {
   const ids = Object.keys(OT.CHARS);
   const qc = new URLSearchParams(location.search).get("char"); // 点検の道具は ?char=ch02（設定は変えない）
   OT.CHAR = OT.CHARS[qc] ? qc : OT.CHARS[OT.settings.char] ? OT.settings.char : ids[0];
-  const C = OT.CHARS[OT.CHAR];
-  OT.SCENE = C.scene; OT.LIFE = C.life; OT.LINES = C.lines;
 }
 OT.start = () => {
   const root = document.getElementById("app");
@@ -39,13 +38,22 @@ OT.start = () => {
   const motion = scene.motion ? new OT.Motion(st, scene.motion, wardrobe) : null;
   if (OT.CHECK) OT.motionOff = true;
 
-  st.bake.load(); // 絵を読む（瞬き・表情の差分も足したあと）
-  const daylight = new OT.Daylight(st);
-  const clock = new OT.Clock(root);
-
   // 生活のしん：生活リズム → いる・いない → セリフ・音・ポモドーロ・タスク（中身はデータ OT.LIFE と OT.LINES）
   const lifeCfg = OT.LIFE;
   const life = new OT.Life(lifeCfg, scene.character || scene.id);
+  if (wardrobe) wardrobe.prepare(life); // はじめに着る服を決める（その服だけ読む）
+
+  // 12/5 軽く：舞台は全部の絵を焼き終わってから出す（1枚ずつ出てこない）。表情・瞬きの差分はそのあとで読む
+  if (!OT.CHECK) {
+    st.el.classList.add("wait");
+    const show = () => st.el.classList.remove("wait");
+    OT.painted.then(show);
+    setTimeout(show, 8000); // 読めない絵があっても出す
+  }
+  OT.afterPaint(() => st.bake.items.filter((it) => it.kind === "face").forEach((it) => st.bake.need(it)));
+  st.bake.load(); // 絵を読む（いま要る絵だけ。src/bake.js の fill）
+  const daylight = new OT.Daylight(st);
+  const clock = new OT.Clock(root);
   const pomo = new OT.Pomodoro(clock); // presence より先（裏からもどったとき、区切りを先に進める）
   const steam = fx.find((f) => f instanceof OT.Steam);
   const presence = (OT.presence = new OT.Presence({ st, life, cfg: lifeCfg, clock, daylight, steam }));
@@ -120,5 +128,18 @@ OT.start = () => {
   OT.debug = { world, st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, memory, wardrobe, motion };
 };
 
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.start);
-else OT.start();
+OT.boot = () => {
+  const C = OT.CHARS[OT.CHAR];
+  const go = () => {
+    OT.SCENE = C.data.scene; OT.LIFE = C.data.life; OT.LINES = C.data.lines;
+    OT.start();
+  };
+  if (C.data) return go();
+  const s = document.createElement("script");
+  s.src = C.src;
+  s.onload = go;
+  s.onerror = () => { s.remove(); setTimeout(OT.boot, 2000); }; // 読めなかったら、少しして読みなおす
+  document.head.appendChild(s);
+};
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", OT.boot);
+else OT.boot();

@@ -95,7 +95,7 @@ OT.Motion = class {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.flex);
       this.flexReady = true;
     };
-    this.flex.src = cfg.flex;
+    OT.afterPaint(() => (this.flex.src = cfg.flex)); // 舞台が出てから読む
     this.ok = true;
   }
   // 首の角度（ラジアン）：2つのゆっくりした波をまぜる（同じ動きのくり返しに見えない）

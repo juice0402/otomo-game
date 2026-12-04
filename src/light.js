@@ -61,7 +61,7 @@ OT.Sun = class extends OT.FxCanvas {
     super(slotEl, cfg.rect);
     this.cfg = cfg;
     this.mask = new Image();
-    this.mask.src = cfg.mask;
+    OT.afterPaint(() => (this.mask.src = cfg.mask)); // 舞台が出てから読む
     this.off = (cfg.rect[0] + cfg.rect[1]) / 500; // 場所ごとに少しずらす（風が部屋をわたる）
   }
   // 光と葉の影の模様を2枚（遠い枝・近い枝）。色は時間の色（bake）で作りなおす。机の幅より少し広く作り、ゆらしても端が出ないように
