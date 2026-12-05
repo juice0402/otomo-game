@@ -428,6 +428,19 @@
         "id": "CH03_READ_TALK_MOUTH",
         "src": "ch03-read-talk",
         "shape": "mouth"
+      },
+      {
+        "id": "CH03_READ_SOFT_EYES",
+        "src": "ch03-read-soft",
+        "shape": ["open", "cheeks"],
+        "eye_core": "lashes",
+        "eyes_in_src": {"left": [[779.4, 279.25], [813.4, 276.25]], "right": [[862.4, 253.25], [912.4, 246.25]]}
+      },
+      {
+        "id": "CH03_READ_SOFT_MOUTH",
+        "src": "ch03-read-soft",
+        "shape": "mouth",
+        "shift": [-1.25, 3.0]
       }
     ]
   },

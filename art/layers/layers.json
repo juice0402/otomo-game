@@ -1603,6 +1603,42 @@
         59,
         32
       ]
+    },
+    "CH03_READ_SOFT_EYES": {
+      "file": "CH03_READ_SOFT_EYES.png",
+      "anchor": [
+        774,
+        235,
+        148,
+        97
+      ]
+    },
+    "CH03_READ_SOFT_EYES_NIGHT": {
+      "file": "CH03_READ_SOFT_EYES_NIGHT.png",
+      "anchor": [
+        774,
+        235,
+        148,
+        97
+      ]
+    },
+    "CH03_READ_SOFT_MOUTH": {
+      "file": "CH03_READ_SOFT_MOUTH.png",
+      "anchor": [
+        835,
+        329,
+        59,
+        32
+      ]
+    },
+    "CH03_READ_SOFT_MOUTH_NIGHT": {
+      "file": "CH03_READ_SOFT_MOUTH_NIGHT.png",
+      "anchor": [
+        835,
+        329,
+        59,
+        32
+      ]
     }
   }
 }
