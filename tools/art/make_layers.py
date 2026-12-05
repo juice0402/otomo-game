@@ -79,7 +79,7 @@ def main(cfg_path):
             a2 = soften(raw2, grow=0, blur=0.8)
             save(A["id"], rgb2, a2, layers)
             if p.get("night"):
-                props.append(({"night": {"id": A["night"], "tint": p["night"]["tint"]}}, rgb2, a2))
+                props.append(({"night": {"id": A["night"], "tint": "person"}}, rgb2, a2))  # 人の層の一部だった所なので、夜も人の色（12/5 総デバッグ）
 
     # 人：形は Codex、色は KV。KV で小物にかくれていた所（マグのうしろの袖）は、Codex の絵を KV の色に合わせて使う
     # ふちは内側の色を広げる（KV のうしろの椅子や緑が細い線で残らないように）
@@ -360,6 +360,17 @@ def main(cfg_path):
         wo = wo * (1 - wh)
         raw = pm * (1 - wo) + om * wo
         o_in = edge_from_inside(o_fit, om)
+        # 12/5 総デバッグ：服の絵は下のふちが人の絵より短いことがある（こはる 790 ↔ 人 811）→ 机のふちまでのすき間から椅子が見えていた。
+        # 服の絵の下より下で人の層がある行は、服の絵の下の行を鏡うつしで下へのばす（形は人の層）
+        ob = int(np.where((om > 0.5).any(1))[0].max())
+        pb = int(np.where((pm > 0.5).any(1))[0].max())
+        if pb > ob + 1:
+            a0 = ob - 2  # いちばん下のふち（半とうめい）の少し上から
+            for r in range(a0 + 1, pb + 1):
+                src_r = max(O["below"], 2 * a0 - r)
+                fill = (pm[r] > 0.02) & (om[r] < 0.98)
+                o_in[r][fill] = o_in[src_r][fill]
+                raw[r] = np.maximum(raw[r], pm[r])
         # のこった毛先のまわり（髪から 4px）の、こい緑がかった点は、同じ明るさの髪の色にする（明るい服の色〔夏のブラウスのうすい緑〕はさわらない）
         near = ndimage.binary_dilation(hair, iterations=4)
         lo = 0.3 * o_in[..., 0] + 0.59 * o_in[..., 1] + 0.11 * o_in[..., 2]

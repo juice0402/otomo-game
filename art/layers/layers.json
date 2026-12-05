@@ -1166,46 +1166,46 @@
     "CH02_READ_SUMMER": {
       "file": "CH02_READ_SUMMER.png",
       "anchor": [
-        485,
+        472,
         33,
-        653,
-        757
+        684,
+        779
       ]
     },
     "CH02_READ_SUMMER_BACK": {
       "file": "CH02_READ_SUMMER_BACK.png",
       "anchor": [
-        485,
+        472,
         33,
-        653,
-        757
+        684,
+        779
       ]
     },
     "CH02_READ_SUMMER_RIM": {
       "file": "CH02_READ_SUMMER_RIM.png",
       "anchor": [
-        485,
+        472,
         33,
-        653,
-        757
+        684,
+        779
       ]
     },
     "CH02_READ_SUMMER_BACKN": {
       "file": "CH02_READ_SUMMER_BACKN.png",
       "anchor": [
-        485,
+        472,
         33,
-        653,
-        757
+        684,
+        779
       ]
     },
     "CH02_READ_SUMMER_NIGHT": {
       "file": "CH02_READ_SUMMER_NIGHT.png",
       "anchor": [
-        485,
+        472,
         33,
-        653,
-        757
+        684,
+        779
       ]
     },
     "CH02_READ_AUTUMN": {
@@ -1214,7 +1214,7 @@
         462,
         33,
         697,
-        758
+        779
       ]
     },
     "CH02_READ_AUTUMN_BACK": {
@@ -1223,7 +1223,7 @@
         462,
         33,
         697,
-        758
+        779
       ]
     },
     "CH02_READ_AUTUMN_RIM": {
@@ -1232,7 +1232,7 @@
         462,
         33,
         697,
-        758
+        779
       ]
     },
     "CH02_READ_AUTUMN_BACKN": {
@@ -1241,7 +1241,7 @@
         462,
         33,
         697,
-        758
+        779
       ]
     },
     "CH02_READ_AUTUMN_NIGHT": {
@@ -1250,7 +1250,7 @@
         462,
         33,
         697,
-        758
+        779
       ]
     },
     "CH02_READ_ROOMWEAR": {
@@ -1259,7 +1259,7 @@
         466,
         33,
         693,
-        758
+        779
       ]
     },
     "CH02_READ_ROOMWEAR_BACK": {
@@ -1268,7 +1268,7 @@
         466,
         33,
         693,
-        758
+        779
       ]
     },
     "CH02_READ_ROOMWEAR_RIM": {
@@ -1277,7 +1277,7 @@
         466,
         33,
         693,
-        758
+        779
       ]
     },
     "CH02_READ_ROOMWEAR_BACKN": {
@@ -1286,7 +1286,7 @@
         466,
         33,
         693,
-        758
+        779
       ]
     },
     "CH02_READ_ROOMWEAR_NIGHT": {
@@ -1295,7 +1295,7 @@
         466,
         33,
         693,
-        758
+        779
       ]
     },
     "CH02_READ_WINTER": {
@@ -1304,7 +1304,7 @@
         460,
         33,
         704,
-        757
+        779
       ]
     },
     "CH02_READ_WINTER_BACK": {
@@ -1313,7 +1313,7 @@
         460,
         33,
         704,
-        757
+        779
       ]
     },
     "CH02_READ_WINTER_RIM": {
@@ -1322,7 +1322,7 @@
         460,
         33,
         704,
-        757
+        779
       ]
     },
     "CH02_READ_WINTER_BACKN": {
@@ -1331,7 +1331,7 @@
         460,
         33,
         704,
-        757
+        779
       ]
     },
     "CH02_READ_WINTER_NIGHT": {
@@ -1340,7 +1340,7 @@
         460,
         33,
         704,
-        757
+        779
       ]
     },
     "BG03_PROP_LAPTOP": {

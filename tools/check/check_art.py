@@ -121,6 +121,9 @@ def sheet(rows, path, width=360):
 
 def faces(b, url, art, out, hours):
     F = art["face"]
+    if not F.get("parts"):  # 表情の差分がまだないキャラ（12/5 あおい）
+        print("  表情の差分はまだない（faces はとばす）")
+        return
     pts = F["eyes"]["left"] + F["eyes"]["right"] + F["mouth"]
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     box = (int(min(xs) - 50), int(min(ys) - 60), int(max(xs) + 50), int(max(ys) + 55))
