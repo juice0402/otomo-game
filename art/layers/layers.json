@@ -1675,6 +1675,42 @@
         59,
         32
       ]
+    },
+    "CH03_READ_LAUGH_EYES": {
+      "file": "CH03_READ_LAUGH_EYES.png",
+      "anchor": [
+        766,
+        233,
+        158,
+        99
+      ]
+    },
+    "CH03_READ_LAUGH_EYES_NIGHT": {
+      "file": "CH03_READ_LAUGH_EYES_NIGHT.png",
+      "anchor": [
+        766,
+        233,
+        158,
+        99
+      ]
+    },
+    "CH03_READ_LAUGH_MOUTH": {
+      "file": "CH03_READ_LAUGH_MOUTH.png",
+      "anchor": [
+        833,
+        328,
+        63,
+        38
+      ]
+    },
+    "CH03_READ_LAUGH_MOUTH_NIGHT": {
+      "file": "CH03_READ_LAUGH_MOUTH_NIGHT.png",
+      "anchor": [
+        833,
+        328,
+        63,
+        38
+      ]
     }
   }
 }

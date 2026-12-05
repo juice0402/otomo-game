@@ -455,6 +455,21 @@
         "src": "ch03-read-shy",
         "shape": "mouth",
         "shift": [1.5, -1.0]
+      },
+      {
+        "id": "CH03_READ_LAUGH_EYES",
+        "src": "ch03-read-laugh",
+        "shape": ["closed", "cheeks"],
+        "eye_core": "closed",
+        "no_hair_in": "closed",
+        "fit": "around",
+        "eyes_in_src": {"left": [[775.6, 281.75], [809.6, 278.75]], "right": [[857.4, 254.25], [907.4, 247.25]]}
+      },
+      {
+        "id": "CH03_READ_LAUGH_MOUTH",
+        "src": "ch03-read-laugh",
+        "shape": "mouth_open",
+        "shift": [1.25, 3.75]
       }
     ]
   },
