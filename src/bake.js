@@ -21,6 +21,14 @@ const skyness = (r, g, b) => {
   const cloud = OT.clamp((L - 215) / 25, 0, 1) * OT.clamp(1 - (hi - lo) / 40, 0, 1);
   return Math.max(blue, cloud);
 };
+// 日差しの強さ 0〜1（描いてある陽だまりの見え方。src/light.js の陽だまりのゆれも同じ）：窓の光のふち（時間の表の rim・くもりで弱めたぶんは戻す）が
+// 0.3 で 0・0.6 で 1。表の 6時（日の出）と 18時（日の入り）で 0
+// 12/5 総デバッグ 2周目：日の出の前・日の入りのあとも、昼の部屋の絵に描いてある陽だまりが夜の濃さのぶんだけ残っていた
+// → 日差しが弱いあいだは、部屋と机の手前に陽だまりのない「くもりの絵」をまぜる（P.shade）
+OT.sunOf = (p) => {
+  const k = p.cloud || 0, r = p.rim ? p.rim[3] / Math.max(0.15, 1 - 0.85 * k) : 1 - p.night;
+  return OT.clamp((r - 0.3) / 0.3, 0, 1);
+};
 
 OT.Bake = class {
   constructor(scene) {
@@ -100,6 +108,7 @@ OT.Bake = class {
           it.pend--;
           if (it.urls[k] === url) {
             it[k] = k === "bk" || k === "bkn" ? this.sparse(it, d) : d;
+            if (k === "day" || k === "cl") it.clg = this.gainOf(it);
             if (k === "day" && d && !it.out) it.out = it.ctx.createImageData(it.w, it.h);
             if (k === "day" && !d && it.fallback) it.ctx.drawImage(it.fallback, -it.sx, -it.sy);
             it.sig++;
@@ -115,6 +124,21 @@ OT.Bake = class {
     if (!it) return Promise.resolve();
     if (it.lazy) { it.lazy = false; this.fill(); this.kick(); }
     return new Promise((ok) => { it.waits.push(ok); if (this.done(it)) this.flush(it); });
+  }
+  // くもりの絵を「陽だまりのない昼の絵」として使うときの色の倍率（色ごと・昼の絵 ÷ くもりの絵 のまん中の値。くもりの絵は昼より暗く灰色）
+  gainOf(it) {
+    const D = it.day, C = it.cl;
+    if (!D || !C || it.glass) return null;
+    const s = [[], [], []], step = 4 * Math.max(1, Math.floor(D.length / 4 / 30000));
+    for (let i = 0; i < D.length; i += step) if (D[i + 3] > 250 && C[i + 3] > 250) for (let j = 0; j < 3; j++) s[j].push((D[i + j] + 1) / (C[i + j] + 1));
+    return s[0].length < 100 ? null : s.map((a) => (a.sort((x, y) => x - y), a[a.length >> 1]));
+  }
+  // いまの倍率：くもりのぶんは 1（くもりの絵のまま）・日差しの弱い時刻のぶんは gainOf
+  gainFor(it, P) {
+    const G = it.clg;
+    if (!G || it.glass || P.shade <= 0.001) return [1, 1, 1];
+    const t = 1 - P.cloud / P.shade;
+    return G.map((g) => 1 + (g - 1) * t);
   }
   done(it) { return !it.lazy && !it.pend && !!this.want && !!it.urls.day && (!it.day || it.baked === this.keyOf(it)); }
   flush(it) { it.waits.splice(0).forEach((f) => f()); }
@@ -181,6 +205,7 @@ OT.Bake = class {
     const [plo, phi] = OT.PERSON_NIGHT || [0, 1], pt = OT.clamp((p.night - plo) / (phi - plo), 0, 1);
     return {
       n: p.night, pn: pt, cloud: p.cloud || 0, cover: p.cover || 0, // 天気（くもりの絵・雪の絵をまぜる割合）
+      shade: 1 - (1 - (p.cloud || 0)) * OT.sunOf(p), // 部屋と机の手前にくもりの絵をまぜる割合（くもり＋日差しの弱い時刻。上の OT.sunOf）
       ...this.fixes(p), // ふちどりのうしろを入れかえるか（昼・夜）
       out: p.out.slice(0, 3).map((c) => 1 - p.out[3] * (1 - (c | 0) / 255)), // 窓の外の色（multiply）
       skyA: p.sky[3], sky: p.sky.slice(0, 3).map((c) => (c | 0) / 255),   // 空の色（color）。上（空）ほど強く、下（道・家）は OT.SKY_LOW まで弱く
@@ -201,7 +226,7 @@ OT.Bake = class {
     const tint = P.ra > 0.0005, lamp = P.lo > 0.0005, glass = it.glass;
     const vert = OT.clamp((0.75 - (Y - P.gy) / P.gh) / 0.35, 0, 1); // 窓の上 4割は空・下 1/4 は道
     // 天気の絵（src/world.js）：昼の絵にくもりの絵・つもった雪の絵を、夜の絵に夜の雪の絵をまぜる
-    const C = n < 0.999 && P.cloud > 0.001 ? it.cl : null, cw = P.cloud, SD = n < 0.999 && P.cover > 0.001 ? it.sn : null, SN = n > 0.001 && P.cover > 0.001 ? it.snn : null, sw = P.cover;
+    const cw = it.glass ? P.cloud : P.shade, C = n < 0.999 && cw > 0.001 ? it.cl : null, [g0, g1, g2] = this.gainFor(it, P), SD = n < 0.999 && P.cover > 0.001 ? it.sn : null, SN = n > 0.001 && P.cover > 0.001 ? it.snn : null, sw = P.cover;
     // ふちどりのうしろ（上の bgAt）：この行の帯の所だけ
     const BK = n < 0.999 && P.fixDay ? it.bk : null, BN = n > 0.001 && P.fixNight && N ? it.bkn : null, tmp = this.tmp || (this.tmp = [0, 0, 0]);
     let bj = BK ? BK.row[y] : 0, bjE = BK ? BK.row[y + 1] : 0, nj = BN ? BN.row[y] : 0, njE = BN ? BN.row[y + 1] : 0;
@@ -215,22 +240,22 @@ OT.Bake = class {
         continue;
       }
       let a, r, g, b, dr = D[i], dg = D[i + 1], db = D[i + 2], da = D[i + 3], nr, ng, nb, na;
-      if (C) { dr += (C[i] - dr) * cw; dg += (C[i + 1] - dg) * cw; db += (C[i + 2] - db) * cw; da += (C[i + 3] - da) * cw; }
+      if (C) { dr += (Math.min(255, C[i] * g0) - dr) * cw; dg += (Math.min(255, C[i + 1] * g1) - dg) * cw; db += (Math.min(255, C[i + 2] * g2) - db) * cw; da += (C[i + 3] - da) * cw; }
       if (SD) { dr += (SD[i] - dr) * sw; dg += (SD[i + 1] - dg) * sw; db += (SD[i + 2] - db) * sw; da += (SD[i + 3] - da) * sw; }
       if (N) {
         nr = N[i]; ng = N[i + 1]; nb = N[i + 2]; na = N[i + 3];
         if (SN) { nr += (SN[i] - nr) * sw; ng += (SN[i + 1] - ng) * sw; nb += (SN[i + 2] - nb) * sw; na += (SN[i + 3] - na) * sw; }
       }
       if (bj < bjE && BK.pos[bj] === i) {
-        const q = bj * 4, k = BK.col[q + 3] / 255;
+        const q = bj * 4, k = BK.col[q + 3] / 255, kt = k > 0.6 ? (k * (k - 0.6) / 0.4) * P.fixDayK : 0; // kt：うしろだけの所は原画の細かいちがいも消す（bake-world.js の fixes）
         this.bgAt(XX + x, YY, false, P, tmp);
-        dr += k * (tmp[0] - BK.col[q]); dg += k * (tmp[1] - BK.col[q + 1]); db += k * (tmp[2] - BK.col[q + 2]);
+        dr += k * (tmp[0] - BK.col[q]) - kt * (D[i] - BK.col[q]); dg += k * (tmp[1] - BK.col[q + 1]) - kt * (D[i + 1] - BK.col[q + 1]); db += k * (tmp[2] - BK.col[q + 2]) - kt * (D[i + 2] - BK.col[q + 2]);
         bj++;
       }
       if (nj < njE && BN.pos[nj] === i) {
-        const q = nj * 4, k = BN.col[q + 3] / 255;
+        const q = nj * 4, k = BN.col[q + 3] / 255, kt = k > 0.6 ? (k * (k - 0.6) / 0.4) * P.fixNightK : 0;
         this.bgAt(XX + x, YY, true, P, tmp);
-        nr += k * (tmp[0] - BN.col[q]); ng += k * (tmp[1] - BN.col[q + 1]); nb += k * (tmp[2] - BN.col[q + 2]);
+        nr += k * (tmp[0] - BN.col[q]) - kt * (N[i] - BN.col[q]); ng += k * (tmp[1] - BN.col[q + 1]) - kt * (N[i + 1] - BN.col[q + 1]); nb += k * (tmp[2] - BN.col[q + 2]) - kt * (N[i + 2] - BN.col[q + 2]);
         nj++;
       }
       if (rim) { dr -= RL[i] * rf[0]; dg -= RL[i + 1] * rf[1]; db -= RL[i + 2] * rf[2]; } // 昼の人の絵から、ふちの光を引く

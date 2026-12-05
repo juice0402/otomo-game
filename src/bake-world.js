@@ -10,10 +10,12 @@ Object.assign(OT.Bake.prototype, {
   },
   urlsOf(it) {
     const w = this.w || { season: "spring", cloud: 0, cover: 0 }, V = it.vars || {}, NV = it.nightVars || {}, cold = w.season === "winter";
+    // くもりの絵：窓の外はくもりのときだけ。部屋と机の手前は日差しの弱い時刻（日の出の前・日の入りのあと）も（bake.js の OT.sunOf・夜のあいだは読まない）
+    const p = this.want && this.want.p, cw = it.glass || !p ? w.cloud : p.night < 0.999 ? 1 - (1 - w.cloud) * OT.sunOf(p) : 0;
     return {
       day: (V.season && V.season[w.season]) || it.src0,
       night: it.nightSrc0 ? (NV.season && NV.season[w.season]) || it.nightSrc0 : null,
-      cl: w.cloud > 0.001 && V.cloudy ? V.cloudy[w.season] || V.cloudy.all || null : null, // くもりの絵（なければ晴れの絵に色だけ）
+      cl: cw > 0.001 && V.cloudy ? V.cloudy[w.season] || V.cloudy.all || null : null, // くもりの絵（なければ晴れの絵に色だけ）
       sn: w.cover > 0.001 && cold ? V.snow || null : null,                                // つもった雪（冬だけ）
       snn: w.cover > 0.001 && cold ? NV.snow || null : null,
     };
@@ -40,7 +42,10 @@ Object.assign(OT.Bake.prototype, {
     const R = this.roomIt, Wn = this.winIt, ri = ((Y - R.Y0) * R.w + (X - R.X0)) * 4;
     const A = night ? R.night || R.day : R.day;
     let r = A[ri], g = A[ri + 1], b = A[ri + 2], a = A[ri + 3] / 255;
-    if (!night && P.cloud > 0.001 && R.cl) { const C = R.cl, k = P.cloud; r += (C[ri] - r) * k; g += (C[ri + 1] - g) * k; b += (C[ri + 2] - b) * k; a += (C[ri + 3] / 255 - a) * k; }
+    if (!night && P.shade > 0.001 && R.cl) {
+      const C = R.cl, k = P.shade, G = this.gainFor(R, P);
+      r += (Math.min(255, C[ri] * G[0]) - r) * k; g += (Math.min(255, C[ri + 1] * G[1]) - g) * k; b += (Math.min(255, C[ri + 2] * G[2]) - b) * k; a += (C[ri + 3] / 255 - a) * k;
+    }
     const wx = X - Wn.X0, wy = Y - Wn.Y0;
     if (a < 0.999 && wx >= 0 && wy >= 0 && wx < Wn.w && wy < Wn.h) {
       const wi = (wy * Wn.w + wx) * 4, B = night ? Wn.night || Wn.day : Wn.day;
@@ -54,13 +59,14 @@ Object.assign(OT.Bake.prototype, {
     out[0] = r; out[1] = g; out[2] = b;
   },
 
-  // ふちどりのうしろを入れかえるのは、窓の外が春の昼・春の夜でないとき・くもりの絵・雪の絵をまぜているとき
+  // ふちどりのうしろを入れかえるのは、窓の外が春の昼・春の夜でないとき・くもりの絵・雪の絵をまぜているとき（日差しの弱い時刻の部屋のくもりの絵も）
+  // fixDayK・fixNightK＝入れかえの強さ 0〜1：ふちどりの帯のうち、うしろだけの所に残る「原画の細かいちがい」（晴れの春の葉など）をこの割合で消す（12/5 総デバッグ 2周目：くもり・冬に晴れの葉の帯が髪のまわりに見えた）
   fixes(p) {
     const R = this.roomIt, Wn = this.winIt;
-    if (!R || !Wn || !Wn.urls) return { fixDay: false, fixNight: false };
-    return {
-      fixDay: Wn.urls.day !== Wn.src0 || ((p.cloud || 0) > 0.001 && !!(Wn.cl || R.cl)) || ((p.cover || 0) > 0.001 && !!Wn.sn),
-      fixNight: Wn.urls.night !== Wn.nightSrc0 || ((p.cover || 0) > 0.001 && !!Wn.snn),
-    };
+    if (!R || !Wn || !Wn.urls) return { fixDay: false, fixNight: false, fixDayK: 0, fixNightK: 0 };
+    const k = p.cloud || 0, cv = p.cover || 0, sh = 1 - (1 - k) * OT.sunOf(p);
+    const dayK = Math.max(Wn.urls.day !== Wn.src0 ? 1 : 0, Wn.cl ? k : 0, R.cl ? sh : 0, Wn.sn ? cv : 0);
+    const nightK = Math.max(Wn.urls.night !== Wn.nightSrc0 ? 1 : 0, Wn.snn ? cv : 0);
+    return { fixDay: dayK > 0.001, fixNight: nightK > 0.001, fixDayK: dayK, fixNightK: nightK };
   },
 });

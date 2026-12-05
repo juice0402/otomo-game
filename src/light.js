@@ -11,13 +11,12 @@ const due = (o, dt) => { o.acc = (o.acc || 0) + dt; if (o.acc < SLOW - 1e-3) ret
 OT.lightOn = () => OT.settings.light !== false;
 // 外の光の強さ（夜の絵の濃さの反対）。くもり・雨の日は日ざしがないので、陽だまりのゆれと光の玉はほとんど消える（src/world.js）
 // 日の光の強さ 0〜1（陽だまり・光の粒）。12/5 総デバッグ：夜の濃さだけだと、日がしずんだあと・のぼる前のたそがれにも陽だまりが残っていた
-// → 窓の光（時間の表の rim。くもりで弱めたぶんは戻す）が 0.5 より弱い時刻は、それに合わせて弱く
+// → 窓の光が弱い時刻は弱く。2周目：描いてある陽だまりと同じ強さ（src/bake.js の OT.sunOf）
 OT.sunLevel = () => {
   const b = OT.bake;
   if (!b || !b.p) return 1;
-  const p = b.p, k = p.cloud || 0;
-  const rim = p.rim ? p.rim[3] / Math.max(0.15, 1 - 0.85 * k) : 1 - p.night;
-  return Math.min(1 - p.night, Math.min(1, rim / 0.5)) * (1 - 0.92 * k);
+  const p = b.p;
+  return Math.min(1 - p.night, OT.sunOf(p)) * (1 - 0.92 * (p.cloud || 0));
 };
 
 OT.Wind = class {
