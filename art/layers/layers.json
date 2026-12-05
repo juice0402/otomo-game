@@ -1639,6 +1639,42 @@
         59,
         32
       ]
+    },
+    "CH03_READ_SHY_EYES": {
+      "file": "CH03_READ_SHY_EYES.png",
+      "anchor": [
+        773,
+        233,
+        151,
+        99
+      ]
+    },
+    "CH03_READ_SHY_EYES_NIGHT": {
+      "file": "CH03_READ_SHY_EYES_NIGHT.png",
+      "anchor": [
+        773,
+        233,
+        151,
+        99
+      ]
+    },
+    "CH03_READ_SHY_MOUTH": {
+      "file": "CH03_READ_SHY_MOUTH.png",
+      "anchor": [
+        835,
+        329,
+        59,
+        32
+      ]
+    },
+    "CH03_READ_SHY_MOUTH_NIGHT": {
+      "file": "CH03_READ_SHY_MOUTH_NIGHT.png",
+      "anchor": [
+        835,
+        329,
+        59,
+        32
+      ]
     }
   }
 }

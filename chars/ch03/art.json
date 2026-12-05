@@ -441,6 +441,20 @@
         "src": "ch03-read-soft",
         "shape": "mouth",
         "shift": [-1.25, 3.0]
+      },
+      {
+        "id": "CH03_READ_SHY_EYES",
+        "src": "ch03-read-shy",
+        "shape": ["closed", "cheeks"],
+        "no_hair_in": "closed",
+        "eye_core": "lashes",
+        "eyes_in_src": {"left": [[774.2, 285.25], [808.2, 282.25]], "right": [[858.7, 260.4], [908.7, 253.4]]}
+      },
+      {
+        "id": "CH03_READ_SHY_MOUTH",
+        "src": "ch03-read-shy",
+        "shape": "mouth",
+        "shift": [1.5, -1.0]
       }
     ]
   },

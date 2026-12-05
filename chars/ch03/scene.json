@@ -312,7 +312,11 @@
     "parts": {
       "lookEyes": "CH03_READ_LOOK_EYES",
       "lookMouth": "CH03_READ_LOOK_MOUTH",
-      "talkMouth": "CH03_READ_TALK_MOUTH"
+      "talkMouth": "CH03_READ_TALK_MOUTH",
+      "softEyes": "CH03_READ_SOFT_EYES",
+      "softMouth": "CH03_READ_SOFT_MOUTH",
+      "shyEyes": "CH03_READ_SHY_EYES",
+      "shyMouth": "CH03_READ_SHY_MOUTH"
     },
     "_note": "気分（moods）ごとの目（頬の赤みもいっしょ）と口。絵がまだない気分は look で代わる（src/face.js）。差分の夜の版はビルドが <ID>_NIGHT を見つけてつなぐ",
     "moods": {
