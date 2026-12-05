@@ -10,7 +10,14 @@ const SLOW = 1 / 8; // 陽だまりと空気の粒はゆっくり動くので、
 const due = (o, dt) => { o.acc = (o.acc || 0) + dt; if (o.acc < SLOW - 1e-3) return 0; const d = o.acc; o.acc = 0; return d; };
 OT.lightOn = () => OT.settings.light !== false;
 // 外の光の強さ（夜の絵の濃さの反対）。くもり・雨の日は日ざしがないので、陽だまりのゆれと光の玉はほとんど消える（src/world.js）
-OT.sunLevel = () => { const b = OT.bake; return b && b.p ? (1 - b.p.night) * (1 - 0.92 * (b.p.cloud || 0)) : 1; };
+// 日の光の強さ 0〜1（陽だまり・光の粒）。12/5 総デバッグ：夜の濃さだけだと、日がしずんだあと・のぼる前のたそがれにも陽だまりが残っていた
+// → 窓の光が弱い時刻は弱く。2周目：描いてある陽だまりと同じ強さ（src/bake.js の OT.sunOf）
+OT.sunLevel = () => {
+  const b = OT.bake;
+  if (!b || !b.p) return 1;
+  const p = b.p;
+  return Math.min(1 - p.night, OT.sunOf(p)) * (1 - 0.92 * (p.cloud || 0));
+};
 
 OT.Wind = class {
   constructor() {
@@ -61,7 +68,7 @@ OT.Sun = class extends OT.FxCanvas {
     super(slotEl, cfg.rect);
     this.cfg = cfg;
     this.mask = new Image();
-    this.mask.src = cfg.mask;
+    OT.afterPaint(() => (this.mask.src = cfg.mask)); // 舞台が出てから読む
     this.off = (cfg.rect[0] + cfg.rect[1]) / 500; // 場所ごとに少しずらす（風が部屋をわたる）
   }
   // 光と葉の影の模様を2枚（遠い枝・近い枝）。色は時間の色（bake）で作りなおす。机の幅より少し広く作り、ゆらしても端が出ないように

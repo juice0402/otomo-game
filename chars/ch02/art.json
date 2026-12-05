@@ -29,6 +29,16 @@
       "night": {
         "id": "BG02_PROP_TABLET_NIGHT",
         "tint": "prop"
+      },
+      "away": {
+        "id": "BG02_PROP_TABLET_AWAY",
+        "box": [
+          470,
+          630,
+          1110,
+          812
+        ],
+        "night": "BG02_PROP_TABLET_AWAY_NIGHT"
       }
     },
     {
@@ -234,9 +244,9 @@
         [
           0,
           [
-            255,
-            214,
-            172
+            92,
+            86,
+            118
           ]
         ],
         [
@@ -250,14 +260,15 @@
         [
           1,
           [
-            92,
-            86,
-            118
+            255,
+            214,
+            172
           ]
         ]
       ],
       "strength": 0.85,
-      "span": "person"
+      "span": "person",
+      "note": "12/5 総デバッグ：こはるのランプは右（scene の lamp 1300）→ 夜の人の色も右があたたかい（しおり・あおいはランプが左なので左があたたかい）。顔の明るさは前と同じくらいに、まん中の色は 0.45"
     },
     "prop": {
       "stops": [
@@ -617,7 +628,12 @@
     "hq": [
       "CH02_"
     ],
-    "hq_quality": 96
+    "hq_quality": 96,
+    "lo": [
+      "BG02_WINDOW_"
+    ],
+    "lo_scale": 0.75,
+    "lo_quality": 75
   },
   "check": {
     "about": "tools/check/check_art.py rim が昼と夜で並べる所（髪の右・肩・左の髪・頭の上）",

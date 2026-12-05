@@ -357,5 +357,9 @@ def export_web(layers, cfg):
         hq = any(k.startswith(p) for p in cfg.get("hq", []))  # 人は高画質（12/2 しょーくん「人は高画質でいい」）
         q = cfg.get("hq_quality", 96) if hq else cfg.get("quality", 86)
         aq = 100 if hq else cfg.get("alpha_quality", 90)
+        if any(k.startswith(p) for p in cfg.get("lo", [])):  # 窓の外（12/5 しょーくん「外の景色は画質を落としても違和感ない」）：小さく書き出して、ゲームで大きさを戻す（src/bake.js の read）
+            s = cfg.get("lo_scale", 0.75)
+            im = im.convert("RGBA").convert("RGBa").resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS).convert("RGBA")
+            q, lossless = cfg.get("lo_quality", 75), False
         im.save(WEB / f"{k}.webp", "WEBP", quality=q, alpha_quality=aq, method=6, lossless=lossless)
         print(k, v["anchor"], f"{(WEB / f'{k}.webp').stat().st_size // 1024}KB")

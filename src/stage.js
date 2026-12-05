@@ -55,6 +55,7 @@ OT.buildStage = (root, scene) => {
     const crop = L.slot === "window" && scene.glass ? scene.glass : null; // 窓の外はガラスの所だけ見える
     const it = bake.add({ parent: box, src: L.src, rim: L.rim, anchor: L.anchor, fill: !!(L.breath || L.in), person: !!(L.breath || L.in), crop, glass: L.slot === "window", group, vars: L.vars, back: L.back, backN: L.backN, room: L.slot === "room" });
     lastDay.set(box, it);
+    if (L.away) { it.el.classList.add("away-only"); it.el.style.display = "none"; } // 人がいないときだけ（src/presence.js・12/5 こはるのタブレットの上）
     if (L.day_alpha != null) dayAlpha.push({ el: it.el, a: L.day_alpha }); // 昼はうすく・夜はそのまま（マグの影 12/2）
   });
 
@@ -94,11 +95,13 @@ OT.buildStage = (root, scene) => {
 };
 
 // 差分（瞬き・表情）の1枚：入れ物の中に、昼と夜を1枚に焼いた canvas。出す・かくすは入れ物ごと
-OT.part = (st, holder, f) => {
+// 12/5 軽く：表情・瞬きは舞台が出てから読む（main.js）・服は着るときに読む（src/wardrobe.js）。点検（?check）の表情ははじめから
+OT.part = (st, holder, f, kind = "face") => {
   const box = OT.el("div", "layer", holder.el);
   const [x, y, w, h] = f.anchor;
   st.place(box, [x - holder.anchor[0], y - holder.anchor[1], w, h]);
-  st.bake.add({ parent: box, src: f.src, night: f.night && f.night.src, rim: f.rim, anchor: f.anchor, fill: true, person: true, back: f.back, backN: f.backN });
+  box.bakeItem = st.bake.add({ parent: box, src: f.src, night: f.night && f.night.src, rim: f.rim, anchor: f.anchor, fill: true, person: true, back: f.back, backN: f.backN,
+    kind, lazy: kind === "outfit" || !OT.CHECK });
   box.style.display = "none";
   return box;
 };

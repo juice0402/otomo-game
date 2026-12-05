@@ -4,6 +4,7 @@
 // when：after_bath＝お風呂のあとから朝の身じたくまで（夜の部屋着）。season＝その季節の昼の服（12/3〜 OT.world の季節。春はいつもの服）
 // 好みの服：恋人になったら、お休みの日の昼に着てほしい服をえらべる（昼の服が2つ以上あるときだけ設定に出す・localStorage `otomo.wear.v1`）
 // 服のデータは scene の outfits（絵がまだない服はビルドがとばす）
+// 12/5 軽く：読むのは着ている服だけ（はじめは prepare で決めた服・あとは着がえる前に need）。着がえたら前の服の絵は捨てる
 const WEAR_KEY = "otomo.wear.v1";
 
 OT.Wardrobe = class {
@@ -13,18 +14,35 @@ OT.Wardrobe = class {
     this.base = holder.el.firstElementChild; // いつもの服（人の層）
     this.items = {};
     for (const [k, o] of Object.entries(cfg.list)) {
-      const box = OT.part(st, holder, o);
+      const box = OT.part(st, holder, o, "outfit");
       holder.el.insertBefore(box, this.base.nextSibling); // 顔・瞬きの差分より下に
       this.items[k] = box;
     }
     this.now = "base";
+    this.bake = st.bake;
+    this.baseIt = st.bake.items.find((it) => it.el === this.base);
     try { this.pref = JSON.parse(localStorage.getItem(OT.ckey(WEAR_KEY)) || "{}"); } catch (e) { this.pref = {}; }
     OT.wardrobe = this;
   }
+  // 絵を読む前に、はじめに着る服を決める（その服だけ読む。いつもの服を着ないなら、いつもの服も読まない）
+  prepare(life) {
+    this.life = life;
+    const k = OT.CHECK ? "base" : this.want(); // 点検は、いつもの服のまま（前と同じ）
+    if (k !== "base") this.bake.drop(this.baseIt); // いつもの服は読まない
+    this.wear(k);
+    const pref = this.pref.holiday; // 恋人のお休みの日の好みの服（関係はまだ読んでいないので、お休みの日なら先に読んでおく）
+    if (pref && this.items[pref] && OT.lifeSettings.off_days.includes(new Date().getDay())) this.bake.need(this.itemOf(pref));
+  }
   follow(life, presence) {
     this.life = life;
-    presence.hooks.push((cur, prev, how) => { if (how === "arrive" || how === "set" || how === "test") this.update(); return 0; }); // test＝設定「ためし」で時刻を動かしたとき
+    this.started = true;
+    presence.hooks.push((cur, prev, how) => {
+      if (how === "arrive" || how === "set" || how === "test") this.update(); // test＝設定「ためし」で時刻を動かしたとき
+      else if (how === "leave" || how === "gone") this.prefetch(cur); // 席をはずしたら、戻るときの服を先に読む（お風呂 → 部屋着など）
+      return 0;
+    });
   }
+  itemOf(k) { return k === "base" ? this.baseIt : this.items[k].bakeItem; }
   list() { return Object.entries(this.cfg.list).map(([k, o]) => ({ key: k, ...o })); }
   // 昼の服（季節の服など・夜の部屋着でないもの）
   dayOutfits() { return this.list().filter((o) => o.when !== "after_bath"); }
@@ -42,11 +60,26 @@ OT.Wardrobe = class {
     return this.list().find((o) => o.season && o.season === season && has(o.key))?.key || "base";
   }
   update() { if (this.life) this.wear(this.want()); }
+  // 戻るとき（いまの「いない」が終わる時刻）の服（お風呂へ行くときは、まだいまの服＝戻るときに部屋着）
+  prefetch(cur) {
+    if (!this.life) return;
+    const k = this.want(cur && Number.isFinite(cur.b) ? cur.b + 1 : undefined);
+    if (k !== this.now) this.bake.need(this.itemOf(k));
+  }
+  // 着がえる：その服を焼き終わってから切りかえる（はじめ〔prepare〕はすぐ＝舞台が出るのは全部焼けてから）
   wear(k) {
     if (!this.items[k]) k = "base";
     this.now = k;
-    this.base.style.display = k === "base" ? "" : "none";
-    for (const [key, box] of Object.entries(this.items)) box.style.display = key === k ? "block" : "none";
+    const show = () => {
+      if (this.now !== k) return;
+      this.base.style.display = k === "base" ? "" : "none";
+      for (const [key, box] of Object.entries(this.items)) box.style.display = key === k ? "block" : "none";
+      if (this.started) for (const key of ["base", ...Object.keys(this.items)]) if (key !== k) this.bake.drop(this.itemOf(key)); // 着ていない服の絵を捨てる
+    };
+    const it = this.itemOf(k), ready = !it.lazy && !!it.baked; // 先に読んで焼いてある（席をはずしたときに読んだ服）なら、すぐ切りかえる（色は次の焼きなおしで合う）
+    const done = this.bake.need(it);
+    if (this.started && !ready) done.then(show);
+    else show();
   }
   setPref(k) {
     this.pref.holiday = k || "";

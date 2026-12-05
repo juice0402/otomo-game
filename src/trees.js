@@ -55,7 +55,7 @@ OT.Trees = class {
     this.gl = gl;
     this.flex = new Image();
     this.flex.onload = () => { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.flexTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.flex); this.flexReady = true; };
-    this.flex.src = cfg.flex;
+    OT.afterPaint(() => (this.flex.src = cfg.flex)); // 舞台が出てから読む
     c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.ok = false; c.style.display = "none"; });
     this.ok = true;
   }
