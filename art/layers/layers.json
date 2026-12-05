@@ -1513,6 +1513,96 @@
         550,
         168
       ]
+    },
+    "CH03_READ_BLINK_02": {
+      "file": "CH03_READ_BLINK_02.png",
+      "anchor": [
+        763,
+        233,
+        161,
+        71
+      ]
+    },
+    "CH03_READ_BLINK_02_NIGHT": {
+      "file": "CH03_READ_BLINK_02_NIGHT.png",
+      "anchor": [
+        763,
+        233,
+        161,
+        71
+      ]
+    },
+    "CH03_READ_BLINK_03": {
+      "file": "CH03_READ_BLINK_03.png",
+      "anchor": [
+        763,
+        233,
+        161,
+        71
+      ]
+    },
+    "CH03_READ_BLINK_03_NIGHT": {
+      "file": "CH03_READ_BLINK_03_NIGHT.png",
+      "anchor": [
+        763,
+        233,
+        161,
+        71
+      ]
+    },
+    "CH03_READ_LOOK_EYES": {
+      "file": "CH03_READ_LOOK_EYES.png",
+      "anchor": [
+        772,
+        235,
+        143,
+        61
+      ]
+    },
+    "CH03_READ_LOOK_EYES_NIGHT": {
+      "file": "CH03_READ_LOOK_EYES_NIGHT.png",
+      "anchor": [
+        772,
+        235,
+        143,
+        61
+      ]
+    },
+    "CH03_READ_LOOK_MOUTH": {
+      "file": "CH03_READ_LOOK_MOUTH.png",
+      "anchor": [
+        835,
+        329,
+        59,
+        32
+      ]
+    },
+    "CH03_READ_LOOK_MOUTH_NIGHT": {
+      "file": "CH03_READ_LOOK_MOUTH_NIGHT.png",
+      "anchor": [
+        835,
+        329,
+        59,
+        32
+      ]
+    },
+    "CH03_READ_TALK_MOUTH": {
+      "file": "CH03_READ_TALK_MOUTH.png",
+      "anchor": [
+        835,
+        329,
+        59,
+        32
+      ]
+    },
+    "CH03_READ_TALK_MOUTH_NIGHT": {
+      "file": "CH03_READ_TALK_MOUTH_NIGHT.png",
+      "anchor": [
+        835,
+        329,
+        59,
+        32
+      ]
     }
   }
 }
