@@ -1,0 +1,30 @@
+{
+  "name": "ch03-read-base-2",
+  "kind": "person",
+  "char": "ch03",
+  "title": "あおい・仕事の基準ポーズ 2（人だけ。髪と顔を設定画どおりに描きなおす）",
+  "refs": [
+    [
+      "ch03_ref",
+      "承認済みの設定画のあおいの列"
+    ]
+  ],
+  "asset_id": "CH03_READ_BASE",
+  "change": "髪と顔だけを設定画のあおいに：肩までのゆるいウェーブ・横分けで前髪を横に流す・片方を耳にかけてイヤリングが見える・大人っぽく落ち着いた目と顔。体・服・ヘッドホン・PC・位置と大きさはそのまま",
+  "english": "Edit this image. She is Kashiwagi Aoi from the second image (the approved character design sheet for her), but her face and hair here still look like a different character (a short bob with a straight-cut fringe and a young round face). Redraw only her hair and face to match the second image faithfully, keeping her head at the same position, size and angle. Hair: dark chocolate brown, shoulder-length with the ends resting on her shoulders, softly layered with gentle loose waves, parted on one side, with long side-swept bangs falling across her forehead instead of a straight-cut fringe; on the right side of the image the hair is tucked behind her ear, so that ear and a small earring show. Draw the hair as neat bundled strands with a clean, smooth outline and no stray thin hairs. Face: a calm, mature woman of 28, with a slightly longer, more defined face than now, calm almond-shaped grey-brown eyes a little narrower than now, and a gentle, faint smile, looking down at the laptop screen. Keep her clothes (the navy rib-knit sweater and the open slate-blue overshirt), the black headphones around her neck, the laptop, her neck, shoulders and arms exactly the same. Keep the soft, even frontal lighting with no light from one side.",
+  "check": "髪：肩までで毛先がゆるく波打つ・横分けで前髪を横に流す（まっすぐの前髪ではない）・右がわを耳にかけて耳とイヤリングが見える／顔：しおりより大人っぽく、落ち着いた少し細めの目／体・服・ヘッドホン・PC は元のまま・位置と大きさも同じ／まわりは緑・細い毛なし・光の向きなし",
+  "memo": [
+    "届いたら check_look.py person ch03-read-base-2 --char ch03（頭の高さ・はば・目・光・細い毛）と、設定画の顔とならべて見る",
+    "OK のあと完成画面 B4 の顔も合わせるかは、しょーくんに聞く（ゲームでは部屋だけと人だけを使うので、B4 は部屋とカメラの正本のまま）"
+  ],
+  "date": "2026-12-04",
+  "from": "ch03-read-base",
+  "from_note": "12/4 の人だけの絵（体・服・ヘッドホン・PC・位置はこのまま使う）",
+  "about": "あおいの人だけの描きなおし（12/4 16:02 しょーくん「あおいの見た目ってしおりの見た目のままで完成なん？」）。完成画面をしおりの絵から作ったので、髪と顔がしおりのまま（まっすぐの前髪のボブ・丸い顔）だった → 設定画どおりの髪と顔に",
+  "avoid": "a straight-cut fringe; a short bob; a young round face; changes to her clothes, headphones, laptop, position or size; stray thin hairs; light from one side; text",
+  "fields": {
+    "locked": "体の位置と大きさ・服・ヘッドホン・ノートPC・首と肩・腕",
+    "tail": "Keep flat solid pure green (#00FF00) everywhere else, exactly as in this image. The body still ends cleanly along the same line at the bottom. Keep the outline of the new hair clean and smooth, with no leftover background color at the edges. Same size 1536x1024; her body, clothes, headphones and laptop are not moved.",
+    "avoid": "a straight-cut fringe; a short bob; a young round face; changes to her clothes, headphones, laptop, position or size; stray thin hairs; light from one side; other people; text"
+  }
+}

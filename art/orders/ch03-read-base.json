@@ -1,0 +1,24 @@
+{
+  "name": "ch03-read-base",
+  "kind": "person",
+  "char": "ch03",
+  "title": "あおい・仕事の基準ポーズ（人だけ。ほかは緑・完成画面 B4 から）",
+  "refs": [
+    [
+      "ch03_ref",
+      "承認済みの設定画のあおいの列"
+    ]
+  ],
+  "asset_id": "CH03_READ_BASE",
+  "change": "人・首のヘッドホン・ノートPC の上の部分（机のふちより上）のほかを全部、緑 #00FF00 にする",
+  "english": "Edit this image. Keep only the woman, together with the black headphones around her neck and the upper part of the silver laptop in front of her (its plain back with the small penguin sticker), exactly as they are: the same position, size, pose, face, hair, clothes, headphones, laptop and lighting. Do not redraw, move, crop or resize her. The laptop ends along the same line as her body, at the far edge of the desk.",
+  "check": "ヘッドホン・ノートPC の上の部分が元のまま残る（PC も机のふちの線で切れる）／椅子の背もたれが残っていない",
+  "memo": [
+    "この層を Claude が顔・前髪・横の髪・うしろの髪・首のパーツに分ける（動き：まばたき・目線・口・呼吸・髪のゆれ・首のかたむき）",
+    "ノートPC はこはるのタブレットと同じで、机のふちより上は人の層・下は小物（bg03-props）"
+  ],
+  "date": "2026-12-04",
+  "from": "ch03-spring-kv-b4",
+  "from_note": "12/4 15:27 しょーくんが OK した あおいの完成画面 B4",
+  "about": "あおいの完成画面 B4 から切り分ける最初の4枚（12/4 しょーくん「おっけい！マージして」）"
+}

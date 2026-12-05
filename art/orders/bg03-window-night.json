@@ -1,0 +1,21 @@
+{
+  "name": "bg03-window-night",
+  "kind": "bg",
+  "char": "ch02",
+  "date": "2026-12-04",
+  "title": "あおいの窓の外・春の夜（都会の夜景）",
+  "from": "bg03-window-spring-day",
+  "from_note": "あおいの窓の外・春の昼",
+  "refs": [],
+  "change": "時刻だけ夜に：深い青の空・ビルの窓の灯り・高いビルの上の赤い灯り・街灯にてらされた桜",
+  "fields": {
+    "lighting": "春の夜：ビルの窓の灯り・街灯"
+  },
+  "english": "Edit this image. Change only the time of day: it is now a calm spring night over the city. The sky is a deep, soft blue fading to a faint warm glow near the horizon from the city lights. Many windows of the office towers and apartment buildings glow with warm and cool white light, and a few small red aircraft warning lights shine on the tops of the tallest towers. Street lamps below give a soft, warm light, so the cherry tree in bloom is gently lit and its blossoms look softly pale against the night, while the green trees fall into quiet blue shadow.",
+  "check": "ビル・桜・木の形と位置は昼の絵と同じ／空は深い青・ビルの窓の灯り・高いビルの上の赤い灯り／桜は街灯でうすく明るい／字がない",
+  "memo": [
+    "夜の窓の外（BG03_WINDOW_NIGHT）。あおいの部屋の主役の夜景"
+  ],
+  "about": "あおいを試作のページに入れる（12/4 しょーくん「アーティファクトとかで確認したい」）。夜の部屋と夜の窓の外",
+  "asset_id": "BG03_WINDOW_NIGHT"
+}

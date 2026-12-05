@@ -111,7 +111,7 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
     <label class="row"><span>裏でも BGM を鳴らす</span><input type="checkbox" data-bgm="bgmBack"></label>
     <p class="note">ほかのアプリを使っているあいだも BGM だけ鳴ります（環境音と生活音は止まります）</p>
     <div class="row col"><span>環境音 <small>（部屋・鳥）</small></span><input type="range" min="0" max="1" step="0.05" data-v="amb"></div>
-    <div class="row col"><span>生活音 <small>（${OT.LIFE && OT.LIFE.hand === "pen" ? "ペン" : "ページ"}・カップ・椅子）</small></span><input type="range" min="0" max="1" step="0.05" data-v="life"></div>
+    <div class="row col"><span>生活音 <small>（${OT.LIFE && OT.LIFE.hand === "pen" ? "ペン" : OT.LIFE && OT.LIFE.hand === "keys" ? "キーボード" : "ページ"}・カップ・椅子）</small></span><input type="range" min="0" max="1" step="0.05" data-v="life"></div>
     <div class="row col credit"><span>クレジット</span><p class="note">ピアノの音：Salamander Grand Piano（Alexander Holm・CC BY 3.0）<br>楽器の音：FluidR3_GM（Frank Wen・MIT ライセンス）<br>曲：コードで作った曲</p></div>`;
   const t = (s) => talkPane.querySelector(s);
   t("[data-talk]").addEventListener("change", (e) => { OT.settings.talk = e.target.value; OT.saveSettings(); if (talk) talk.restart(); });

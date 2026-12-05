@@ -1,0 +1,22 @@
+{
+  "name": "bg03-room-night",
+  "kind": "bg",
+  "char": "ch02",
+  "date": "2026-12-04",
+  "title": "あおいの部屋・夜（ランプと棚の下の間接照明がつく・窓ガラスは緑のまま）",
+  "from": "bg03-room-day",
+  "from_note": "あおいの部屋だけ（完成画面 B4 から）",
+  "refs": [],
+  "change": "時刻だけ夜に：左のフロアランプと、2つの棚の下の間接照明（あたたかい LED のすじ）がつく。部屋はやわらかく暗く、天井の明かりはなし。窓ガラスは緑のまま",
+  "fields": {
+    "background": "部屋の絵のまま。窓ガラスの所だけ無地の緑 #00FF00（元の絵のまま）",
+    "lighting": "夜：左のフロアランプと棚の下の間接照明のあたたかい明かりだけ"
+  },
+  "english": "Edit this image. Change only the time of day and the lighting: it is now night. There is no daylight anywhere. The floor lamp on the left is switched on and glows warmly through its shade, and soft warm LED strips under the two floating shelves are switched on, washing the navy wall below each shelf with a gentle warm glow. This indirect light is the only light in the room: the desk, the chair and the penguin plush catch a little warm light, and the rest of the room falls into calm, deep navy darkness with soft shadows. No ceiling light. Keep every glass pane of the window filled with the same flat solid pure green (#00FF00).",
+  "check": "日の光がない／明かりは左のフロアランプと棚の下の間接照明だけ（あたたかい色）／部屋はネイビーの落ちついた暗さ／窓ガラスはぜんぶ緑のまま／物の形と場所は昼と同じ",
+  "memo": [
+    "夜の部屋（BG03_ROOM_NIGHT）と机の手前の夜。人のまわりのふちどりの夜にも使う。あおいの部屋は夜が主役（仕様書：都会の夜景・間接照明）"
+  ],
+  "about": "あおいを試作のページに入れる（12/4 しょーくん「アーティファクトとかで確認したい」）。夜の部屋と夜の窓の外",
+  "asset_id": "BG03_ROOM_NIGHT"
+}

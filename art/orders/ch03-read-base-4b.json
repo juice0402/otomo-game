@@ -1,0 +1,34 @@
+{
+  "name": "ch03-read-base-4b",
+  "kind": "person",
+  "char": "ch03",
+  "title": "あおい・仕事の基準ポーズ 4B（人だけ。顔・髪・体をまるごと描きなおす：もっと大人っぽくクールに）",
+  "refs": [
+    [
+      "ch03_ref",
+      "承認済みの設定画のあおいの列"
+    ],
+    [
+      "ch03_face_ref",
+      "設定画のあおいの顔のアップ"
+    ]
+  ],
+  "asset_id": "CH03_READ_BASE",
+  "change": "顔・髪・体をまるごと設定画のあおいに（もっと大人っぽくクールに）：面長・細めの目・こげ茶に近い暗い髪のウェーブ・168cm で少し高く座る・肩はばが広い・胸は大きめ（服でおおわれて目立たせない）。服のデザイン・ヘッドホン・ノートPC・カメラはそのまま",
+  "english": "Edit this image. Redraw the whole woman as a clearly different person: Kashiwagi Aoi from the second and third images (the approved character design sheet and a close-up of her face), drawn a little cooler and more grown-up than the sheet. Do not keep the current face, eyes, hair or body; only keep the camera, her place behind the laptop and the overall size. Face: a composed, cool and quietly kind woman of 28 with a slim, longer face, a sharp jawline and a pointed chin, almond-shaped grey eyes with slightly lifted outer corners and long lower lashes, calm half-lowered lids, thin straight brows, a straight nose, and thin lips with only a hint of a smile; she looks down at the laptop screen, focused. Hair: very dark brown, almost black-brown, cool-toned with no reddish tint, voluminous and softly layered with loose waves, reaching her shoulders; parted on one side with long side-swept bangs that fall across her forehead and partly over one eye; on the right side of the image the hair is tucked behind her ear, showing the ear and a small earring. Neat bundled strands with a clean outline and no stray thin hairs. Body: she is 168 cm tall, clearly taller and more mature in build than now, so she sits a little taller: her head is about 20 pixels higher than now, with a longer neck, broader and straighter shoulders, and long slender arms. She has a noticeably fuller bust than now, natural and proportionate for an adult woman, fully covered by the high crew-neck knit and the overshirt; modest and not emphasized, no tight fit. Clothes stay the same design: a navy rib-knit crew-neck sweater with an open slate-blue cotton overshirt over it, and the black over-ear headphones resting around her neck. She still sits behind the same silver laptop (its plain back with the small penguin sticker) at the same size and position, with her hands hidden behind it. Keep the soft, even frontal lighting with no light from one side.",
+  "check": "しおり・こはると、顔と体つきがはっきりちがう（ならべて見る）／設定画のあおいに見える／頭は今より少し上（20px ほど）・肩はばが広い・胸は大きめでも服でおおわれて目立たない／ノートPC は同じ場所・手はかくれる／まわりは緑・細い毛なし・光の向きなし",
+  "memo": [
+    "届いたら check_look.py person ch03-read-base-4b --char ch03 と、しおり・こはる・設定画の顔とならべて見る（いちばん大事）",
+    "頭が上がるので head_top・eye_y は ⚠️ になってよい（168cm で座高が高い）"
+  ],
+  "date": "2026-12-04",
+  "from": "ch03-read-base-3c",
+  "from_note": "12/4 の人だけ 3（カメラと机のうしろの位置だけ使う）",
+  "about": "あおいの人だけ 4B（12/4 17:55 しょーくん「まだ似すぎてる・もう少し意識して描き分け」「体も使い回し」「胸は大きいのが肩こりのコンプレックスになる設定」）。顔・髪・体をまるごと別の人に（もっと大人っぽくクールに）",
+  "avoid": "the current face, eyes, hair or body; a round young face; big round eyes; reddish-brown hair; a short bob; a straight-cut fringe; a low or open neckline; tight clothes; emphasized chest; changes to the laptop; stray thin hairs; light from one side; text",
+  "fields": {
+    "locked": "カメラ・机のうしろの場所・ノートPC",
+    "tail": "Keep flat solid pure green (#00FF00) everywhere else. The body ends cleanly along the same line at the bottom as now. Keep the outline of the hair clean and smooth, with no leftover background color at the edges. Same size 1536x1024; the laptop is not moved.",
+    "avoid": "the current face, eyes, hair or body; a round young face; big round eyes; reddish-brown hair; a short bob; a straight-cut fringe; a low or open neckline; tight clothes; emphasized chest; changes to the laptop; stray thin hairs; light from one side; text; other people"
+  }
+}

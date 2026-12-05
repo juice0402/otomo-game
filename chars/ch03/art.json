@@ -1,24 +1,49 @@
 {
   "about": "あおいの絵の作り方（tools/art/make_layers.py が読む）。ch01 から写した。座標は ch01 のまま → todo の所を届いた絵で測りなおす。書き方は docs/art-pipeline.md・手順は docs/recipe.md",
   "todo": [
-    "kv：しょーくんが OK した完成画面の名前",
-    "person.src：人だけの絵の名前（check_look.py person で ✅ のもの）",
-    "face.eyes・face.mouth：measure.py grid <KV> <四角> で目じり・目がしら・口の角を読む",
+    "12/4 18:55：しょーくんが描きなおし B（大人っぽくクール・ch03-read-base-4b → 細い毛を Claude が消した 4bc）をえらんだ → kv は B4 の部屋にのせた合成 ch03-spring-kv-b6（tools/art/compose_kv.py）。目・口・あご・髪と服のさかいは 4bc で測りなおした（168cm で、しおりより約 45px 高く座る）",
     "face.parts：表情が届いたら measure.py face で shift・eyes_in_src（ch01 の parts はけしてある）",
     "person.halo（strand_below・night.hair_rows）・person.night.rim.hair_below・light_add.rows：髪と服のさかい・本と手の行",
     "motion（hair_below・chin・neck・sway_rows・still）：髪の色がしおりとちがえば hair_lum・hair_rb も（make_person_flex.py --show で見る）",
     "outfits：服が届いたら below（首の行）",
     "check.rim：点検で並べる髪と肩の四角",
     "light_add.dir：部屋がちがって窓が左にあれば向きを変える（同じ部屋ならそのまま）",
-    "room・window・desk・props（マグ）：部屋だけ・窓の外だけ・机の上の物の絵が届いたら src と、机のふち・マグの置き場所",
     "world（季節・天気）：その部屋の窓の外の季節・くもり・雪の絵（docs/recipe.md の「季節・天気」と同じ順）",
     "scene：lamp（ランプの場所と半径）・fx（陽だまりの形 suns の mask・湯気の origin・空気の粒・窓の外の木 trees の地図）・safe と focus"
   ],
-  "kv": "ch03-spring-kv",
+  "kv": "ch03-spring-kv-b6",
   "props": [
     {
+      "id": "BG03_PROP_LAPTOP",
+      "src": "bg03-props",
+      "box": [
+        570,
+        850,
+        1110,
+        935
+      ],
+      "shadow": {
+        "id": "BG03_PROP_LAPTOP_SHADOW",
+        "color": [
+          38,
+          22,
+          12
+        ]
+      },
+      "night": {
+        "id": "BG03_PROP_LAPTOP_NIGHT",
+        "tint": "person"
+      }
+    },
+    {
       "id": "BG03_PROP_MUG",
-      "src": "bg03-prop-mug",
+      "src": "bg03-props",
+      "box": [
+        345,
+        775,
+        515,
+        935
+      ],
       "shadow": {
         "id": "BG03_PROP_MUG_SHADOW",
         "color": [
@@ -35,13 +60,13 @@
   ],
   "person": {
     "id": "CH03_READ_BASE",
-    "src": "ch03-read-base",
+    "src": "ch03-read-base-4bc",
     "halo": {
       "out": 10,
       "feather": 8,
       "glass": true,
       "detail": 3.0,
-      "strand_below": 460,
+      "strand_below": 430,
       "night": {
         "full": 40,
         "floor": 2.0,
@@ -52,8 +77,8 @@
           4
         ],
         "hair_rows": [
-          415,
-          435
+          400,
+          430
         ],
         "dec_min": 0.3,
         "alpha_smooth": 0.5,
@@ -64,7 +89,11 @@
         "lift": -6,
         "smooth": 0,
         "hue": 0.85
-      }
+      },
+      "mismatch": [
+        70,
+        100
+      ]
     },
     "light_add": {
       "width": 2.5,
@@ -79,8 +108,8 @@
       ],
       "base": 0.25,
       "rows": [
-        470,
-        560
+        500,
+        600
       ],
       "color": [
         255,
@@ -110,7 +139,7 @@
         "detail": 2.5,
         "hue": 0.85,
         "hue_span": 30,
-        "hair_below": 440
+        "hair_below": 425
       }
     }
   },
@@ -127,7 +156,7 @@
     "src": "bg03-window-spring-day",
     "night": {
       "id": "BG03_WINDOW_NIGHT",
-      "src": "bg03-window-night"
+      "src": "bg03-window-night-2"
     }
   },
   "world": {
@@ -195,7 +224,7 @@
   "desk": {
     "id": "BG03_DESK_FG",
     "night": "BG03_DESK_FG_NIGHT",
-    "above_person_bottom": 0,
+    "above_person_bottom": 69,
     "seam": {
       "rows": 0,
       "blend": 0,
@@ -259,33 +288,33 @@
     "eyes": {
       "left": [
         [
-          798,
-          318
+          776,
+          283
         ],
         [
-          846,
-          321
+          810,
+          280
         ]
       ],
       "right": [
         [
-          897,
-          300
+          860,
+          258
         ],
         [
-          950,
-          287.5
+          910,
+          251
         ]
       ]
     },
     "mouth": [
       [
-        874.5,
-        383
+        841,
+        346
       ],
       [
-        918,
-        374
+        886,
+        336
       ]
     ],
     "shapes": {
@@ -366,25 +395,31 @@
   "outfits": [],
   "motion": {
     "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）",
-    "hair_below": 452,
+    "hair_below": 418,
     "hair_lum": 150,
-    "chin": 412,
+    "chin": 388,
     "neck": [
-      400,
-      455
+      376,
+      430
     ],
     "spill": 4,
     "soft": 3.0,
     "sway_rows": [
-      240,
-      448
+      200,
+      418
     ],
     "still": [
       [
-        780,
-        262,
-        975,
-        410
+        755,
+        215,
+        965,
+        392
+      ],
+      [
+        795,
+        400,
+        1005,
+        470
       ]
     ]
   },
@@ -403,28 +438,28 @@
     "about": "tools/check/check_art.py rim が昼と夜で並べる所（髪の右・肩・左の髪・頭の上）",
     "rim": [
       [
-        985,
-        185,
-        1045,
-        320
-      ],
-      [
-        1100,
-        430,
-        1210,
-        560
-      ],
-      [
-        675,
+        970,
         150,
-        745,
-        330
+        1060,
+        420
       ],
       [
-        730,
-        75,
-        900,
-        140
+        1080,
+        440,
+        1200,
+        570
+      ],
+      [
+        680,
+        150,
+        760,
+        420
+      ],
+      [
+        760,
+        30,
+        940,
+        100
       ]
     ]
   }
