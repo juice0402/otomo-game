@@ -43,11 +43,11 @@ OT.Motion = class {
     const p = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, "attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}"));
     gl.attachShader(p, sh(gl.FRAGMENT_SHADER, [
-      "precision mediump float;varying vec2 v;uniform sampler2D img,flex;uniform vec2 size,csize,pivot;uniform float ang,lag,t,sway;uniform vec4 box;",
+      "precision mediump float;varying vec2 v;uniform sampler2D img,flex;uniform vec2 size,csize,pivot;uniform float ang,lag,t,sway,dy,dl;uniform vec4 box;",
       "vec2 rot(vec2 q,float a){float c=cos(a),s=sin(a);return vec2(c*q.x-s*q.y,s*q.x+c*q.y);}",
       "vec4 at(vec2 q){vec2 s=(q-box.xy)/box.zw;if(s.x<0.||s.y<0.||s.x>1.||s.y>1.)return vec4(0.);return texture2D(img,s);}",
       "void main(){vec2 p=v*csize;vec2 u=p/size;vec4 f=texture2D(flex,u);",
-      "vec2 q=rot(p-pivot,-ang*f.b);", // 頭：首を中心に逆に回した所の色をとる
+      "vec2 q=rot(p-vec2(0.,dy*f.b+dl*f.r)-pivot,-ang*f.b);", // 頭：上下にずらして（しぐさ＝src/pose.js・毛先は少しおくれる）、首を中心に逆に回した所の色をとる
       "q=rot(q,-lag*f.r)+pivot;", // 毛先：首のかたむきにおくれてついてくる
       "q.x-=f.r*sway*sin(t+p.x*.045+p.y*.013);", // 毛先：ごく小さなゆれ（毛の束ごとに少しずれる）
       "float pq=texture2D(flex,q/size).g;", // 動いた先の人の形
@@ -79,7 +79,7 @@ OT.Motion = class {
     gl.uniform1i(gl.getUniformLocation(p, "img"), 0);
     gl.uniform1i(gl.getUniformLocation(p, "flex"), 1);
     this.u = {};
-    for (const k of ["size", "csize", "pivot", "ang", "lag", "t", "sway", "box"]) this.u[k] = gl.getUniformLocation(p, k);
+    for (const k of ["size", "csize", "pivot", "ang", "lag", "t", "sway", "box", "dy", "dl"]) this.u[k] = gl.getUniformLocation(p, k);
     gl.uniform2f(this.u.size, hw, hh);
     gl.uniform2f(this.u.csize, hw, ch);
     gl.uniform2f(this.u.pivot, this.pivot[0], this.pivot[1]);
@@ -118,11 +118,13 @@ OT.Motion = class {
       b.el.style.clipPath = on ? `inset(${Math.max(0, this.ch - top)}px 0 0 0)` : "";
     }
     if (!on) this.head.style.transform = "";
+    if (OT.pose) OT.pose.live = on;
     this.last = null;
   }
   step(dt) {
     if (!this.ok) return;
-    const gl = this.gl;
+    const gl = this.gl, P = OT.pose;
+    if (P) P.step(dt, this.cfg.lag[0]);
     const cur = this.current();
     if (this.still.matches || !this.flexReady || !cur.b.item || !cur.b.item.baked || OT.motionOff) { if (this.canvas.style.display !== "none") this.show(false); return; }
     this.t += dt * (OT.settings.calm ? 0.75 : 1);
@@ -139,21 +141,26 @@ OT.Motion = class {
       this.texKey = key;
       now = true;
     }
-    if (!now && this.acc < 1 / ((this.cfg.fps || 8) * (OT.settings.calm ? 0.5 : 1)) - 1e-3) return; // 置き時計モードは半分
+    const fast = P && P.live && P.busy; // しぐさの最中は画面のこまと同じ速さで描く（ふだんは 1秒8こま）
+    if (!now && this.acc < 1 / ((fast ? this.cfg.poseFps || 24 : this.cfg.fps || 8) * (OT.settings.calm ? 0.5 : 1)) - 1e-3) return; // 置き時計モードは半分
     this.acc = 0;
-    const c = this.cfg, a = this.angle(this.t);
-    const lag = (this.angle(this.t - c.lag[0]) - a) * c.lag[1]; // 毛先は首より少しおくれる
+    const c = this.cfg, g = P && P.live ? P.head() : { dy: 0, ang: 0 };
+    const a = this.angle(this.t) + (g.ang * Math.PI) / 180;
+    const lag = (this.angle(this.t - c.lag[0]) - this.angle(this.t)) * c.lag[1]; // 毛先は首より少しおくれる
+    const dl = P && P.live ? (P.dyS - g.dy) * c.lag[1] * 0.5 : 0; // 頭の上下も毛先は少しおくれる
     // ほとんど変わらないときは描かない（頭のてっぺんで 0.08 点より小さい・軽さ）
     const r = c.reach || 300, sw = c.sway[0] * Math.sin((2 * Math.PI * this.t) / c.sway[1]);
-    if (!now && this.last && Math.abs(a - this.last[0]) * r < 0.08 && Math.abs(lag - this.last[1]) * r < 0.08 && Math.abs(sw - this.last[2]) < 0.08) return;
-    this.last = [a, lag, sw];
+    if (!now && this.last && Math.abs(a - this.last[0]) * r < 0.08 && Math.abs(lag - this.last[1]) * r < 0.08 && Math.abs(sw - this.last[2]) < 0.08 && Math.abs(g.dy - this.last[3]) < 0.08 && Math.abs(dl - this.last[4]) < 0.08) return;
+    this.last = [a, lag, sw, g.dy, dl];
     gl.uniform1f(this.u.ang, a);
     gl.uniform1f(this.u.lag, lag);
+    gl.uniform1f(this.u.dy, g.dy);
+    gl.uniform1f(this.u.dl, dl);
     gl.uniform1f(this.u.t, (2 * Math.PI * this.t) / c.sway[1]);
     gl.uniform1f(this.u.sway, c.sway[0]);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    this.head.style.transform = `rotate(${((a * 180) / Math.PI).toFixed(4)}deg)`; // 顔の差分も同じ角度で
+    this.head.style.transform = `translate(0px,${g.dy.toFixed(3)}px) rotate(${((a * 180) / Math.PI).toFixed(4)}deg)`; // 顔の差分も同じだけ
     if (this.canvas.style.display === "none") this.show(true);
   }
 };
