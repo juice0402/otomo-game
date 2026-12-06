@@ -5103,6 +5103,83 @@
    "weather": [
     "rain"
    ]
+  },
+  {
+   "id": "ch01_thunder_001",
+   "when": "thunder",
+   "text": "ひゃっ…！ す、すみません。雷だけは、どうしても苦手で…。",
+   "rel": [
+    "work"
+   ],
+   "face": "shy"
+  },
+  {
+   "id": "ch01_thunder_002",
+   "when": "thunder",
+   "text": "いまの、近かったですね…。本に集中して、気をまぎらわせます。",
+   "rel": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch01_thunder_003",
+   "when": "thunder",
+   "text": "光ってから音まで、つい数えちゃいます…。遠くなりますように。",
+   "rel": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch01_thunder_004",
+   "when": "thunder",
+   "text": "わっ…！ ごめん、びっくりした。雷だけはほんとにだめで…。",
+   "rel": [
+    "friend"
+   ],
+   "face": "shy"
+  },
+  {
+   "id": "ch01_thunder_005",
+   "when": "thunder",
+   "text": "いまの近かったね…。早く通りすぎてくれないかなあ。",
+   "rel": [
+    "friend"
+   ]
+  },
+  {
+   "id": "ch01_thunder_006",
+   "when": "thunder",
+   "text": "ひとりじゃなくてよかった。雷の日は、とくにそう思う。",
+   "rel": [
+    "friend"
+   ]
+  },
+  {
+   "id": "ch01_thunder_007",
+   "when": "thunder",
+   "text": "ひゃっ…！ …{name}がいてくれて、ほんとによかった。",
+   "rel": [
+    "lover"
+   ],
+   "face": "shy"
+  },
+  {
+   "id": "ch01_thunder_008",
+   "when": "thunder",
+   "text": "ひゃっ…！ …ごめんね。もう少しだけ、ここにいてね。",
+   "rel": [
+    "lover"
+   ],
+   "face": "shy"
+  },
+  {
+   "id": "ch01_thunder_009",
+   "when": "thunder",
+   "text": "いっしょにいると、雷もちょっとだけ平気になる。",
+   "rel": [
+    "lover"
+   ],
+   "face": "soft"
   }
  ]
 }

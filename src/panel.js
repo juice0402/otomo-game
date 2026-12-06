@@ -31,7 +31,7 @@ OT.Panel = class {
         <div class="row col"><span>季節のためし <b data-season-now></b></span>
           <div class="seg" data-season><button type="button" data-v="">いま</button><button type="button" data-v="spring">春</button><button type="button" data-v="summer">夏</button><button type="button" data-v="autumn">秋</button><button type="button" data-v="winter">冬</button></div></div>
         <div class="row col"><span>天気のためし</span>
-          <div class="seg" data-weather><button type="button" data-v="">いま</button><button type="button" data-v="clear">晴れ</button><button type="button" data-v="cloudy">くもり</button><button type="button" data-v="rain">雨</button><button type="button" data-v="snow">雪</button></div></div>
+          <div class="seg" data-weather><button type="button" data-v="">いま</button><button type="button" data-v="clear">晴れ</button><button type="button" data-v="cloudy">くもり</button><button type="button" data-v="rain">雨</button><button type="button" data-v="snow">雪</button><button type="button" data-v="thunder">雷</button></div></div>
         <p class="note" data-weather-day></p>
         <div class="row col" data-face><span>表情のためし</span>
           <div class="btns"><button type="button" data-look>こっちを見る</button><button type="button" data-talk>話す</button></div>

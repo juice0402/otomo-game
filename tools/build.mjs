@@ -11,8 +11,8 @@ const ASSETS = P("assets");
 
 // 読む順（core が最初・main が最後）
 const JS = [
-  "src/core.js", "src/data/daylight.js", "src/data/rhythm.js", "src/world.js", "src/bake.js", "src/bake-world.js", "src/stage.js", "src/fx.js", "src/rain.js", "src/light.js", "src/trees.js", "src/blink.js", "src/face.js", "src/gaze.js",
-  "src/daylight.js", "src/clock.js", "src/life.js", "src/presence.js", "src/talk.js", "src/memory.js", "src/wardrobe.js", "src/motion.js", "src/sound.js", "src/sound-season.js", "src/bgm-score.js", "src/bgm.js", "src/bgm-play.js", "src/pomodoro.js", "src/tasks.js", "src/bond.js",
+  "src/core.js", "src/data/daylight.js", "src/data/rhythm.js", "src/world.js", "src/bake.js", "src/bake-world.js", "src/stage.js", "src/fx.js", "src/rain.js", "src/thunder.js", "src/light.js", "src/trees.js", "src/blink.js", "src/face.js", "src/gaze.js",
+  "src/daylight.js", "src/clock.js", "src/life.js", "src/presence.js", "src/talk.js", "src/memory.js", "src/wardrobe.js", "src/pose.js", "src/motion.js", "src/sound.js", "src/sound-season.js", "src/bgm-score.js", "src/bgm.js", "src/bgm-play.js", "src/pomodoro.js", "src/tasks.js", "src/bond.js",
   "src/board.js", "src/panel-life.js", "src/panel.js", "src/setup.js",
 ];
 // キャラ（12/3 こはる・あおい）：chars/<キャラ>/ の scene.json（場面）・life.json（生活）・lines.json（台本・形は docs/lines.md）。
@@ -111,7 +111,7 @@ const scenes = SCENES.map((f) => {
 // 台本の点検（台本を書きかえたときに、こわれた行で止まらないように）
 function checkLines(doc) {
   const WHEN = ["greet", "greet_long", "idle", "leave", "return", "focus_start", "focus_end", "break_end", "task_soon", "task_done", "all_done",
-    "stage_friend", "ask_name", "name_set", "name_skip", "confess", "confess_yes", "confess_stay", "tell_yes", "anniv", "memory", "weather"];
+    "stage_friend", "ask_name", "name_set", "name_skip", "confess", "confess_yes", "confess_stay", "tell_yes", "anniv", "memory", "weather", "thunder"];
   const FACE = ["look", "soft", "shy", "laugh"];
   const ids = new Set();
   for (const L of doc.lines) {

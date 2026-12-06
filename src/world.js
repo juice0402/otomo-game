@@ -7,13 +7,15 @@
 // ためし：設定「ためし」の季節・天気（this.test）と、URL の ?season=winter&weather=rain（点検の道具）。
 //   点検（?check）で指定がないときは、場面の季節（春）・晴れ・日の長さはそのまま（前の版と同じ絵でくらべるため）
 OT.SEASON_OF_MONTH = ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"];
-OT.WEATHERS = ["clear", "cloudy", "rain", "snow"];
+OT.WEATHERS = ["clear", "cloudy", "rain", "snow", "thunder"]; // thunder＝ためしだけ（雨＋雷）。ふだんの雷は雨の日の中の時間（OT.stormDay）
+// 雨の日に雷が鳴る割合（月ごと）：夏の夕立が多く、冬はほとんどない（12/7）
+const STORM = [0.06, 0.06, 0.12, 0.15, 0.18, 0.25, 0.5, 0.6, 0.4, 0.18, 0.1, 0.06]; // 1年に 10〜15 日くらい（大阪の雷の日くらい）
 // 月ごとの天気の出やすさ：[雨か雪の日, くもりの日, ふる日のうち雪になる割合]。大阪の平年くらいを少し晴れ寄りに（6月はつゆ）
 const CLIMATE = [
   [0.16, 0.26, 0.35], [0.18, 0.26, 0.3], [0.26, 0.26, 0.04], [0.24, 0.24, 0], [0.24, 0.22, 0], [0.42, 0.3, 0],
   [0.3, 0.24, 0], [0.18, 0.2, 0], [0.28, 0.24, 0], [0.2, 0.22, 0], [0.18, 0.24, 0], [0.15, 0.26, 0.12],
 ];
-const VEC = { clear: [0, 0, 0], cloudy: [1, 0, 0], rain: [1, 1, 0], snow: [1, 0, 1] }; // [くもり, 雨, 雪]
+const VEC = { clear: [0, 0, 0], cloudy: [1, 0, 0], rain: [1, 1, 0], snow: [1, 0, 1], thunder: [1, 1, 0] }; // [くもり, 雨, 雪]
 const FADE = 0.4;      // 天気が変わるのにかける時間（時間）
 const MORNING = 5;     // その日の天気になる時刻（それより前は前の日の夜の天気のまま）
 const SAMPLE_DAY = { spring: [3, 20], summer: [6, 20], autumn: [9, 20], winter: [0, 20] }; // ためしの季節の日の長さ（月・日）
@@ -51,6 +53,18 @@ const rawDay = (dt) => {
   if (v < 0.8) return [[MORNING, "clear"]]; // 晴れの日（ときどき昼すぎに少しくもる）
   const a = at(12, 15);
   return [[MORNING, "clear"], [a, "cloudy"], [a + 1.5 + Math.round(r() * 6) / 4, "clear"]];
+};
+// 雷の鳴る時間 [はじめ, おわり]（時）か null。雨の日だけ・天気とは別の種（天気の流れは前と同じ）。
+// 一日じゅう雨の日は昼すぎから夕方に・それ以外は雨が降りだして少しあと。30 分〜1 時間半
+OT.stormDay = (dt) => {
+  const [y, m, d] = dayKey(dt), r = seedOf(y + 5003, m, d);
+  r();
+  const P = OT.weatherDay(dt), i = P.findIndex((s) => s[1] === "rain");
+  if (i < 0 || r() >= STORM[m]) return null;
+  const a = P[i][0], b = i + 1 < P.length ? P[i + 1][0] : 24;
+  const start = a <= MORNING ? 12.5 + r() * 5.5 : a + 0.25 + r() * Math.max(0, Math.min(2, b - a - 1));
+  const end = Math.min(b - 0.2, start + 0.5 + r());
+  return end > start + 0.25 ? [start, end] : null;
 };
 // [時刻, 天気] の時刻が 0 のものは、ひとつ前の時刻 + gap 時間
 function fixAfter(gap) {
@@ -97,6 +111,10 @@ OT.World = class {
     const q = (x) => Math.round(x * 20) / 20; // 0.05 ずつ（焼きなおしを減らす）
     this.v = { cloud: q(v.cloud), rain: q(v.rain), snow: q(v.snow), cover: q(v.cover) };
     const kind = this.v.snow >= 0.5 ? "snow" : this.v.rain >= 0.5 ? "rain" : this.v.cloud >= 0.5 ? "cloudy" : "clear";
+    // 雷（src/thunder.js が見る）：0〜1。鳴る時間のはじめと終わりの 10 分は弱く・雨が強いときだけ
+    if (this.test.weather) this.storm = this.test.weather === "thunder" ? 1 : 0;
+    else if (this.flat()) this.storm = 0;
+    else { const w = OT.stormDay(d), e = 1 / 6; this.storm = w && kind === "rain" ? OT.clamp(Math.min(h - w[0], w[1] - h) / e, 0, 1) : 0; }
     const was = { season: this.season, kind: this.kind };
     this.season = season;
     this.kind = kind;
@@ -156,6 +174,7 @@ OT.World = class {
   describe() {
     const name = { clear: "晴れ", cloudy: "くもり", rain: "雨", snow: "雪" }, p = this.plan(this.now()).slice(1);
     const hm = (h) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
-    return p.map(([h, k], i) => (i ? `${hm(h)}から${name[k]}` : name[k])).join(" → ");
+    const w = OT.stormDay(this.now());
+    return p.map(([h, k], i) => (i ? `${hm(h)}から${name[k]}` : name[k])).join(" → ") + (w ? `（${hm(w[0])}〜${hm(w[1])}ごろ雷）` : "");
   }
 };

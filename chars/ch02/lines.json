@@ -5187,6 +5187,56 @@
     "task_total"
    ],
    "face": "soft"
+  },
+  {
+   "id": "ch02_thunder_001",
+   "when": "thunder",
+   "text": "わっ、いまの近かったですね！ 窓の外、一瞬まっ白でした。",
+   "rel": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch02_thunder_002",
+   "when": "thunder",
+   "text": "雷ですね。光った瞬間の空の色、ちょっと描いてみたくなります。",
+   "rel": [
+    "work"
+   ]
+  },
+  {
+   "id": "ch02_thunder_003",
+   "when": "thunder",
+   "text": "わ、近っ！ いまの光、すごくきれいだった。",
+   "rel": [
+    "friend"
+   ],
+   "face": "laugh"
+  },
+  {
+   "id": "ch02_thunder_004",
+   "when": "thunder",
+   "text": "雷だね。こういう空の色、覚えておきたくなる。",
+   "rel": [
+    "friend"
+   ]
+  },
+  {
+   "id": "ch02_thunder_005",
+   "when": "thunder",
+   "text": "いまの近かったね。…大丈夫、ここにいるよ。",
+   "rel": [
+    "lover"
+   ],
+   "face": "soft"
+  },
+  {
+   "id": "ch02_thunder_006",
+   "when": "thunder",
+   "text": "雷の日って、ちょっと特別な感じがするね。",
+   "rel": [
+    "lover"
+   ]
   }
  ]
 }

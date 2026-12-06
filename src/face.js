@@ -42,10 +42,13 @@ OT.Face = class {
   look(ms = 4200, mood) {
     if (!this.parts.lookEyes) return;
     this.begin(mood || this.pick());
+    const P = OT.pose; // しぐさ（src/pose.js・12/7）：見るとき少し顔を上げる・照れたら少しうつむく・笑うと肩がはずむ
+    if (P) P.look();
     if (this.now === "shy") { // 照れる：まず目が合って（やわらかい目かいつもの目）、少しして目をそらす
       this.set(this.keys(this.has("soft") ? "soft" : "look"));
-      this.later(() => this.set(this.keys("shy")), Math.min(1400, ms * 0.35));
+      this.later(() => { this.set(this.keys("shy")); if (P) P.shy(); }, Math.min(1400, ms * 0.35));
     } else this.set(this.keys(this.now));
+    if (this.now === "laugh" && P) this.later(() => P.laugh(), 120);
     this.later(() => this.back(), ms);
   }
   talk(ms = 1800, mood) {
@@ -60,11 +63,17 @@ OT.Face = class {
       t += 130 + Math.random() * 120;
     }
     this.later(() => this.set(this.keys(m)), t);
+    // 話しながら小さくうなずく：話しはじめて少しして1回・長いときは終わりぎわにもう1回
+    if (OT.pose) {
+      this.later(() => OT.pose.nod(), 500 + Math.min(650, ms * 0.35));
+      if (ms >= 1600) this.later(() => OT.pose.nod(), 500 + ms * 0.82);
+    }
   }
   back() {
     this.clear();
     this.now = null;
     this.set([]);
+    if (OT.pose) OT.pose.rest();
     if (this.blink && !document.hidden) this.blink.schedule();
   }
 };
