@@ -29,6 +29,8 @@ def main():
     r, gr, b = g[..., 0], g[..., 1], g[..., 2]
     sat = g.max(2) - g.min(2)
     green = gaussian_filter(np.clip(((gr - b) - 0.06) / 0.08, 0, 1) * np.clip((sat - 0.12) / 0.08, 0, 1), 2)
+    # pink＝桜の花と枝（赤みのある所）だけ。うしろのビル（灰色・青）は動かさない（12/5 あおいの窓：桜がビルの前にかかる）
+    pink = gaussian_filter(np.clip(((r - gr) - 0.025) / 0.05, 0, 1) * np.clip((sat - 0.05) / 0.06, 0, 1), 2)
     yy, xx = np.mgrid[0:gh, 0:gw].astype(np.float32)
     def keep_mask(rects):
         k = np.ones((gh, gw), np.float32)
@@ -48,7 +50,7 @@ def main():
         inside = gaussian_filter(inside, 14)
         d = np.hypot(xx - z["base"][0], yy - z["base"][1])
         far = np.clip((d - 40) / (z["dmax"] - 40), 0, 1) ** 0.8
-        col = green if z["color"] == "green" else keep_any
+        col = green if z["color"] == "green" else pink * keep_any if z["color"] == "pink" else keep_any
         c = inside * far * col * z["w"]
         P = np.where(c > R, z.get("phase", 0.0) + 0.08 * far, P)
         R = np.maximum(R, c)

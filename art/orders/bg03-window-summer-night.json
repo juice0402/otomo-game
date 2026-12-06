@@ -1,0 +1,19 @@
+{
+  "about": "あおいの窓の外の季節と天気（12/6・docs/recipe.md の「季節・天気」と同じ順。夜の窓で構図がずれたので「同じ絵」をはっきり書く）",
+  "name": "bg03-window-summer-night",
+  "kind": "bg",
+  "char": "ch03",
+  "date": "2026-12-06",
+  "title": "あおいの窓の外・夏の夜",
+  "from": "bg03-window-summer-day",
+  "from_note": "あおいの窓の外（Claude の点検で合格）",
+  "refs": [
+    [
+      "bg03-window-night-2",
+      "あおいの窓の外・春の夜（明かりの見本）"
+    ]
+  ],
+  "change": "昼の絵を夜に：明かりは承認済みの春の夜にそろえる（深い青の空・ビルの窓の灯り・高いビルの赤い灯り・木は暗い影）",
+  "english": "Edit this image. This is the SAME picture, not a new picture: keep every building, every window grid, every tower, every tree trunk, every branch and every leaf cluster exactly where it is, with exactly the same shapes and outlines, at the same camera angle, perspective and scale. If the original and the result are overlaid and toggled, nothing may move or change shape. Do not add, remove, move or redraw any building or tree. Change only the time of day and the light: it is now a calm night over the city. For the lighting, match the reference image (the approved night version of this same view): the same deep, soft blue night sky fading to a faint warm glow near the horizon, the same kind of warm and cool white light in some of the existing building windows, the same tiny red aircraft warning lights on the tops of the tallest existing towers, and the same overall darkness and colors. The trees fall into quiet, dark shadow, only faintly lit from below, never bright or glowing. No sunlight and no sun shadows.",
+  "check": "季節の昼の絵と重ねて交互に出しても、ビル・木が動かない／明かりは春の夜と同じくらいの暗さ・色／木は光らない／字がない"
+}
