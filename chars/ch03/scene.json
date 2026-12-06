@@ -374,7 +374,8 @@
     "on": "CH03_READ_BASE",
     "list": {
       "summer": {"id": "CH03_READ_SUMMER", "label": "夏のリネンシャツ", "season": "summer"},
-      "autumn": {"id": "CH03_READ_AUTUMN", "label": "秋のボルドーのニット", "season": "autumn"}
+      "autumn": {"id": "CH03_READ_AUTUMN", "label": "秋のボルドーのニット", "season": "autumn"},
+      "winter": {"id": "CH03_READ_WINTER", "label": "冬の白のケーブルニット", "season": "winter"}
     }
   },
   "motion": {

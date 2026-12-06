@@ -1891,6 +1891,51 @@
         404,
         436
       ]
+    },
+    "CH03_READ_WINTER": {
+      "file": "CH03_READ_WINTER.png",
+      "anchor": [
+        500,
+        20,
+        743,
+        909
+      ]
+    },
+    "CH03_READ_WINTER_BACK": {
+      "file": "CH03_READ_WINTER_BACK.png",
+      "anchor": [
+        500,
+        20,
+        743,
+        909
+      ]
+    },
+    "CH03_READ_WINTER_RIM": {
+      "file": "CH03_READ_WINTER_RIM.png",
+      "anchor": [
+        500,
+        20,
+        743,
+        909
+      ]
+    },
+    "CH03_READ_WINTER_BACKN": {
+      "file": "CH03_READ_WINTER_BACKN.png",
+      "anchor": [
+        500,
+        20,
+        743,
+        909
+      ]
+    },
+    "CH03_READ_WINTER_NIGHT": {
+      "file": "CH03_READ_WINTER_NIGHT.png",
+      "anchor": [
+        500,
+        20,
+        743,
+        909
+      ]
     }
   }
 }
