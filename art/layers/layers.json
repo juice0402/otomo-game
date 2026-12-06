@@ -1936,6 +1936,24 @@
         743,
         909
       ]
+    },
+    "BG03_WINDOW_SNOW_DAY": {
+      "file": "BG03_WINDOW_SNOW_DAY.png",
+      "anchor": [
+        1098,
+        138,
+        404,
+        436
+      ]
+    },
+    "BG03_WINDOW_SNOW_NIGHT": {
+      "file": "BG03_WINDOW_SNOW_NIGHT.png",
+      "anchor": [
+        1098,
+        138,
+        404,
+        436
+      ]
     }
   }
 }
