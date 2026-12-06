@@ -1,0 +1,14 @@
+{
+  "about": "あおいの窓の外の季節と天気（12/5 夜・docs/recipe.md の「季節・天気」と同じ順。こはるの bg02 と同じ形・夜の窓で構図がずれたので「同じ絵」をはっきり書く）",
+  "name": "bg03-window-autumn-day",
+  "kind": "bg",
+  "char": "ch03",
+  "date": "2026-12-05",
+  "title": "あおいの窓の外・秋の昼",
+  "from": "bg03-window-spring-day",
+  "from_note": "承認済みのあおいの窓の外・春の昼",
+  "refs": [],
+  "change": "季節だけ秋に：桜は同じ枝ぶりで橙・赤・黄の葉（枝が少し見える）・ほかの木は黄と橙・あたたかい低い光",
+  "english": "Edit this image. This is the SAME picture, not a new picture: keep every building, every window grid, every tower, every tree trunk and every branch exactly where it is, with exactly the same shapes and outlines, at the same camera angle, perspective and scale. If the original and the result are overlaid and toggled, no building or tree may move or change shape. Change only the season from spring to mid autumn. The cherry tree on the left keeps the same trunk and branches, now with leaves in warm autumn colors of orange, red and yellow, with some branches showing through. The trees in front of the buildings turn golden yellow and orange, with a few patches still green. Remove every petal and every blossom. The sky becomes a clear, slightly deeper blue with a few thin clouds. Warm, low afternoon sunlight coming from the same direction as now.",
+  "check": "昼の春の絵と重ねて交互に出しても、ビル・塔・桜の幹と枝・木のかたまりが動かない（形も位置も同じ）／字がない"
+}

@@ -1,0 +1,14 @@
+{
+  "about": "あおいの窓の外の季節と天気（12/6・docs/recipe.md の「季節・天気」と同じ順。夜の窓で構図がずれたので「同じ絵」をはっきり書く）",
+  "name": "bg03-window-summer-cloudy",
+  "kind": "bg",
+  "char": "ch03",
+  "date": "2026-12-06",
+  "title": "あおいの窓の外・夏のくもり",
+  "from": "bg03-window-summer-day",
+  "from_note": "あおいの窓の外（Claude の点検で合格）",
+  "refs": [],
+  "change": "天気だけくもりに：灰色がかった白い空・日ざしと影をけす・少し暗く少しつめたく",
+  "english": "Edit this image. This is the SAME picture, not a new picture: keep every building, every window grid, every tower, every tree trunk, every branch and every leaf cluster exactly where it is, with exactly the same shapes and outlines, at the same camera angle, perspective and scale. If the original and the result are overlaid and toggled, nothing may move or change shape. Do not add, remove, move or redraw any building or tree. Change only the weather to a soft, calm overcast day. Keep every leaf and branch exactly as it is. The sky becomes an even, pale grey-white overcast sky with soft cloud texture and no blue. Remove the direct sunlight and every sharp shadow; everything is lit by soft, even, diffused daylight with very gentle soft shadows. Slightly dimmer and slightly cooler than now, still calm and pleasant, not gloomy.",
+  "check": "元の絵と重ねて交互に出しても、ビル・木が動かない／空は灰色がかった白・強い影がない／字がない"
+}

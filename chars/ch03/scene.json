@@ -119,16 +119,6 @@
           "winter": "BG03_WINDOW_WINTER_NIGHT"
         },
         "snow": "BG03_WINDOW_SNOW_NIGHT"
-      },
-      "BG03_ROOM_DAY": {
-        "cloudy": {
-          "all": "BG03_ROOM_CLOUDY"
-        }
-      },
-      "BG03_DESK_FG": {
-        "cloudy": {
-          "all": "BG03_DESK_FG_CLOUDY"
-        }
       }
     },
     "petals": {
@@ -138,10 +128,10 @@
     "precip": {
       "slot": "outside",
       "rect": [
+        1101,
         0,
-        0,
-        340,
-        578
+        398,
+        572
       ],
       "rain": 110,
       "snow": 60,
@@ -237,6 +227,25 @@
       "dark": 4
     },
     "suns": [],
+    "trees": {
+      "slot": "window",
+      "flex": "art/web/FX_TREE_FLEX_CH03.png",
+      "scale": 0.5,
+      "amp": [0.35, 1.2],
+      "lean": 0.8,
+      "calm": 0.6,
+      "_note": "窓の外の木のゆれ（src/trees.js・tools/art/make_tree_flex.py）。座標はガラスの外わくの中（左上が 0,0・404×436）。桜は左のわくの外から枝がのびる（pink＝花と枝だけ・うしろのビルは動かさない）。緑の木は下に3かたまり。12/6 あおいの部屋は陽だまりが描いてないので suns は空のまま（しょーくん「足さない」）",
+      "zones": [
+        {"name": "桜（左）", "shape": "ellipse", "box": [-140, 70, 440, 400], "base": [-30, 340], "dmax": 330, "w": 1.0, "color": "pink", "phase": 0.0},
+        {"name": "右の木", "shape": "ellipse", "box": [220, 170, 240, 300], "base": [320, 480], "dmax": 300, "w": 0.9, "color": "green", "phase": 0.35},
+        {"name": "中の木", "shape": "ellipse", "box": [120, 180, 170, 280], "base": [200, 480], "dmax": 290, "w": 0.8, "color": "green", "phase": 0.7},
+        {"name": "左下の木", "shape": "ellipse", "box": [-40, 290, 220, 190], "base": [70, 490], "dmax": 200, "w": 0.6, "color": "green", "phase": 0.15}
+      ],
+      "keep": [],
+      "keep_any": [],
+      "fps": 8,
+      "res": 0.75
+    },
     "outMotes": {
       "slot": "outside",
       "rect": [
@@ -363,7 +372,12 @@
   "outfits": {
     "_note": "服（src/wardrobe.js）。base＝いつもの服（人の層そのまま）。ほかは人の層と同じ入れ物に重ねる1枚（夜の版は <ID>_NIGHT）。when＝着る時間（after_bath＝お風呂のあとから朝の身じたくまで）・season＝その季節の昼の服（季節の絵ができたら）。絵がまだない服はビルドがとばす",
     "on": "CH03_READ_BASE",
-    "list": {}
+    "list": {
+      "roomwear": {"id": "CH03_READ_ROOMWEAR", "label": "夜の部屋着（くすんだ青のパジャマ）", "when": "after_bath"},
+      "summer": {"id": "CH03_READ_SUMMER", "label": "夏のリネンシャツ", "season": "summer"},
+      "autumn": {"id": "CH03_READ_AUTUMN", "label": "秋のボルドーのニット", "season": "autumn"},
+      "winter": {"id": "CH03_READ_WINTER", "label": "冬の白のケーブルニット", "season": "winter"}
+    }
   },
   "motion": {
     "about": "顔・髪・首の動き（src/motion.js）：人の層を WebGL で少しだけたわませる。地図は tools/art/make_person_flex.py。tilt＝首のかたむき（度）・period＝2つの波（秒）・lag＝毛先のおくれ（秒・倍）・sway＝毛先のゆれ（点・秒）・pivot＝首の中心（舞台の点）・cut＝この行より下は動かさない（2D の絵のまま）・reach＝首からいちばん遠い所（点。描きなおすかを決める）",

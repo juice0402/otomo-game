@@ -7,9 +7,7 @@
     "motion（hair_below・chin・neck・sway_rows・still）：髪の色がしおりとちがえば hair_lum・hair_rb も（make_person_flex.py --show で見る）",
     "outfits：服が届いたら below（首の行）",
     "check.rim：点検で並べる髪と肩の四角",
-    "light_add.dir：部屋がちがって窓が左にあれば向きを変える（同じ部屋ならそのまま）",
-    "world（季節・天気）：その部屋の窓の外の季節・くもり・雪の絵（docs/recipe.md の「季節・天気」と同じ順）",
-    "scene：lamp（ランプの場所と半径）・fx（陽だまりの形 suns の mask・湯気の origin・空気の粒・窓の外の木 trees の地図）・safe と focus"
+    "light_add.dir：部屋がちがって窓が左にあれば向きを変える（同じ部屋ならそのまま）"
   ],
   "kv": "ch03-spring-kv-b6",
   "props": [
@@ -160,7 +158,7 @@
     }
   },
   "world": {
-    "about": "季節・天気の絵（src/world.js・12/3）。窓の外の昼（季節・くもり・雪）は春の昼と同じ色の合わせ方・夜はそのまま・部屋と机の手前のくもりは昼の部屋と同じ合わせ方（tools/art/make_layers.py）。まだ届いていない絵はとばす",
+    "about": "季節・天気の絵（src/world.js・12/3）。窓の外の昼（季節・くもり・雪）は春の昼と同じ色の合わせ方・夜はそのまま・部屋と机の手前のくもりは昼の部屋と同じ合わせ方（tools/art/make_layers.py）。まだ届いていない絵はとばす。あおいの部屋は陽だまりが描いてないので、くもりの部屋はなし（12/6 しょーくん）",
     "window_day": [
       {
         "id": "BG03_WINDOW_SUMMER_DAY",
@@ -213,13 +211,7 @@
         "src": "bg03-window-snow-night"
       }
     ],
-    "room": [
-      {
-        "id": "BG03_ROOM_CLOUDY",
-        "src": "bg03-room-cloudy",
-        "desk": "BG03_DESK_FG_CLOUDY"
-      }
-    ]
+    "room": []
   },
   "desk": {
     "id": "BG03_DESK_FG",
@@ -473,7 +465,12 @@
       }
     ]
   },
-  "outfits": [],
+  "outfits": [
+    {"id": "CH03_READ_SUMMER", "src": "ch03-read-summer", "below": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9},
+    {"id": "CH03_READ_AUTUMN", "src": "ch03-read-autumn", "below": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9},
+    {"id": "CH03_READ_WINTER", "src": "ch03-read-winter", "below": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9},
+    {"id": "CH03_READ_ROOMWEAR", "src": "ch03-read-roomwear", "below": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9}
+  ],
   "motion": {
     "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）",
     "hair_below": 418,

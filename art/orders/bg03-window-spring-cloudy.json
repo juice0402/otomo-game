@@ -1,0 +1,14 @@
+{
+  "about": "あおいの窓の外の季節と天気（12/5 夜・docs/recipe.md の「季節・天気」と同じ順。こはるの bg02 と同じ形・夜の窓で構図がずれたので「同じ絵」をはっきり書く）",
+  "name": "bg03-window-spring-cloudy",
+  "kind": "bg",
+  "char": "ch03",
+  "date": "2026-12-05",
+  "title": "あおいの窓の外・春のくもり",
+  "from": "bg03-window-spring-day",
+  "from_note": "承認済みのあおいの窓の外・春の昼",
+  "refs": [],
+  "change": "天気だけくもりに：灰色がかった白い空・日ざしと影をけす・少し暗く少しつめたく",
+  "english": "Edit this image. This is the SAME picture, not a new picture: keep every building, every window grid, every tower, every tree trunk and every branch exactly where it is, with exactly the same shapes and outlines, at the same camera angle, perspective and scale. If the original and the result are overlaid and toggled, no building or tree may move or change shape. Change only the weather to a soft, calm overcast day. Keep every blossom and every leaf exactly as it is. The sky becomes an even, pale grey-white overcast sky with soft cloud texture and no blue. Remove the direct sunlight and every sharp shadow; everything is lit by soft, even, diffused daylight with very gentle soft shadows. Slightly dimmer and slightly cooler than now, still calm and pleasant, not gloomy.",
+  "check": "昼の春の絵と重ねて交互に出しても、ビル・塔・桜の幹と枝・木のかたまりが動かない（形も位置も同じ）／字がない"
+}

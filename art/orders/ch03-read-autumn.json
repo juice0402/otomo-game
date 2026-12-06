@@ -1,0 +1,24 @@
+{
+  "name": "ch03-read-autumn",
+  "kind": "outfit",
+  "char": "ch03",
+  "date": "2026-12-06",
+  "title": "あおい・ノートPC：秋の服（人だけ・ほかは緑）（基準ポーズから）",
+  "from": "ch03-read-base-4bc",
+  "from_note": "承認済みの基準ポーズ（細い毛を Claude が消した版）",
+  "refs": [
+    [
+      "ch03_ref",
+      "承認済みの設定画のあおいの列"
+    ]
+  ],
+  "asset_id": "CH03_READ_AUTUMN",
+  "change": "服だけを秋のボルドーの丸首ニット（えりもとから白いシャツのえりが出る）にする",
+  "check": "首から上（顔・髪・ヘッドホン）とノートPC が元の絵のまま動いていない／えりのうしろと毛先に緑が残っていない／胸もとはおおわれて強調していない",
+  "english": "Edit this image. Change only her clothing: replace the navy rib-knit crew-neck sweater and the open slate-blue overshirt with a soft, medium-weight crew-neck knit sweater in a muted bordeaux wine red (a clear red tone, clearly lighter and redder than her very dark brown hair), with the neat white collar of a cotton shirt showing above the crew neck. Long sleeves, relaxed fit. Keep her face, expression, hair, the black over-ear headphones resting around her neck, her pose, her place behind the same silver laptop with the penguin sticker, her hands hidden behind it, and the flat green background exactly as they are. Her fuller adult bust stays fully covered and modest, with a relaxed, not tight fit; nothing is emphasized. Keep the soft, even frontal lighting with no light from one side. Neat clean outlines with no stray thin hairs.",
+  "avoid": "a low or open neckline; bare shoulders; sleeveless; tight clothes; emphasized chest; a hood; green clothes; changes to the face, hair, headphones or laptop; light from one side; text",
+  "memo": [
+    "秋の服。12/6 しょーくんが2案から「ボルドーのニット」（白いシャツのえり・大人っぽい）",
+    "取りこむときは below（首の行）を測る・ヘッドホンは motion の still・夜の版は Claude が作る"
+  ]
+}

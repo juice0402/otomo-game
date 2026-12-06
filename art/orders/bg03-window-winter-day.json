@@ -1,0 +1,14 @@
+{
+  "about": "あおいの窓の外の季節と天気（12/5 夜・docs/recipe.md の「季節・天気」と同じ順。こはるの bg02 と同じ形・夜の窓で構図がずれたので「同じ絵」をはっきり書く）",
+  "name": "bg03-window-winter-day",
+  "kind": "bg",
+  "char": "ch03",
+  "date": "2026-12-05",
+  "title": "あおいの窓の外・冬の昼（雪なし）",
+  "from": "bg03-window-spring-day",
+  "from_note": "承認済みのあおいの窓の外・春の昼",
+  "refs": [],
+  "change": "季節だけ冬に（雪なし）：桜とほかの木は同じ枝ぶりのはだか木・少しだけ常緑のくすんだ緑・空は冷たいうすい青",
+  "english": "Edit this image. This is the SAME picture, not a new picture: keep every building, every window grid, every tower, every tree trunk and every branch exactly where it is, with exactly the same shapes and outlines, at the same camera angle, perspective and scale. If the original and the result are overlaid and toggled, no building or tree may move or change shape. Change only the season from spring to early winter, without snow. The cherry tree on the left keeps the same trunk and branches, now completely bare, with no leaves and no blossoms. The trees in front of the buildings become bare branches with the same shapes, with only a few evergreen trees staying a muted, dark green; the lower parts of the same buildings behind them show through the bare branches. Remove every petal. The sky becomes a clear, pale, cold winter blue with a few thin clouds. Low, soft winter sunlight coming from the same direction as now. Calm, slightly cool and desaturated colors.",
+  "check": "昼の春の絵と重ねて交互に出しても、ビル・塔・桜の幹と枝・木のかたまりが動かない（形も位置も同じ）／字がない"
+}
