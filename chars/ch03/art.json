@@ -13,6 +13,7 @@
   "props": [
     {
       "id": "BG03_PROP_LAPTOP",
+      "edge_depth": 4,
       "src": "bg03-props",
       "box": [
         570,

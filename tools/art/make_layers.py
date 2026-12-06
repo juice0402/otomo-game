@@ -55,7 +55,9 @@ def main(cfg_path):
             keep[by0:by1, bx0:bx1] = True
             raw = np.where(keep, raw, 0)
         a = soften(raw, grow=0, blur=0.8)
-        rgb = edge_from_inside(kv, raw)
+        # edge_depth（12/7 しょーくん「あおいのパソコンの右」）：KV のふちの線（明るい光の線と暗いうしろの色）が Codex の形と1〜3点ずれていて、
+        # ふちの色が行ごとに明るい・暗いと入れかわり、のこぎりの歯のように見えた → その小物は、もっと内側（edge_depth 点）の色でふちをぬる
+        rgb = edge_from_inside(kv, raw, depth=p.get("edge_depth", 2))
         save(p["id"], rgb, a, layers)
         if "shadow" in p:
             dark, shadow = prop_shadow(kv, room_l, raw, layers[p["id"]]["anchor"], p["shadow"]["color"])
@@ -253,12 +255,14 @@ def main(cfg_path):
         col = np.array(LA.get("color", [255, 238, 210]), np.float32) / 255
         return (amt * w * a)[..., None] * col
 
-    def finish(id_, rgb, a_tight, rows=None):
+    def finish(id_, rgb, a_tight, rows=None, gone=None):
         """人の層（いつもの服・ほかの服）を仕上げる：昼・夜・光のふちを同じ四角で保存。rows＝ふちどりはこの行より上だけ（服で形が変わる所はふちどらない）"""
         z, kw, st = zone.copy(), kvw.copy(), strands.copy()
         if rows is not None:
             fade = np.clip((rows - np.arange(z.shape[0], dtype=np.float32)) / 12, 0, 1)[:, None]
             z *= fade; kw *= fade; st *= fade
+        if gone is not None:  # 服でなくなった所のふちどり（12/7 こはるのフード）は、ふちどらない
+            z *= 1 - gone; kw *= 1 - gone; st *= 1 - gone
         a_day = np.maximum(a_tight, z)
         bot_ = int(np.where(a_day.max(1) > 0.001)[0].max())
         for y in range(bot_ - hard + 1, bot_ + 1):  # 人の下のふちはすけさせない
@@ -398,9 +402,44 @@ def main(cfg_path):
             k *= np.clip((o_in[..., 1] - o_in[..., 2] - O.get("tips_gb", 12)) / 10, 0, 1)
         o_in = o_in * (1 - k[..., None]) + (lo[..., None] * ratio) * k[..., None]
         o_rgb = person_rgb * (1 - wo[..., None]) + o_in * wo[..., None]
+        gone = None
+        if O.get("unmix"):
+            # 12/7 しょーくん「こはるの夜の髪の毛の左下」：前の服（フード）の上にあったおくれ毛は、服の絵では背景（緑）の上。
+            # 前は「フードの行より上は人の層のまま・髪は人の層の色」だったので、フードがなくなった所に人の層の毛のかけら（不透明）・フードの色のにじみ・
+            # フードのまわりのふちどり（部屋の色を焼いた所＝夜にうき出る四角）が残った
+            # → この四角の中で、服の絵と人の層がちがう所（背景になった所・毛）は、服の絵の毛（緑を抜いた形と色）をそのまま使い、フードのふちどりも消す
+            U = O["unmix"]
+            r0, r1 = U["rows"]
+            x0, x1 = U["x"]
+            reg = np.zeros(pm.shape, bool)
+            reg[r0:r1, x0:x1] = True
+            chU = reg & ((diff > O.get("thresh", 28)) | (np.abs(om - pm) > 0.3))
+            chU = ndimage.binary_closing(chU, iterations=2)
+            wu = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(chU, iterations=2).astype(np.float32), 1.2), 0, 1) * reg
+            raw = raw * (1 - wu) + om * wu
+            o_rgb = o_rgb * (1 - wu[..., None]) + o_in * wu[..., None]
+            # 細い毛（2〜4点）は、内側の色でぬる edge_from_inside だと、内側がなくて遠くの色（顔・服）になり、緑のにじみも残った
+            # → 細い所は、服の絵の色から緑の背景を取りのぞき（すけ具合 om で割る）、明るさはそのまま髪の色の割合にする
+            big = ndimage.binary_opening(om > 0.5, iterations=U.get("thin", 6))
+            thin = reg & (om > 0.03) & ~ndimage.binary_dilation(big, iterations=1)
+            tw = np.clip(ndimage.gaussian_filter(thin.astype(np.float32), 0.8) * 1.6, 0, 1) * wu
+            green = np.array([0, 255, 0], np.float32)
+            un = np.clip((img - (1 - om[..., None]) * green) / np.maximum(om, 0.25)[..., None], 0, 255)
+            lu = 0.3 * un[..., 0] + 0.59 * un[..., 1] + 0.11 * un[..., 2]
+            hairc = np.clip(lu[..., None] * ratio * U.get("gain", 1.0), 0, 255)
+            # 太めの毛の束のふちに残った緑（緑抜きでは不透明あつかいの所）も、毛の近くなら髪の色に
+            hl_ = (lu < 165) & (un[..., 0] - un[..., 1] > 15) & (un[..., 1] - un[..., 2] > -5)
+            gr_ = (un[..., 1] >= un[..., 0] - 5) & (om > 0.03)
+            nearh = ndimage.binary_dilation(thin | (hl_ & reg & (om > 0.03)), iterations=2)
+            fw = np.clip(ndimage.gaussian_filter((reg & gr_ & nearh).astype(np.float32), 0.6) * 1.5, 0, 1) * wu
+            tw = np.maximum(tw, fw)
+            o_rgb = o_rgb * (1 - tw[..., None]) + hairc * tw[..., None]
+            # 消えたフードのまわりのふちどり（人の層では人・服の絵では背景の所と、そのまわり out＋feather 点）
+            g0 = reg & (pm > 0.5) & (om < 0.5)
+            gone = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(g0, iterations=(HL["out"] + HL["feather"]) if HL else 18).astype(np.float32), 2.0), 0, 1)
         o_a = soften(raw, grow=0, blur=0.8)
         o_rgb = mirror_bottom(o_rgb, o_a, o_rgb, rows=5)
-        finish(O["id"], o_rgb, o_a, rows=O["below"] - O.get("band", 30) - 10)
+        finish(O["id"], o_rgb, o_a, rows=O["below"] - O.get("band", 30) - 10, gone=gone)
 
     # 机の手前：人の層の下のふち（机のふち）の少し上から下
     desk_y = int(person_bottom) - cfg["desk"]["above_person_bottom"]

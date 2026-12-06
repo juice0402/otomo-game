@@ -586,10 +586,74 @@
     ]
   },
   "outfits": [
-    {"id": "CH02_READ_ROOMWEAR", "src": "ch02-read-roomwear", "below": 440, "band": 55, "strands": true},
-    {"id": "CH02_READ_SUMMER", "src": "ch02-read-summer", "below": 440, "band": 55, "strands": true},
-    {"id": "CH02_READ_AUTUMN", "src": "ch02-read-autumn", "below": 440, "band": 55, "strands": true},
-    {"id": "CH02_READ_WINTER", "src": "ch02-read-winter", "below": 440, "band": 55, "strands": true}
+    {
+      "id": "CH02_READ_ROOMWEAR",
+      "src": "ch02-read-roomwear",
+      "below": 440,
+      "band": 55,
+      "strands": true,
+      "unmix": {
+        "rows": [
+          330,
+          520
+        ],
+        "x": [
+          600,
+          800
+        ]
+      }
+    },
+    {
+      "id": "CH02_READ_SUMMER",
+      "src": "ch02-read-summer",
+      "below": 440,
+      "band": 55,
+      "strands": true,
+      "unmix": {
+        "rows": [
+          330,
+          520
+        ],
+        "x": [
+          600,
+          800
+        ]
+      }
+    },
+    {
+      "id": "CH02_READ_AUTUMN",
+      "src": "ch02-read-autumn",
+      "below": 440,
+      "band": 55,
+      "strands": true,
+      "unmix": {
+        "rows": [
+          330,
+          520
+        ],
+        "x": [
+          600,
+          800
+        ]
+      }
+    },
+    {
+      "id": "CH02_READ_WINTER",
+      "src": "ch02-read-winter",
+      "below": 440,
+      "band": 55,
+      "strands": true,
+      "unmix": {
+        "rows": [
+          330,
+          520
+        ],
+        "x": [
+          600,
+          800
+        ]
+      }
+    }
   ],
   "motion": {
     "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）",

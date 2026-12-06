@@ -43,11 +43,12 @@ OT.Motion = class {
     const p = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, "attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}"));
     gl.attachShader(p, sh(gl.FRAGMENT_SHADER, [
-      "precision mediump float;varying vec2 v;uniform sampler2D img,flex;uniform vec2 size,csize,pivot;uniform float ang,lag,t,sway,dy,dl;uniform vec4 box;",
+      "precision mediump float;varying vec2 v;uniform sampler2D img,flex;uniform vec2 size,csize,pivot;uniform float ang,lag,t,sway,dy,dl,tall;uniform vec4 box;",
       "vec2 rot(vec2 q,float a){float c=cos(a),s=sin(a);return vec2(c*q.x-s*q.y,s*q.x+c*q.y);}",
       "vec4 at(vec2 q){vec2 s=(q-box.xy)/box.zw;if(s.x<0.||s.y<0.||s.x>1.||s.y>1.)return vec4(0.);return texture2D(img,s);}",
       "void main(){vec2 p=v*csize;vec2 u=p/size;vec4 f=texture2D(flex,u);",
-      "vec2 q=rot(p-vec2(0.,dy*f.b+dl*f.r)-pivot,-ang*f.b);", // 頭：上下にずらして（しぐさ＝src/pose.js・毛先は少しおくれる）、首を中心に逆に回した所の色をとる
+      "float tt=clamp((pivot.y-p.y)/tall,0.,1.);float kk=sin(3.14159*pow(tt,.756));", // しぐさの上下は顔のまん中（目のあたり）がいちばん動き、首の根もとと頭のてっぺんは動かない（12/7 しょーくん「首が伸び縮みしてるだけで気持ち悪い」）
+      "vec2 q=rot(p-vec2(0.,(dy*f.b+dl*f.r)*kk)-pivot,-ang*f.b);", // 頭：顔を上下にずらして（しぐさ＝src/pose.js・毛先は少しおくれる）、首を中心に逆に回した所の色をとる
       "q=rot(q,-lag*f.r)+pivot;", // 毛先：首のかたむきにおくれてついてくる
       "q.x-=f.r*sway*sin(t+p.x*.045+p.y*.013);", // 毛先：ごく小さなゆれ（毛の束ごとに少しずれる）
       "float pq=texture2D(flex,q/size).g;", // 動いた先の人の形
@@ -79,10 +80,14 @@ OT.Motion = class {
     gl.uniform1i(gl.getUniformLocation(p, "img"), 0);
     gl.uniform1i(gl.getUniformLocation(p, "flex"), 1);
     this.u = {};
-    for (const k of ["size", "csize", "pivot", "ang", "lag", "t", "sway", "box", "dy", "dl"]) this.u[k] = gl.getUniformLocation(p, k);
+    for (const k of ["size", "csize", "pivot", "ang", "lag", "t", "sway", "box", "dy", "dl", "tall"]) this.u[k] = gl.getUniformLocation(p, k);
     gl.uniform2f(this.u.size, hw, hh);
     gl.uniform2f(this.u.csize, hw, ch);
     gl.uniform2f(this.u.pivot, this.pivot[0], this.pivot[1]);
+    // しぐさの上下の重み（12/7）：首の根もと（pivot）から頭のてっぺん（人の層の上から headTop 点）までを 0〜1 にして、0.4 の所（目のあたり）がいちばん動く山の形
+    // 実物のうなずきは、顔の前の面が下がり、頭のてっぺんはほとんど動かず、あごは首にかくれる。前は頭ごと上下にずらしていたので、首が伸び縮みして見えた
+    this.tall = Math.max(120, this.pivot[1] - (cfg.headTop != null ? cfg.headTop : 16));
+    gl.uniform1f(this.u.tall, this.tall);
     gl.viewport(0, 0, hw, ch);
     gl.clearColor(0, 0, 0, 0);
     this.gl = gl;
@@ -160,7 +165,9 @@ OT.Motion = class {
     gl.uniform1f(this.u.sway, c.sway[0]);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    this.head.style.transform = `translate(0px,${g.dy.toFixed(3)}px) rotate(${((a * 180) / Math.PI).toFixed(4)}deg)`; // 顔の差分も同じだけ
+    // 顔の差分（目と口）も同じだけ：目のあたり（0.4）と口のあたり（0.2）の動きを直線でつないだ形（ずらす＋縦に少し縮める）
+    const H = this.tall, kM = Math.sin(Math.PI * Math.pow(0.2, 0.756)), beta = (g.dy * (kM - 1)) / (0.2 * H), alpha = g.dy + beta * 0.4 * H;
+    this.head.style.transform = `rotate(${((a * 180) / Math.PI).toFixed(4)}deg) translate(0px,${alpha.toFixed(3)}px) scale(1,${(1 + beta).toFixed(5)})`;
     if (this.canvas.style.display === "none") this.show(true);
   }
 };

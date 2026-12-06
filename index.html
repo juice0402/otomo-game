@@ -2886,7 +2886,7 @@ OT.Wardrobe = class {
 
 // ---- src/pose.js
 // しぐさ（12/7 しょーくん「動きのつづき」）：こっちを見るとき少し顔を上げる・話すとき小さくうなずく・照れたとき少しうつむく・笑うとき肩が少しはずむ
-// src/face.js が表情に合わせて呼ぶ → src/motion.js が頭を上下にずらして少しかたむけ（髪と首と同じ WebGL・顔の差分も同じだけ）、
+// src/face.js が表情に合わせて呼ぶ → src/motion.js が顔を上下にずらして少しかたむけ（髪と首と同じ WebGL・顔の差分も同じだけ。12/7 から目のあたりがいちばん動き、首の根もとと頭のてっぺんは動かない）、
 // src/stage.js の呼吸が笑いのはずみを足す。どれも「あれ、動いた？」くらい（頭は 2〜3 点＝絵の 1536×1024 の点・肩は呼吸の半分くらい）
 // 頭の動き（motion）が出ていないとき（動きを減らす設定の端末・WebGL がない・点検 ?check）は live が false で、何も動かさない
 // 数は scene の motion.pose で変えられる（なければ下のはじめの値）
@@ -2998,11 +2998,12 @@ OT.Motion = class {
     const p = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, "attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}"));
     gl.attachShader(p, sh(gl.FRAGMENT_SHADER, [
-      "precision mediump float;varying vec2 v;uniform sampler2D img,flex;uniform vec2 size,csize,pivot;uniform float ang,lag,t,sway,dy,dl;uniform vec4 box;",
+      "precision mediump float;varying vec2 v;uniform sampler2D img,flex;uniform vec2 size,csize,pivot;uniform float ang,lag,t,sway,dy,dl,tall;uniform vec4 box;",
       "vec2 rot(vec2 q,float a){float c=cos(a),s=sin(a);return vec2(c*q.x-s*q.y,s*q.x+c*q.y);}",
       "vec4 at(vec2 q){vec2 s=(q-box.xy)/box.zw;if(s.x<0.||s.y<0.||s.x>1.||s.y>1.)return vec4(0.);return texture2D(img,s);}",
       "void main(){vec2 p=v*csize;vec2 u=p/size;vec4 f=texture2D(flex,u);",
-      "vec2 q=rot(p-vec2(0.,dy*f.b+dl*f.r)-pivot,-ang*f.b);", // 頭：上下にずらして（しぐさ＝src/pose.js・毛先は少しおくれる）、首を中心に逆に回した所の色をとる
+      "float tt=clamp((pivot.y-p.y)/tall,0.,1.);float kk=sin(3.14159*pow(tt,.756));", // しぐさの上下は顔のまん中（目のあたり）がいちばん動き、首の根もとと頭のてっぺんは動かない（12/7 しょーくん「首が伸び縮みしてるだけで気持ち悪い」）
+      "vec2 q=rot(p-vec2(0.,(dy*f.b+dl*f.r)*kk)-pivot,-ang*f.b);", // 頭：顔を上下にずらして（しぐさ＝src/pose.js・毛先は少しおくれる）、首を中心に逆に回した所の色をとる
       "q=rot(q,-lag*f.r)+pivot;", // 毛先：首のかたむきにおくれてついてくる
       "q.x-=f.r*sway*sin(t+p.x*.045+p.y*.013);", // 毛先：ごく小さなゆれ（毛の束ごとに少しずれる）
       "float pq=texture2D(flex,q/size).g;", // 動いた先の人の形
@@ -3034,10 +3035,14 @@ OT.Motion = class {
     gl.uniform1i(gl.getUniformLocation(p, "img"), 0);
     gl.uniform1i(gl.getUniformLocation(p, "flex"), 1);
     this.u = {};
-    for (const k of ["size", "csize", "pivot", "ang", "lag", "t", "sway", "box", "dy", "dl"]) this.u[k] = gl.getUniformLocation(p, k);
+    for (const k of ["size", "csize", "pivot", "ang", "lag", "t", "sway", "box", "dy", "dl", "tall"]) this.u[k] = gl.getUniformLocation(p, k);
     gl.uniform2f(this.u.size, hw, hh);
     gl.uniform2f(this.u.csize, hw, ch);
     gl.uniform2f(this.u.pivot, this.pivot[0], this.pivot[1]);
+    // しぐさの上下の重み（12/7）：首の根もと（pivot）から頭のてっぺん（人の層の上から headTop 点）までを 0〜1 にして、0.4 の所（目のあたり）がいちばん動く山の形
+    // 実物のうなずきは、顔の前の面が下がり、頭のてっぺんはほとんど動かず、あごは首にかくれる。前は頭ごと上下にずらしていたので、首が伸び縮みして見えた
+    this.tall = Math.max(120, this.pivot[1] - (cfg.headTop != null ? cfg.headTop : 16));
+    gl.uniform1f(this.u.tall, this.tall);
     gl.viewport(0, 0, hw, ch);
     gl.clearColor(0, 0, 0, 0);
     this.gl = gl;
@@ -3115,7 +3120,9 @@ OT.Motion = class {
     gl.uniform1f(this.u.sway, c.sway[0]);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    this.head.style.transform = `translate(0px,${g.dy.toFixed(3)}px) rotate(${((a * 180) / Math.PI).toFixed(4)}deg)`; // 顔の差分も同じだけ
+    // 顔の差分（目と口）も同じだけ：目のあたり（0.4）と口のあたり（0.2）の動きを直線でつないだ形（ずらす＋縦に少し縮める）
+    const H = this.tall, kM = Math.sin(Math.PI * Math.pow(0.2, 0.756)), beta = (g.dy * (kM - 1)) / (0.2 * H), alpha = g.dy + beta * 0.4 * H;
+    this.head.style.transform = `rotate(${((a * 180) / Math.PI).toFixed(4)}deg) translate(0px,${alpha.toFixed(3)}px) scale(1,${(1 + beta).toFixed(5)})`;
     if (this.canvas.style.display === "none") this.show(true);
   }
 };
@@ -4869,8 +4876,8 @@ OT.setup = (root, cfg, done) => {
 // ---- chars（キャラの一覧。データは assets/ の char-*.js）
 OT.CHARS = {
 "ch01": { name: "しおり", src: "assets/char-ch01.2da7a3834e.js" },
-"ch02": { name: "こはる", src: "assets/char-ch02.d7b30eeee7.js" },
-"ch03": { name: "あおい", src: "assets/char-ch03.fe48394aae.js" }
+"ch02": { name: "こはる", src: "assets/char-ch02.24622fc98e.js" },
+"ch03": { name: "あおい", src: "assets/char-ch03.9cd942f27b.js" }
 };
 OT.BGM_PARTS = {"bpm":72,"loopPad":0.5,"notes":{"piano":{"roots":[48,51,54,57,60,63,66,69,72,75,78,81,84,87],"db":[-20.4,-19.7,-20.4,-19.2,-23.1,-23.3,-19.1,-17.1,-23.1,-23.7,-19.9,-23.6,-28.3,-26.7],"files":["assets/n48.fa9b2ba932.mp3","assets/n51.eddd4e23aa.mp3","assets/n54.f4e2fde8d0.mp3","assets/n57.f2e1730534.mp3","assets/n60.13d9348687.mp3","assets/n63.1f07597083.mp3","assets/n66.06f04ac3a9.mp3","assets/n69.888b47e3ec.mp3","assets/n72.30452db0a2.mp3","assets/n75.23ff978a93.mp3","assets/n78.b63a6fc722.mp3","assets/n81.caa231caa9.mp3","assets/n84.af7d21d3aa.mp3","assets/n87.daa39659fd.mp3"]},"ep":{"roots":[48,51,54,57,60,63,66,69,72,75,78,81,84,87],"db":[-19.8,-18,-18.8,-18.7,-19.5,-19,-18.4,-16.8,-21,-21.9,-14.7,-17.6,-22.3,-17.8],"files":["assets/n48.2a61215174.mp3","assets/n51.723b8e9b62.mp3","assets/n54.1f13145fc1.mp3","assets/n57.c5fbda6add.mp3","assets/n60.934d863c79.mp3","assets/n63.969633339a.mp3","assets/n66.52ac441717.mp3","assets/n69.85d0db9791.mp3","assets/n72.14024b0a5c.mp3","assets/n75.38146c29be.mp3","assets/n78.2fb17af0ba.mp3","assets/n81.d298b83a29.mp3","assets/n84.8106608a51.mp3","assets/n87.7b81991039.mp3"]},"celesta":{"roots":[81,83,86,88,90,93],"db":[-18.9,-24.1,-21.1,-21.4,-20.4,-22.1],"files":["assets/n81.c607986183.mp3","assets/n83.d98714a5df.mp3","assets/n86.4f3d8a65ee.mp3","assets/n88.20d6bbf1a3.mp3","assets/n90.d2398d765f.mp3","assets/n93.be0c982587.mp3"]},"vibes":{"roots":[81,83,86,88,90,93],"db":[-20.7,-22.6,-21.3,-22.2,-20.4,-21.9],"files":["assets/n81.ad60a42376.mp3","assets/n83.d4e61100c3.mp3","assets/n86.78470533f6.mp3","assets/n88.419157728f.mp3","assets/n90.51821ea4e6.mp3","assets/n93.2c4da04b5e.mp3"]}},"loops":{"pad_day":{"file":"assets/pad_day.49f10ff50f.mp3","cycle":53.333333333333336},"pad_night":{"file":"assets/pad_night.4a3744caa0.mp3","cycle":53.333333333333336},"break":{"file":"assets/break.3ca90374bf.mp3","cycle":53.333333333333336},"rhythm":{"file":"assets/rhythm.26286bb0ac.mp3","cycle":80}}};
 // ---- src/main.js
