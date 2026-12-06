@@ -484,7 +484,8 @@ def main(cfg_path):
             hair = hair_near(kv, np.maximum.reduce(regions) > 0.001, inside) if on_eyes and part.get("keep_hair", True) else None
             core = np.maximum.reduce(shapes(part["eye_core"])) if "eye_core" in part else None  # 目とまつげの所（この外の元の絵の前髪は使わない）
             feature_patch(kv, layers, part["src"], part["id"], regions, M, t, keep_hair=hair, specks=part.get("specks", ()), night=night,
-                          tint_regions=tints, eye_core=core, sharp=R.get("sharp"))
+                          tint_regions=tints, eye_core=core, sharp=R.get("sharp"),
+                          fit_skip=kv_eyes if part.get("fit") == "around" else None)
 
     G = glass_box(*glass_alphas)
     for id_, rgb in win_saves:  # 窓の外（春・季節・くもり・雪・夜）：ガラスの外わくだけ

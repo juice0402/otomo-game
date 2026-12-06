@@ -1,0 +1,27 @@
+{
+ "about": "あおいの表情（しおり・こはると同じ7つ・12/5 夜）。元の絵は人だけの基準ポーズ 4B（docs/recipe.md の expression）",
+ "kind": "expression",
+ "char": "ch03",
+ "date": "2026-12-05",
+ "from": "ch03-read-base-4bc",
+ "from_note": "あおいの人だけの基準ポーズ 4B（細い毛を消した版・look.json の元）",
+ "refs": [
+  [
+   "ch03_ref",
+   "承認済みの設定画のあおいの列"
+  ],
+  [
+   "ch03_face_ref",
+   "設定画のあおいの顔のアップ"
+  ]
+ ],
+ "memo": [
+  "届いたら measure.py face で目と口だけ使う（art-pipeline の「表情の差分」）",
+  "前髪が左の目に少しかかっている。目のまわりの前髪は KV のものだけ（eye_core）"
+ ],
+ "name": "ch03-read-look",
+ "title": "あおい・ノートPC：こちらを見てほほえむ（目と口）",
+ "change": "目と口：顔を上げずに目だけこちらを見て、口はおだやかにほほえむ",
+ "english": "Edit this image. Change only her eyes and her mouth: she lifts her gaze from the laptop screen and looks straight at the viewer, with her head still in the same position and angle, and her mouth forms a calm, quietly kind, closed-lip smile. A composed, natural expression, not exaggerated. Keep everything else exactly the same: face shape, eyebrow shape, nose, head angle, side-swept bangs, hair, earring, navy knit sweater, open slate-blue overshirt, headphones around her neck, laptop and the green background.",
+ "asset_id": "CH03_READ_LOOK"
+}

@@ -320,8 +320,8 @@
     "shapes": {
       "eyes_inside": {
         "on": "eyes",
-        "pad": 3,
-        "up": 9,
+        "pad": 4,
+        "up": 13,
         "down": [
           13,
           17
@@ -383,6 +383,12 @@
           25
         ]
       },
+      "closed": {
+        "on": "eyes",
+        "pad": 14,
+        "up": [20, 22],
+        "down": [22, 25]
+      },
       "mouth_open": {
         "on": "mouth",
         "pad": 9,
@@ -390,7 +396,82 @@
         "down": 24
       }
     },
-    "parts": []
+    "parts": [
+      {
+        "id": "CH03_READ_BLINK_02",
+        "src": "ch03-read-blink-02",
+        "shape": "closed",
+        "no_hair_in": "closed",
+        "fit": "around"
+      },
+      {
+        "id": "CH03_READ_BLINK_03",
+        "src": "ch03-read-blink-03",
+        "shape": "closed",
+        "no_hair_in": "closed",
+        "fit": "around"
+      },
+      {
+        "id": "CH03_READ_LOOK_EYES",
+        "src": "ch03-read-look",
+        "shape": "open",
+        "eye_core": "lashes",
+        "eyes_in_src": {"left": [[777.4, 276.5], [811.4, 273.5]], "right": [[859.9, 248.25], [909.9, 241.25]]}
+      },
+      {
+        "id": "CH03_READ_LOOK_MOUTH",
+        "src": "ch03-read-look",
+        "shape": "mouth",
+        "shift": [-0.5, 6.25]
+      },
+      {
+        "id": "CH03_READ_TALK_MOUTH",
+        "src": "ch03-read-talk",
+        "shape": "mouth"
+      },
+      {
+        "id": "CH03_READ_SOFT_EYES",
+        "src": "ch03-read-soft",
+        "shape": ["open", "cheeks"],
+        "eye_core": "lashes",
+        "eyes_in_src": {"left": [[779.4, 279.25], [813.4, 276.25]], "right": [[862.4, 253.25], [912.4, 246.25]]}
+      },
+      {
+        "id": "CH03_READ_SOFT_MOUTH",
+        "src": "ch03-read-soft",
+        "shape": "mouth",
+        "shift": [-1.25, 3.0]
+      },
+      {
+        "id": "CH03_READ_SHY_EYES",
+        "src": "ch03-read-shy",
+        "shape": ["closed", "cheeks"],
+        "no_hair_in": "closed",
+        "eye_core": "lashes",
+        "eyes_in_src": {"left": [[774.2, 285.25], [808.2, 282.25]], "right": [[858.7, 260.4], [908.7, 253.4]]}
+      },
+      {
+        "id": "CH03_READ_SHY_MOUTH",
+        "src": "ch03-read-shy",
+        "shape": "mouth",
+        "shift": [1.5, -1.0]
+      },
+      {
+        "id": "CH03_READ_LAUGH_EYES",
+        "src": "ch03-read-laugh",
+        "shape": ["closed", "cheeks"],
+        "eye_core": "closed",
+        "no_hair_in": "closed",
+        "fit": "around",
+        "eyes_in_src": {"left": [[775.6, 281.75], [809.6, 278.75]], "right": [[857.4, 254.25], [907.4, 247.25]]}
+      },
+      {
+        "id": "CH03_READ_LAUGH_MOUTH",
+        "src": "ch03-read-laugh",
+        "shape": "mouth_open",
+        "shift": [1.25, 3.75]
+      }
+    ]
   },
   "outfits": [],
   "motion": {

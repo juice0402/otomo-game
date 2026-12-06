@@ -1,0 +1,27 @@
+{
+ "about": "あおいの表情（しおり・こはると同じ7つ・12/5 夜）。元の絵は人だけの基準ポーズ 4B（docs/recipe.md の expression）",
+ "kind": "expression",
+ "char": "ch03",
+ "date": "2026-12-05",
+ "from": "ch03-read-base-4bc",
+ "from_note": "あおいの人だけの基準ポーズ 4B（細い毛を消した版・look.json の元）",
+ "refs": [
+  [
+   "ch03_ref",
+   "承認済みの設定画のあおいの列"
+  ],
+  [
+   "ch03_face_ref",
+   "設定画のあおいの顔のアップ"
+  ]
+ ],
+ "memo": [
+  "届いたら measure.py face で目と口だけ使う（art-pipeline の「表情の差分」）",
+  "前髪が左の目に少しかかっている。目のまわりの前髪は KV のものだけ（eye_core）"
+ ],
+ "name": "ch03-read-laugh",
+ "title": "あおい・ノートPC：うれしくて目を細めて笑う（目と頬と口）",
+ "change": "目と頬と口：目を細めた三日月・小さく口をあけて笑う・ごくうすい頬の赤み",
+ "english": "Edit this image. Change only her eyes, her cheeks and her mouth: her eyes close gently into soft, upward-curved crescents in a happy smile, her head still in the same position and angle. Her mouth opens slightly in a small, natural laugh, showing just a hint of her upper teeth. Add a very faint, natural pink blush on her cheeks, softly blended, with no lines or hatching. A warm, natural expression, not exaggerated. Keep everything else exactly the same: face shape, eyebrow shape, nose, head angle, side-swept bangs, hair, earring, navy knit sweater, open slate-blue overshirt, headphones around her neck, laptop and the green background.",
+ "asset_id": "CH03_READ_LAUGH"
+}

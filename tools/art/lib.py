@@ -159,7 +159,7 @@ def night_factor(width, tint, anchor=None):
 
 
 def feature_patch(kv, layers, src, id_, regions, M=np.eye(2), t=(0.0, 0.0), keep_hair=None, specks=(), night=None,
-                  tint_regions=(), eye_core=None, sharp=None):
+                  tint_regions=(), eye_core=None, sharp=None, fit_skip=None):
     """目・口だけの差分：元の絵を KV の顔の位置にうつして（M, t）、regions（lid_shape の重ね）だけを使う。
     輪郭・髪・耳・鼻は KV のまま。keep_hair を渡すと、その所（KV の髪の束）は KV を上に残す。
     eye_core（目とまつげの所）を渡すと、その外の元の絵の髪の束は使わない（顔がずれた絵の前髪が二重・切れて見えないように）。
@@ -177,6 +177,8 @@ def feature_patch(kv, layers, src, id_, regions, M=np.eye(2), t=(0.0, 0.0), keep
     # 肌だけだと明るさの幅がせまく、傾きを合わせると暗い所がつぶれる → 色ごとのかけ算だけ（黒は黒のまま）
     area = np.maximum.reduce(list(regions) + list(tint_regions))
     skin = (area > 0.02) & (kv.mean(2) > 175) & (img.mean(2) > 175) & (np.abs(img - kv).mean(2) < 25)
+    if fit_skip is not None:  # 閉じ目：KV の白目と元の絵のまぶたの肌がまざらないよう、目の外の肌だけで合わせる（12/5 あおい）
+        skin &= fit_skip < 0.01
     gain = (kv[skin] * img[skin]).sum(0) / ((img[skin] ** 2).sum(0) + 1e-6)
     rgb = np.clip(img * gain, 0, 255)
     if eye_core is not None:  # 元の絵の前髪（目とまつげの外の暗い所）は使わない → 下の KV（前髪か肌）が見える
