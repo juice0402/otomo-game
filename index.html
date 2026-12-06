@@ -318,13 +318,15 @@ OT.POMO = { focus: 25, short: 5, long: 15, every: 4 };
 // ためし：設定「ためし」の季節・天気（this.test）と、URL の ?season=winter&weather=rain（点検の道具）。
 //   点検（?check）で指定がないときは、場面の季節（春）・晴れ・日の長さはそのまま（前の版と同じ絵でくらべるため）
 OT.SEASON_OF_MONTH = ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"];
-OT.WEATHERS = ["clear", "cloudy", "rain", "snow"];
+OT.WEATHERS = ["clear", "cloudy", "rain", "snow", "thunder"]; // thunder＝ためしだけ（雨＋雷）。ふだんの雷は雨の日の中の時間（OT.stormDay）
+// 雨の日に雷が鳴る割合（月ごと）：夏の夕立が多く、冬はほとんどない（12/7）
+const STORM = [0.06, 0.06, 0.12, 0.15, 0.18, 0.25, 0.5, 0.6, 0.4, 0.18, 0.1, 0.06]; // 1年に 15 日くらい（大阪の雷の日くらい）
 // 月ごとの天気の出やすさ：[雨か雪の日, くもりの日, ふる日のうち雪になる割合]。大阪の平年くらいを少し晴れ寄りに（6月はつゆ）
 const CLIMATE = [
   [0.16, 0.26, 0.35], [0.18, 0.26, 0.3], [0.26, 0.26, 0.04], [0.24, 0.24, 0], [0.24, 0.22, 0], [0.42, 0.3, 0],
   [0.3, 0.24, 0], [0.18, 0.2, 0], [0.28, 0.24, 0], [0.2, 0.22, 0], [0.18, 0.24, 0], [0.15, 0.26, 0.12],
 ];
-const VEC = { clear: [0, 0, 0], cloudy: [1, 0, 0], rain: [1, 1, 0], snow: [1, 0, 1] }; // [くもり, 雨, 雪]
+const VEC = { clear: [0, 0, 0], cloudy: [1, 0, 0], rain: [1, 1, 0], snow: [1, 0, 1], thunder: [1, 1, 0] }; // [くもり, 雨, 雪]
 const FADE = 0.4;      // 天気が変わるのにかける時間（時間）
 const MORNING = 5;     // その日の天気になる時刻（それより前は前の日の夜の天気のまま）
 const SAMPLE_DAY = { spring: [3, 20], summer: [6, 20], autumn: [9, 20], winter: [0, 20] }; // ためしの季節の日の長さ（月・日）
@@ -362,6 +364,18 @@ const rawDay = (dt) => {
   if (v < 0.8) return [[MORNING, "clear"]]; // 晴れの日（ときどき昼すぎに少しくもる）
   const a = at(12, 15);
   return [[MORNING, "clear"], [a, "cloudy"], [a + 1.5 + Math.round(r() * 6) / 4, "clear"]];
+};
+// 雷の鳴る時間 [はじめ, おわり]（時）か null。雨の日だけ・天気とは別の種（天気の流れは前と同じ）。
+// 一日じゅう雨の日は昼すぎから夕方に・それ以外は雨が降りだして少しあと。30 分〜1 時間半
+OT.stormDay = (dt) => {
+  const [y, m, d] = dayKey(dt), r = seedOf(y + 5003, m, d);
+  r();
+  const P = OT.weatherDay(dt), i = P.findIndex((s) => s[1] === "rain");
+  if (i < 0 || r() >= STORM[m]) return null;
+  const a = P[i][0], b = i + 1 < P.length ? P[i + 1][0] : 24;
+  const start = a <= MORNING ? 12.5 + r() * 5.5 : a + 0.25 + r() * Math.max(0, Math.min(2, b - a - 1));
+  const end = Math.min(b - 0.2, start + 0.5 + r());
+  return end > start + 0.25 ? [start, end] : null;
 };
 // [時刻, 天気] の時刻が 0 のものは、ひとつ前の時刻 + gap 時間
 function fixAfter(gap) {
@@ -408,6 +422,10 @@ OT.World = class {
     const q = (x) => Math.round(x * 20) / 20; // 0.05 ずつ（焼きなおしを減らす）
     this.v = { cloud: q(v.cloud), rain: q(v.rain), snow: q(v.snow), cover: q(v.cover) };
     const kind = this.v.snow >= 0.5 ? "snow" : this.v.rain >= 0.5 ? "rain" : this.v.cloud >= 0.5 ? "cloudy" : "clear";
+    // 雷（src/thunder.js が見る）：0〜1。鳴る時間のはじめと終わりの 10 分は弱く・雨が強いときだけ
+    if (this.test.weather) this.storm = this.test.weather === "thunder" ? 1 : 0;
+    else if (this.flat()) this.storm = 0;
+    else { const w = OT.stormDay(d), e = 1 / 6; this.storm = w && kind === "rain" ? OT.clamp(Math.min(h - w[0], w[1] - h) / e, 0, 1) : 0; }
     const was = { season: this.season, kind: this.kind };
     this.season = season;
     this.kind = kind;
@@ -467,7 +485,8 @@ OT.World = class {
   describe() {
     const name = { clear: "晴れ", cloudy: "くもり", rain: "雨", snow: "雪" }, p = this.plan(this.now()).slice(1);
     const hm = (h) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
-    return p.map(([h, k], i) => (i ? `${hm(h)}から${name[k]}` : name[k])).join(" → ");
+    const w = OT.stormDay(this.now());
+    return p.map(([h, k], i) => (i ? `${hm(h)}から${name[k]}` : name[k])).join(" → ") + (w ? `（${hm(w[0])}〜${hm(w[1])}ごろ雷）` : "");
   }
 };
 
@@ -1331,6 +1350,111 @@ OT.Precip = class extends OT.FxCanvas {
       g.drawImage(this.img.drop, p.x - p.r, p.y - p.r * 1.1, p.r * 2, p.r * 2.2);
     }
     g.globalAlpha = 1;
+  }
+};
+
+// ---- src/thunder.js
+// 雷（12/7 しょーくん「描きこまなくていい・一瞬ピカッとコードで外を光らせるだけで」）
+// 鳴る時間は src/world.js（OT.world.storm＝雨の日の中の 30 分〜1 時間半・夏に多い・ためしの天気「雷」）。絵は足さない：
+// ・ピカッ：窓の外の層の上（slot outside＝部屋の絵のガラスからだけ見える）を青白く2回光らせる＋部屋に窓のほうから、うすい光
+// ・ゴロゴロ：光ってから 距離 ÷ 音の速さ 秒あとに、コードの音（src/sound-season.js の thunder・環境音のつまみ）
+// ・近いと、雷が苦手なキャラ（scene の thunder.afraid＝しおり）はびくっとする（src/pose.js の startle）。ひとことは台本の when: thunder
+// 光るあいだだけ表示し、ふだんは display:none（軽さ）。こまは画面のこま（main の loop）で
+OT.Thunder = class {
+  constructor(st, scene, { sound, talk, presence, motion }) {
+    this.cfg = scene.thunder || {};
+    this.sound = sound; this.talk = talk; this.presence = presence; this.motion = motion; this.bake = st.bake;
+    this.halo = null; // 人のまわりのふちどりのうち、窓の外が焼きこんである所（光るときにいっしょに明るく。haloMask）
+    const [W, H] = scene.base, r = (scene.world && scene.world.precip && scene.world.precip.rect) || [0, 0, W, H * 0.55];
+    const cx = r[0] + r[2] / 2, cy = r[1] + r[3] * 0.45;
+    this.pan = OT.clamp((cx / W) * 2 - 1, -1, 1) * 0.6; // 音は窓のほうから
+    const mk = (slot, bg) => {
+      const e = OT.el("div", "layer thunder", st.slots[slot]);
+      Object.assign(e.style, { left: "0px", top: "0px", width: W + "px", height: H + "px", background: bg, opacity: "0", display: "none", pointerEvents: "none" });
+      return e;
+    };
+    this.out = mk("outside", "rgb(226,232,255)");
+    this.room = mk("near", `radial-gradient(ellipse ${W * 0.75}px ${H * 0.9}px at ${cx}px ${cy}px, rgba(214,224,255,.85), rgba(214,224,255,.35) 45%, rgba(214,224,255,0) 100%)`);
+    this.wait = 6 + Math.random() * 10; // 鳴りはじめて最初の1回まで（秒）
+    this.flash = null; // [はじまり, 強さ]
+    this.t = 0;
+    this.lastSay = 0;
+  }
+  // 1こまごと
+  step(dt) {
+    this.t += dt;
+    const s = OT.world ? OT.world.storm || 0 : 0;
+    if (s > 0 && !document.hidden) {
+      this.wait -= dt * s;
+      if (this.wait <= 0) {
+        this.strike();
+        const test = OT.world.test.weather === "thunder"; // ためしは早めに（見て確かめられるように）
+        this.wait = test ? 8 + Math.random() * 14 : 25 + Math.random() * 70;
+      }
+    }
+    if (this.flash) this.draw();
+  }
+  // 1回：距離（近い 0.6〜1.5km・まんなか 2〜5km・遠い 6〜12km）で光の強さと音のおくれ・大きさが変わる
+  strike(near) {
+    const u = Math.random(), k = near != null ? near : u < 0.18 ? 0 : u < 0.6 ? 1 : 2;
+    const km = [0.6 + Math.random() * 0.9, 2 + Math.random() * 3, 6 + Math.random() * 6][k];
+    const power = [1, 0.6, 0.3][k];
+    this.flash = [this.t, power];
+    this.haloMask();
+    const delay = Math.min(12, km / 0.34); // 音は 1 秒に 0.34km
+    if (this.sound && this.sound.thunder) this.sound.thunder(power, delay, this.pan);
+    if (k < 2) setTimeout(() => this.react(k), delay * 1000 + 60);
+    return { km, power, delay };
+  }
+  // 光り方：0.07 秒ぱっ → 少し暗く → 0.1 秒もう一度 → 0.5 秒で消える。夜ほど目立つ
+  draw() {
+    const [t0, p] = this.flash, s = this.t - t0;
+    let a = s < 0.07 ? 1 : s < 0.13 ? 0.3 : s < 0.23 ? 0.85 : 0.85 * Math.exp(-(s - 0.23) / 0.16);
+    if (s > 1.1) { a = 0; this.flash = null; }
+    const night = OT.night || 0; // いまの夜の濃さ（src/daylight.js）
+    const out = a * p * (0.45 + 0.3 * night), room = a * p * (0.07 + 0.11 * night);
+    this.out.style.display = this.room.style.display = this.flash ? "" : "none";
+    this.out.style.opacity = out.toFixed(3);
+    this.room.style.opacity = room.toFixed(3);
+    if (this.halo) { this.halo.el.style.display = this.flash ? "" : "none"; this.halo.el.style.opacity = out.toFixed(3); }
+  }
+  // 人の層のふちどり（make_layers の _BACK＝うしろの重み）のうち、部屋の絵のガラスの所（＝窓の外が見えていた所）だけの明るさの型。
+  // 人の層は窓の外を焼きこんでいるので、窓だけ光らせると髪のまわりに暗い帯が残る（12/7）→ 同じ強さでいっしょに光らせる。
+  // いま見えている服ごとに1回だけ作る（呼吸する入れ物のいちばん上・首から上の動きの上）
+  haloMask() {
+    const m = this.motion, R = this.bake.roomIt;
+    if (!m || !m.bodies || !R || !(R.day || R.night)) return;
+    const cur = m.current(), it = cur.b.item, B = it && (it.bk || it.bkn);
+    if (!B) return;
+    const key = cur.k + "|" + it.sig + "|" + R.sig;
+    if (this.halo && this.halo.key === key) return;
+    if (this.halo) this.halo.el.remove();
+    const c = document.createElement("canvas"), A = R.day || R.night, P = it.day || it.night; // P＝人の層のすけ具合（すけている所はうしろの窓の光が見えるので、そのぶん引く）
+    c.width = it.w; c.height = it.h;
+    const g = c.getContext("2d"), img = g.createImageData(it.w, it.h), D = img.data;
+    for (let k = 0; k < B.pos.length; k++) {
+      const i = B.pos[k], p = i >> 2, x = p % it.w, y = (p / it.w) | 0;
+      const X = Math.round(it.X0 + it.S * x) - R.X0, Y = Math.round(it.Y0 + it.S * y) - R.Y0;
+      const ra = X >= 0 && Y >= 0 && X < R.w && Y < R.h ? A[(Y * R.w + X) * 4 + 3] / 255 : 1;
+      const al = P ? P[i + 3] / 255 : 1; // すけている所は、うしろの光がもう少し来ているぶん強める（光の強さ 0.6 くらいで合う形）
+      const w = Math.min(1, ((B.col[k * 4 + 3] / 255) * (1 - ra) * al) / (1 - 0.6 * (1 - al)));
+      if (w > 0.01) { D[i] = 226; D[i + 1] = 232; D[i + 2] = 255; D[i + 3] = Math.round(w * 255); }
+    }
+    g.putImageData(img, 0, 0);
+    c.className = "layer thunder";
+    const [l, t, w, h] = cur.rect;
+    Object.assign(c.style, { left: l + "px", top: t + "px", width: w + "px", height: h + "px", display: "none", pointerEvents: "none" });
+    m.holder.el.appendChild(c);
+    this.halo = { key, el: c };
+  }
+  // 鳴ったとき（音がとどいたとき）：苦手なキャラはびくっ・ときどきひとこと（10 分に1回まで・いて話せるとき）
+  react(k) {
+    const pr = this.presence;
+    if (!pr || !pr.present || (pr.cur && pr.cur.away)) return;
+    const afraid = !!this.cfg.afraid;
+    if (afraid && OT.pose) OT.pose.startle();
+    if (!this.talk || Date.now() - this.lastSay < 600000 || (!afraid && k > 0)) return;
+    setTimeout(() => { if (this.talk.say("thunder") > 0) this.lastSay = Date.now(); }, afraid ? 700 : 400);
   }
 };
 
@@ -2609,6 +2733,7 @@ OT.Pose = class {
   shy() { this.go([this.c.shy, this.c.shyTilt], this.c.up * 1.6); }
   rest() { this.go([0, 0], this.c.down); }
   nod() { if (this.live) this.shots.push(["nod", this.t]); }
+  startle() { if (this.live) this.shots.push(["startle", this.t]); } // 雷でびくっ（12/7）：肩がすくんで、首が少し縮む（0.7 秒）
   laugh() { if (this.live) this.shots.push(["laugh", this.t]); }
   go(to, tau) { this.to = to; this.tau = tau; }
   // 1こまごと（src/motion.js の step から。lag＝毛先のおくれ〔秒〕）
@@ -2619,22 +2744,28 @@ OT.Pose = class {
     this.dy += (this.to[0] - this.dy) * k;
     this.ang += (this.to[1] - this.ang) * k;
     const c = this.c;
-    this.shots = this.shots.filter(([kind, t0]) => this.t - t0 < (kind === "nod" ? c.nodSec : c.laughSec * c.laughN));
+    this.shots = this.shots.filter(([kind, t0]) => this.t - t0 < (kind === "nod" ? c.nodSec : kind === "startle" ? 0.7 : c.laughSec * c.laughN));
     const h = this.head();
     this.dyS += (h.dy - this.dyS) * (1 - Math.exp(-dt / (lag || 0.7)));
   }
   // 頭：上下（点）とかたむき（度）
   head() {
     let dy = this.dy;
-    for (const [kind, t0] of this.shots) if (kind === "nod") dy += (this.c.nod * (1 - Math.cos((2 * Math.PI * (this.t - t0)) / this.c.nodSec))) / 2;
+    for (const [kind, t0] of this.shots) {
+      if (kind === "nod") dy += (this.c.nod * (1 - Math.cos((2 * Math.PI * (this.t - t0)) / this.c.nodSec))) / 2;
+      if (kind === "startle") dy += 2 * this.kick(this.t - t0); // 肩が上がるぶん、頭は少し下へ（首がすくむ）
+    }
     return { dy, ang: this.ang };
   }
+  // びくっの形：0.08 秒ですばやく上がって、0.6 秒でゆっくりもどる（0〜1）
+  kick(s) { return s < 0 || s > 0.7 ? 0 : s < 0.08 ? Math.sin((Math.PI / 2) * (s / 0.08)) : Math.pow(Math.cos((Math.PI / 2) * ((s - 0.08) / 0.62)), 2); }
   // 体：呼吸の伸び縮みに足す分（笑い）
   body() {
     if (!this.live) return 0;
     const c = this.c;
     let v = 0;
     for (const [kind, t0] of this.shots) {
+      if (kind === "startle") v += 0.0065 * this.kick(this.t - t0); // 肩がすくむ
       if (kind !== "laugh") continue;
       const s = (this.t - t0) / c.laughSec;
       v += (c.laugh * (1 - s / c.laughN) * (1 - Math.cos(2 * Math.PI * s))) / 2;
@@ -3069,6 +3200,38 @@ Object.assign(OT.Sound.prototype, {
     out.connect(this.bus.amb);
     s.start(t, Math.random()); s.stop(t + 0.08);
     this.later("rainTick", 80 + Math.random() * 500 / rain, () => this.rainTick());
+  },
+  // 雷（12/7・src/thunder.js から）：delay 秒あとにゴロゴロ。power＝1 近い（バリッと割れる音つき）〜 0.3 遠い（低くこもる）
+  // 白い音を低くこもらせて、ころがるように大きさをゆらす（4〜7 秒）。pan＝窓のほう
+  thunder(power, delay, pan) {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime + delay, len = 4 + power * 2 + Math.random() * 1.5;
+    const p = c.createStereoPanner ? c.createStereoPanner() : null;
+    if (p) { p.pan.value = pan || 0; p.connect(this.bus.amb); }
+    const dst = p || this.bus.amb;
+    // ゴロゴロ：こもった低い音。大きさは、はじめにふくらんで、ころがりながら小さく
+    const s = this.src(9), lp = c.createBiquadFilter(), lp2 = c.createBiquadFilter(), g = c.createGain();
+    lp.type = lp2.type = "lowpass"; lp.frequency.value = lp2.frequency.value = 90 + 160 * power;
+    const n = 64, curve = new Float32Array(n), peak = 0.55 * power;
+    let wob = 1;
+    for (let i = 0; i < n; i++) {
+      const x = i / (n - 1), env = Math.min(1, x / 0.06) * Math.pow(1 - x, 1.6);
+      if (i % 6 === 0) wob = 0.55 + Math.random() * 0.45; // ころがる
+      curve[i] = Math.max(0.0001, peak * env * wob);
+    }
+    curve[0] = 0.0001;
+    g.gain.value = 0.0001; // 曲線と同じ時刻にほかの予約を入れない（重なると止まる端末がある）
+    g.gain.setValueCurveAtTime(curve, t, len);
+    s.connect(lp).connect(lp2).connect(g).connect(dst);
+    s.start(t, Math.random()); s.stop(t + len + 0.1);
+    // バリッ：近いときだけ、高めの音を短く
+    if (power >= 0.9) {
+      const k = this.src(1), bp = c.createBiquadFilter(), kg = c.createGain();
+      bp.type = "bandpass"; bp.frequency.value = 900; bp.Q.value = 0.6;
+      this.env(kg, t - 0.05, 0.005, 0.22, 0.35);
+      k.connect(bp).connect(kg).connect(dst);
+      k.start(t - 0.05, Math.random()); k.stop(t + 0.5);
+    }
   },
   // 季節の音の見まわり（数秒ごと）
   ambient() {
@@ -4145,7 +4308,7 @@ OT.Panel = class {
         <div class="row col"><span>季節のためし <b data-season-now></b></span>
           <div class="seg" data-season><button type="button" data-v="">いま</button><button type="button" data-v="spring">春</button><button type="button" data-v="summer">夏</button><button type="button" data-v="autumn">秋</button><button type="button" data-v="winter">冬</button></div></div>
         <div class="row col"><span>天気のためし</span>
-          <div class="seg" data-weather><button type="button" data-v="">いま</button><button type="button" data-v="clear">晴れ</button><button type="button" data-v="cloudy">くもり</button><button type="button" data-v="rain">雨</button><button type="button" data-v="snow">雪</button></div></div>
+          <div class="seg" data-weather><button type="button" data-v="">いま</button><button type="button" data-v="clear">晴れ</button><button type="button" data-v="cloudy">くもり</button><button type="button" data-v="rain">雨</button><button type="button" data-v="snow">雪</button><button type="button" data-v="thunder">雷</button></div></div>
         <p class="note" data-weather-day></p>
         <div class="row col" data-face><span>表情のためし</span>
           <div class="btns"><button type="button" data-look>こっちを見る</button><button type="button" data-talk>話す</button></div>
@@ -4308,9 +4471,9 @@ OT.setup = (root, cfg, done) => {
 
 // ---- chars（キャラの一覧。データは assets/ の char-*.js）
 OT.CHARS = {
-"ch01": { name: "しおり", src: "assets/char-ch01.107f024217.js" },
-"ch02": { name: "こはる", src: "assets/char-ch02.6c00844e91.js" },
-"ch03": { name: "あおい", src: "assets/char-ch03.cf15885e8e.js" }
+"ch01": { name: "しおり", src: "assets/char-ch01.2da7a3834e.js" },
+"ch02": { name: "こはる", src: "assets/char-ch02.d7b30eeee7.js" },
+"ch03": { name: "あおい", src: "assets/char-ch03.fe48394aae.js" }
 };
 OT.BGM_PARTS = {"bpm":72,"loopPad":0.5,"notes":{"piano":{"roots":[48,51,54,57,60,63,66,69,72,75,78,81,84,87],"db":[-20.4,-19.7,-20.4,-19.2,-23.1,-23.3,-19.1,-17.1,-23.1,-23.7,-19.9,-23.6,-28.3,-26.7],"files":["assets/n48.fa9b2ba932.mp3","assets/n51.eddd4e23aa.mp3","assets/n54.f4e2fde8d0.mp3","assets/n57.f2e1730534.mp3","assets/n60.13d9348687.mp3","assets/n63.1f07597083.mp3","assets/n66.06f04ac3a9.mp3","assets/n69.888b47e3ec.mp3","assets/n72.30452db0a2.mp3","assets/n75.23ff978a93.mp3","assets/n78.b63a6fc722.mp3","assets/n81.caa231caa9.mp3","assets/n84.af7d21d3aa.mp3","assets/n87.daa39659fd.mp3"]},"ep":{"roots":[48,51,54,57,60,63,66,69,72,75,78,81,84,87],"db":[-19.8,-18,-18.8,-18.7,-19.5,-19,-18.4,-16.8,-21,-21.9,-14.7,-17.6,-22.3,-17.8],"files":["assets/n48.2a61215174.mp3","assets/n51.723b8e9b62.mp3","assets/n54.1f13145fc1.mp3","assets/n57.c5fbda6add.mp3","assets/n60.934d863c79.mp3","assets/n63.969633339a.mp3","assets/n66.52ac441717.mp3","assets/n69.85d0db9791.mp3","assets/n72.14024b0a5c.mp3","assets/n75.38146c29be.mp3","assets/n78.2fb17af0ba.mp3","assets/n81.d298b83a29.mp3","assets/n84.8106608a51.mp3","assets/n87.7b81991039.mp3"]},"celesta":{"roots":[81,83,86,88,90,93],"db":[-18.9,-24.1,-21.1,-21.4,-20.4,-22.1],"files":["assets/n81.c607986183.mp3","assets/n83.d98714a5df.mp3","assets/n86.4f3d8a65ee.mp3","assets/n88.20d6bbf1a3.mp3","assets/n90.d2398d765f.mp3","assets/n93.be0c982587.mp3"]},"vibes":{"roots":[81,83,86,88,90,93],"db":[-20.7,-22.6,-21.3,-22.2,-20.4,-21.9],"files":["assets/n81.ad60a42376.mp3","assets/n83.d4e61100c3.mp3","assets/n86.78470533f6.mp3","assets/n88.419157728f.mp3","assets/n90.51821ea4e6.mp3","assets/n93.2c4da04b5e.mp3"]}},"loops":{"pad_day":{"file":"assets/pad_day.49f10ff50f.mp3","cycle":53.333333333333336},"pad_night":{"file":"assets/pad_night.4a3744caa0.mp3","cycle":53.333333333333336},"break":{"file":"assets/break.3ca90374bf.mp3","cycle":53.333333333333336},"rhythm":{"file":"assets/rhythm.26286bb0ac.mp3","cycle":80}}};
 // ---- src/main.js
@@ -4385,6 +4548,7 @@ OT.start = () => {
     if (what === "weather" && presence.present && !(presence.cur && presence.cur.away) && !pomo.focusing()) talk.say("weather", { weather: now, was });
     sound.weather();
   });
+  const thunder = new OT.Thunder(st, scene, { sound, talk, presence, motion }); // 雷（src/thunder.js・12/7）：雨の日のときどき・窓の外がピカッ
   const bgm = new OT.Bgm(sound, daylight, pomo); // BGM（ポモドーロの波・昼夜でまぜる。src/bgm.js）
   const tasks = new OT.Tasks();
   const memory = new OT.Memory(lifeCfg.memory, life); // 覚えている話（src/memory.js）
@@ -4420,6 +4584,7 @@ OT.start = () => {
     if (presence.present) { st.breathe(dt); if (motion) motion.step(dt); } // いないあいだは呼吸も動きも止める
     OT.stepTweens(dt);
     OT.wind.step(dt); // 花びら・陽だまり・空気の粒が同じ風で動く
+    thunder.step(dt);
     for (const f of fx) f.step(dt);
     frames++;
     const now = performance.now();
@@ -4442,7 +4607,7 @@ OT.start = () => {
   OT.setup(root, lifeCfg, () => { presence.start(true); bond.start(); }); // はじめて開いたときは、関係性と起きる・寝る時刻を聞いてから
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
   if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
-  OT.debug = { world, st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, memory, wardrobe, motion };
+  OT.debug = { world, st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, memory, wardrobe, motion, thunder };
 };
 
 OT.boot = () => {

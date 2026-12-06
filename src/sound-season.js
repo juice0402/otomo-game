@@ -33,6 +33,38 @@ Object.assign(OT.Sound.prototype, {
     s.start(t, Math.random()); s.stop(t + 0.08);
     this.later("rainTick", 80 + Math.random() * 500 / rain, () => this.rainTick());
   },
+  // 雷（12/7・src/thunder.js から）：delay 秒あとにゴロゴロ。power＝1 近い（バリッと割れる音つき）〜 0.3 遠い（低くこもる）
+  // 白い音を低くこもらせて、ころがるように大きさをゆらす（4〜7 秒）。pan＝窓のほう
+  thunder(power, delay, pan) {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime + delay, len = 4 + power * 2 + Math.random() * 1.5;
+    const p = c.createStereoPanner ? c.createStereoPanner() : null;
+    if (p) { p.pan.value = pan || 0; p.connect(this.bus.amb); }
+    const dst = p || this.bus.amb;
+    // ゴロゴロ：こもった低い音。大きさは、はじめにふくらんで、ころがりながら小さく
+    const s = this.src(9), lp = c.createBiquadFilter(), lp2 = c.createBiquadFilter(), g = c.createGain();
+    lp.type = lp2.type = "lowpass"; lp.frequency.value = lp2.frequency.value = 90 + 160 * power;
+    const n = 64, curve = new Float32Array(n), peak = 0.55 * power;
+    let wob = 1;
+    for (let i = 0; i < n; i++) {
+      const x = i / (n - 1), env = Math.min(1, x / 0.06) * Math.pow(1 - x, 1.6);
+      if (i % 6 === 0) wob = 0.55 + Math.random() * 0.45; // ころがる
+      curve[i] = Math.max(0.0001, peak * env * wob);
+    }
+    curve[0] = 0.0001;
+    g.gain.value = 0.0001; // 曲線と同じ時刻にほかの予約を入れない（重なると止まる端末がある）
+    g.gain.setValueCurveAtTime(curve, t, len);
+    s.connect(lp).connect(lp2).connect(g).connect(dst);
+    s.start(t, Math.random()); s.stop(t + len + 0.1);
+    // バリッ：近いときだけ、高めの音を短く
+    if (power >= 0.9) {
+      const k = this.src(1), bp = c.createBiquadFilter(), kg = c.createGain();
+      bp.type = "bandpass"; bp.frequency.value = 900; bp.Q.value = 0.6;
+      this.env(kg, t - 0.05, 0.005, 0.22, 0.35);
+      k.connect(bp).connect(kg).connect(dst);
+      k.start(t - 0.05, Math.random()); k.stop(t + 0.5);
+    }
+  },
   // 季節の音の見まわり（数秒ごと）
   ambient() {
     if (!this.on) return;

@@ -69,6 +69,7 @@ OT.start = () => {
     if (what === "weather" && presence.present && !(presence.cur && presence.cur.away) && !pomo.focusing()) talk.say("weather", { weather: now, was });
     sound.weather();
   });
+  const thunder = new OT.Thunder(st, scene, { sound, talk, presence, motion }); // 雷（src/thunder.js・12/7）：雨の日のときどき・窓の外がピカッ
   const bgm = new OT.Bgm(sound, daylight, pomo); // BGM（ポモドーロの波・昼夜でまぜる。src/bgm.js）
   const tasks = new OT.Tasks();
   const memory = new OT.Memory(lifeCfg.memory, life); // 覚えている話（src/memory.js）
@@ -104,6 +105,7 @@ OT.start = () => {
     if (presence.present) { st.breathe(dt); if (motion) motion.step(dt); } // いないあいだは呼吸も動きも止める
     OT.stepTweens(dt);
     OT.wind.step(dt); // 花びら・陽だまり・空気の粒が同じ風で動く
+    thunder.step(dt);
     for (const f of fx) f.step(dt);
     frames++;
     const now = performance.now();
@@ -126,7 +128,7 @@ OT.start = () => {
   OT.setup(root, lifeCfg, () => { presence.start(true); bond.start(); }); // はじめて開いたときは、関係性と起きる・寝る時刻を聞いてから
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
   if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
-  OT.debug = { world, st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, memory, wardrobe, motion };
+  OT.debug = { world, st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, memory, wardrobe, motion, thunder };
 };
 
 OT.boot = () => {

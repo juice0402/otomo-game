@@ -22,6 +22,7 @@ OT.Pose = class {
   shy() { this.go([this.c.shy, this.c.shyTilt], this.c.up * 1.6); }
   rest() { this.go([0, 0], this.c.down); }
   nod() { if (this.live) this.shots.push(["nod", this.t]); }
+  startle() { if (this.live) this.shots.push(["startle", this.t]); } // 雷でびくっ（12/7）：肩がすくんで、首が少し縮む（0.7 秒）
   laugh() { if (this.live) this.shots.push(["laugh", this.t]); }
   go(to, tau) { this.to = to; this.tau = tau; }
   // 1こまごと（src/motion.js の step から。lag＝毛先のおくれ〔秒〕）
@@ -32,22 +33,28 @@ OT.Pose = class {
     this.dy += (this.to[0] - this.dy) * k;
     this.ang += (this.to[1] - this.ang) * k;
     const c = this.c;
-    this.shots = this.shots.filter(([kind, t0]) => this.t - t0 < (kind === "nod" ? c.nodSec : c.laughSec * c.laughN));
+    this.shots = this.shots.filter(([kind, t0]) => this.t - t0 < (kind === "nod" ? c.nodSec : kind === "startle" ? 0.7 : c.laughSec * c.laughN));
     const h = this.head();
     this.dyS += (h.dy - this.dyS) * (1 - Math.exp(-dt / (lag || 0.7)));
   }
   // 頭：上下（点）とかたむき（度）
   head() {
     let dy = this.dy;
-    for (const [kind, t0] of this.shots) if (kind === "nod") dy += (this.c.nod * (1 - Math.cos((2 * Math.PI * (this.t - t0)) / this.c.nodSec))) / 2;
+    for (const [kind, t0] of this.shots) {
+      if (kind === "nod") dy += (this.c.nod * (1 - Math.cos((2 * Math.PI * (this.t - t0)) / this.c.nodSec))) / 2;
+      if (kind === "startle") dy += 2 * this.kick(this.t - t0); // 肩が上がるぶん、頭は少し下へ（首がすくむ）
+    }
     return { dy, ang: this.ang };
   }
+  // びくっの形：0.08 秒ですばやく上がって、0.6 秒でゆっくりもどる（0〜1）
+  kick(s) { return s < 0 || s > 0.7 ? 0 : s < 0.08 ? Math.sin((Math.PI / 2) * (s / 0.08)) : Math.pow(Math.cos((Math.PI / 2) * ((s - 0.08) / 0.62)), 2); }
   // 体：呼吸の伸び縮みに足す分（笑い）
   body() {
     if (!this.live) return 0;
     const c = this.c;
     let v = 0;
     for (const [kind, t0] of this.shots) {
+      if (kind === "startle") v += 0.0065 * this.kick(this.t - t0); // 肩がすくむ
       if (kind !== "laugh") continue;
       const s = (this.t - t0) / c.laughSec;
       v += (c.laugh * (1 - s / c.laughN) * (1 - Math.cos(2 * Math.PI * s))) / 2;
