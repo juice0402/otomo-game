@@ -373,6 +373,7 @@
     "_note": "服（src/wardrobe.js）。base＝いつもの服（人の層そのまま）。ほかは人の層と同じ入れ物に重ねる1枚（夜の版は <ID>_NIGHT）。when＝着る時間（after_bath＝お風呂のあとから朝の身じたくまで）・season＝その季節の昼の服（季節の絵ができたら）。絵がまだない服はビルドがとばす",
     "on": "CH03_READ_BASE",
     "list": {
+      "roomwear": {"id": "CH03_READ_ROOMWEAR", "label": "夜の部屋着（くすんだ青のパジャマ）", "when": "after_bath"},
       "summer": {"id": "CH03_READ_SUMMER", "label": "夏のリネンシャツ", "season": "summer"},
       "autumn": {"id": "CH03_READ_AUTUMN", "label": "秋のボルドーのニット", "season": "autumn"},
       "winter": {"id": "CH03_READ_WINTER", "label": "冬の白のケーブルニット", "season": "winter"}

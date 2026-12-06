@@ -1954,6 +1954,51 @@
         404,
         436
       ]
+    },
+    "CH03_READ_ROOMWEAR": {
+      "file": "CH03_READ_ROOMWEAR.png",
+      "anchor": [
+        504,
+        20,
+        737,
+        909
+      ]
+    },
+    "CH03_READ_ROOMWEAR_BACK": {
+      "file": "CH03_READ_ROOMWEAR_BACK.png",
+      "anchor": [
+        504,
+        20,
+        737,
+        909
+      ]
+    },
+    "CH03_READ_ROOMWEAR_RIM": {
+      "file": "CH03_READ_ROOMWEAR_RIM.png",
+      "anchor": [
+        504,
+        20,
+        737,
+        909
+      ]
+    },
+    "CH03_READ_ROOMWEAR_BACKN": {
+      "file": "CH03_READ_ROOMWEAR_BACKN.png",
+      "anchor": [
+        504,
+        20,
+        737,
+        909
+      ]
+    },
+    "CH03_READ_ROOMWEAR_NIGHT": {
+      "file": "CH03_READ_ROOMWEAR_NIGHT.png",
+      "anchor": [
+        504,
+        20,
+        737,
+        909
+      ]
     }
   }
 }
