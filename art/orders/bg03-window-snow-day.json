@@ -1,0 +1,14 @@
+{
+  "about": "あおいの窓の外の季節と天気（12/6・docs/recipe.md の「季節・天気」と同じ順。夜の窓で構図がずれたので「同じ絵」をはっきり書く）",
+  "name": "bg03-window-snow-day",
+  "kind": "bg",
+  "char": "ch03",
+  "date": "2026-12-06",
+  "title": "あおいの窓の外・雪の昼",
+  "from": "bg03-window-winter-cloudy",
+  "from_note": "あおいの窓の外（Claude の点検で合格）",
+  "refs": [],
+  "change": "うすく雪をつもらせる（ビルの屋上・はだかの枝・常緑の木・道）・降っている雪はなし",
+  "english": "Edit this image. This is the SAME picture, not a new picture: keep every building, every window grid, every tower, every tree trunk, every branch and every leaf cluster exactly where it is, with exactly the same shapes and outlines, at the same camera angle, perspective and scale. If the original and the result are overlaid and toggled, nothing may move or change shape. Do not add, remove, move or redraw any building or tree. Add only a thin, fresh layer of snow: soft white snow lying on the flat rooftops and ledges of the buildings, along the bare branches, on the few evergreen trees, and on the ground and streets seen between the trees. No falling snowflakes in the air. Keep the soft overcast light and the pale grey sky.",
+  "check": "冬のくもりの絵と重ねて交互に出しても、ビル・木が動かない／雪はうすく屋上と枝と地面だけ／降っている雪がない／字がない"
+}

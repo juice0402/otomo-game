@@ -1882,6 +1882,15 @@
         404,
         436
       ]
+    },
+    "BG03_WINDOW_WINTER_CLOUDY": {
+      "file": "BG03_WINDOW_WINTER_CLOUDY.png",
+      "anchor": [
+        1098,
+        138,
+        404,
+        436
+      ]
     }
   }
 }
