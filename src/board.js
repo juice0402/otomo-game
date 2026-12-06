@@ -1,114 +1,157 @@
-// 作業の板：ポモドーロと「今日のこと」（タスク）。右下の小さなボタンから。ふだんは閉じたまま（仕様書 §7：通常画面を圧迫しない）
-OT.sheets = []; // 右下から開く板（設定・作業の板）。1つ開いたら、ほかは閉じる
-OT.openSheet = (me) => OT.sheets.forEach((s) => s !== me && s.toggle(false));
+// 作業の板：ポモドーロ（輪の時計）と「今日のこと」（タスク）。右下のタイマーのボタンから。ふだんは閉じたまま（仕様書 §7：通常画面を圧迫しない）
+// 12/7 しょーくん「登録も見やすくわかりやすく」：右からすべりこむ板（src/sheet.js）・足す欄は1行（時刻は時計のボタンで）・終えたら丸に印と線が引かれてから下へ
+const R = 54, RING = 2 * Math.PI * R; // 輪の長さ
 
-OT.Board = class {
+OT.Board = class extends OT.Sheet {
   constructor(root, pomo, tasks) {
+    super(root, { cls: "board", btn: "board-btn", label: "タイマーと今日のこと", title: "今日のこと" });
     this.pomo = pomo;
     this.tasks = tasks;
-    this.btn = OT.el("button", "board-btn", root);
-    this.btn.setAttribute("aria-label", "ポモドーロと今日のこと");
-    this.box = OT.el("div", "panel board", root);
-    this.box.hidden = true;
-    this.box.innerHTML = `
-      <section class="pomo">
-        <div class="row"><span data-ph>ポモドーロ</span><b class="pomo-time" data-pt></b></div>
-        <div class="btns"><button type="button" data-go>はじめる</button><button type="button" data-pause>とめる</button><button type="button" data-stop>やめる</button></div>
+    this.body.innerHTML = `
+      <section class="timer cascade" aria-label="ポモドーロ">
+        <div class="ring-wrap">
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="${R}"/><circle class="ring-fg" cx="60" cy="60" r="${R}" stroke-dasharray="${RING.toFixed(1)}" data-rf/></svg>
+          <div class="ring-text"><span class="ring-phase" data-ph></span><b class="ring-time" data-pt></b><span class="ring-dots" data-dots></span></div>
+        </div>
+        <div class="timer-btns"><button type="button" class="btn-main" data-go></button><button type="button" data-pause>一時停止</button><button type="button" data-stop>やめる</button></div>
         <p class="note" data-pn></p>
-        <details class="lens"><summary>長さを変える</summary>
-          <label class="row"><span>集中</span><span><input type="number" min="5" max="90" step="5" data-l="focus"> 分</span></label>
-          <label class="row"><span>休憩</span><span><input type="number" min="1" max="30" data-l="short"> 分</span></label>
-          <label class="row"><span>長い休憩</span><span><input type="number" min="5" max="60" step="5" data-l="long"> 分</span></label>
-          <label class="row"><span>長い休憩は</span><span><input type="number" min="2" max="8" data-l="every"> 回ごと</span></label>
+        <details class="lens"><summary>時間を変える</summary>
+          <div class="step" data-l="focus" data-min="5" data-max="90" data-d="5"><span>集中</span><span class="step-ctl"><button type="button" data-d="-1" aria-label="短く">−</button><b></b><button type="button" data-d="1" aria-label="長く">＋</button></span></div>
+          <div class="step" data-l="short" data-min="1" data-max="30" data-d="1"><span>休憩</span><span class="step-ctl"><button type="button" data-d="-1" aria-label="短く">−</button><b></b><button type="button" data-d="1" aria-label="長く">＋</button></span></div>
+          <div class="step" data-l="long" data-min="5" data-max="60" data-d="5"><span>長い休憩</span><span class="step-ctl"><button type="button" data-d="-1" aria-label="短く">−</button><b></b><button type="button" data-d="1" aria-label="長く">＋</button></span></div>
+          <div class="step" data-l="every" data-min="2" data-max="8" data-d="1"><span>長い休憩は</span><span class="step-ctl"><button type="button" data-d="-1" aria-label="少なく">−</button><b></b><button type="button" data-d="1" aria-label="多く">＋</button></span></div>
         </details>
       </section>
       <section class="todo">
-        <div class="row"><span>今日のこと</span><b data-count></b></div>
-        <form class="todo-add" data-add><input type="text" maxlength="60" placeholder="やることを書く" data-name aria-label="やること"><input type="time" data-time aria-label="時刻（なくてもよい）"><button type="submit">足す</button></form>
-        <ul class="todo-list" data-list></ul>
+        <div class="cascade">
+          <div class="sec-head"><h3>やること</h3><span data-count></span></div>
+          <form class="todo-add" data-add>
+            <input type="text" maxlength="60" placeholder="やることを書く" enterkeyhint="done" data-name aria-label="やること">
+            <span class="add-time"><input type="time" data-time aria-label="時刻（なくてもよい）"></span>
+            <button type="button" class="add-clock" data-clock aria-label="時刻をつける"></button>
+            <button type="submit" class="add-go" aria-label="足す"></button>
+          </form>
+          <p class="todo-hint" data-hint>時刻をつけると、その時間に声をかけます</p>
+        </div>
+        <ul class="todo-list cascade" data-list></ul>
         <p class="note" data-later></p>
       </section>`;
-    this.q = (s) => this.box.querySelector(s);
     this.open = null; // 操作を開いているタスク
-    this.btn.addEventListener("click", (e) => { e.stopPropagation(); this.toggle(); });
-    root.addEventListener("click", (e) => { if (!this.box.hidden && !e.composedPath().includes(this.box) && e.target !== this.btn) this.toggle(false); }); // 中で書きなおした所を押しても閉じない
-    OT.sheets.push(this);
+    this.fresh = null; // いま足したタスク（右から出す）
 
     this.q("[data-go]").addEventListener("click", () => (pomo.run ? pomo.resume() : pomo.start()));
     this.q("[data-pause]").addEventListener("click", () => pomo.pause());
     this.q("[data-stop]").addEventListener("click", () => pomo.stop());
-    this.box.querySelectorAll("[data-l]").forEach((inp) => {
-      inp.value = pomo.cfg[inp.dataset.l];
-      inp.addEventListener("change", () => {
-        const v = Math.round(+inp.value);
-        if (v >= +inp.min && v <= +inp.max) { pomo.cfg[inp.dataset.l] = v; pomo.save(); pomo.render(); } else inp.value = pomo.cfg[inp.dataset.l];
+    this.box.querySelectorAll(".step").forEach((row) => {
+      row.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        const k = row.dataset.l, v = pomo.cfg[k] + +b.dataset.d * +row.dataset.d;
+        if (v < +row.dataset.min || v > +row.dataset.max) return;
+        pomo.cfg[k] = v;
+        pomo.save();
+        pomo.render();
+        this.renderSteps();
       });
     });
     pomo.hooks.push(() => this.renderPomo());
 
-    this.q("[data-add]").addEventListener("submit", (e) => {
+    const form = this.q("[data-add]"), name = this.q("[data-name]"), time = this.q("[data-time]");
+    this.q("[data-clock]").addEventListener("click", () => {
+      const on = !form.classList.contains("with-time");
+      form.classList.toggle("with-time", on);
+      if (on) { time.focus(); try { time.showPicker && time.showPicker(); } catch (e) { /* 出せない端末はそのまま */ } }
+      else time.value = "";
+    });
+    form.addEventListener("submit", (e) => {
       e.preventDefault();
-      tasks.add(this.q("[data-name]").value, this.q("[data-time]").value);
-      this.q("[data-name]").value = "";
-      this.q("[data-time]").value = "";
+      const t = tasks.add(name.value, time.value);
+      if (!t) { name.focus(); form.classList.add("is-empty"); setTimeout(() => form.classList.remove("is-empty"), 400); return; }
+      this.fresh = t.id;
+      this.renderTasks();
+      name.value = "";
+      time.value = "";
+      form.classList.remove("with-time");
     });
     this.q("[data-list]").addEventListener("click", (e) => this.act(e));
     this.q("[data-list]").addEventListener("change", (e) => this.act(e));
     tasks.hooks.push((how) => how === "change" && this.renderTasks());
-    this.renderPomo();
-    this.renderTasks();
   }
-  toggle(force) {
-    const show = force == null ? this.box.hidden : !!force;
-    if (show) OT.openSheet(this);
-    this.box.hidden = !show;
-    this.btn.classList.toggle("is-open", show);
-    if (show) { this.renderPomo(); this.renderTasks(); }
+  onOpen() { this.renderPomo(); this.renderSteps(); this.renderTasks(); }
+  renderSteps() {
+    this.box.querySelectorAll(".step").forEach((row) => {
+      const k = row.dataset.l, v = this.pomo.cfg[k];
+      row.querySelector("b").textContent = k === "every" ? `${v} 回ごと` : `${v} 分`;
+    });
   }
   renderPomo() {
     if (this.box.hidden) return;
-    const p = this.pomo, r = p.run;
-    this.q("[data-ph]").textContent = r ? `ポモドーロ ・ ${p.name()}` : "ポモドーロ";
+    const p = this.pomo, r = p.run, paused = !!(r && r.left != null);
+    const phase = r ? r.phase : "focus";
+    this.box.classList.toggle("is-break", phase !== "focus");
+    this.box.classList.toggle("is-paused", paused);
+    this.q("[data-ph]").textContent = r ? p.name() : "集中";
     this.q("[data-pt]").textContent = p.text();
-    const paused = r && r.left != null;
-    this.q("[data-go]").textContent = !r ? "はじめる" : paused ? "つづける" : "はじめる";
-    this.q("[data-go]").disabled = !!(r && !paused);
-    this.q("[data-pause]").disabled = !r || paused;
-    this.q("[data-stop]").disabled = !r;
-    this.q("[data-pn]").textContent = r ? `終えた集中 ${r.n} 回（${p.cfg.every} 回ごとに長い休憩）` : `集中 ${p.cfg.focus} 分 → 休憩 ${p.cfg.short} 分。集中のあいだは、話しかけません`;
+    const frac = r ? 1 - p.left() / p.len(phase) : 0;
+    this.q("[data-rf]").style.strokeDashoffset = (RING * (1 - OT.clamp(frac, 0, 1))).toFixed(1);
+    const every = p.cfg.every, done = r ? r.n % every : 0;
+    const dots = this.q("[data-dots]");
+    if (dots.childElementCount !== every) dots.innerHTML = "<i></i>".repeat(every);
+    [...dots.children].forEach((d, i) => d.classList.toggle("on", i < done));
+    // ボタンは2つまで：はじめる ／ 一時停止・やめる ／ つづける・やめる
+    const go = this.q("[data-go]");
+    go.textContent = paused ? "つづける" : "はじめる";
+    go.hidden = !!(r && !paused);
+    this.q("[data-pause]").hidden = !r || paused;
+    this.q("[data-stop]").hidden = !r;
+    this.q("[data-pn]").textContent = r ? `${every} 回ごとに長い休憩` : `集中 ${p.cfg.focus} 分と休憩 ${p.cfg.short} 分をくり返します。集中のあいだは話しかけません`;
   }
   renderTasks() {
     if (this.box.hidden) return;
-    const list = this.tasks.today(), ul = this.q("[data-list]");
+    const T = this.tasks, list = T.today(), ul = this.q("[data-list]"), cur = T.current();
     const left = list.filter((t) => !t.done).length;
-    this.q("[data-count]").textContent = list.length ? `のこり ${left}` : "";
+    this.q("[data-count]").textContent = list.length ? (left ? `のこり ${left}` : "ぜんぶ終わりました") : "";
+    this.q("[data-hint]").hidden = list.length > 2;
     ul.textContent = "";
-    if (!list.length) { const li = OT.el("li", "todo-empty", ul); li.textContent = "まだありません。時刻を入れると、その時間にお知らせします"; }
+    if (!list.length) {
+      const li = OT.el("li", "todo-empty", ul);
+      li.textContent = "まだありません。今日やることを、ひとつ書いてみましょう";
+    }
     for (const t of list) {
-      const li = OT.el("li", "todo-item" + (t.done ? " is-done" : ""), ul);
+      const now = cur && cur.id === t.id;
+      const li = OT.el("li", "todo-item" + (t.done ? " is-done" : "") + (now ? " is-now" : "") + (this.fresh === t.id ? " is-new" : ""), ul);
       li.dataset.id = t.id;
-      li.innerHTML = `<label class="todo-main"><input type="checkbox" data-do="toggle"${t.done ? " checked" : ""}><span class="todo-name"></span></label><span class="todo-time"></span><button type="button" class="todo-more" data-do="more" aria-label="ほかの操作">…</button>`;
+      li.innerHTML = `<button type="button" class="todo-check" data-do="toggle" aria-pressed="${t.done}" aria-label="${t.done ? "終わっていないにもどす" : "終わった"}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></button><button type="button" class="todo-text" data-do="more"><span class="todo-name"></span><span class="todo-meta"></span></button><button type="button" class="todo-more" data-do="more" aria-label="ほかの操作" aria-expanded="${this.open === t.id}"></button>`;
       li.querySelector(".todo-name").textContent = t.name;
-      li.querySelector(".todo-time").textContent = t.time ? `${t.time}${t.notify === false ? "" : " ♪"}` : "";
+      const meta = [now && !t.done ? "いまやること" : "", t.time ? `${t.time}${t.notify === false ? "" : " に声をかけます"}` : "", t.carried && !t.done ? "前の日から" : ""].filter(Boolean);
+      li.querySelector(".todo-meta").textContent = meta.join("　");
       if (this.open === t.id) {
+        li.classList.add("is-open");
         const a = OT.el("div", "todo-acts", li);
-        a.innerHTML = `<input type="time" data-do="time" aria-label="時刻"><label><input type="checkbox" data-do="notify"${t.notify === false ? "" : " checked"}> お知らせ</label><button type="button" data-do="tomorrow">明日へ</button><button type="button" data-do="remove">消す</button>`;
+        a.innerHTML = `<input type="time" data-do="time" aria-label="時刻"><label class="todo-bell"><input type="checkbox" data-do="notify"${t.notify === false ? "" : " checked"}><span>声をかける</span></label>${t.done || now ? "" : '<button type="button" data-do="pin">いまやる</button>'}<button type="button" data-do="tomorrow">明日へ</button><button type="button" class="danger" data-do="remove">消す</button>`;
         a.querySelector('[data-do="time"]').value = t.time || "";
       }
     }
-    const later = this.tasks.later().length;
+    this.fresh = null;
+    const later = T.later().length;
     this.q("[data-later]").textContent = later ? `明日からのこと ${later} こ` : "";
   }
   act(e) {
     const el = e.target.closest("[data-do]"), li = e.target.closest("[data-id]");
     if (!el || !li) return;
     const id = li.dataset.id, what = el.dataset.do, T = this.tasks;
-    if (e.type === "click" && (what === "time" || what === "notify" || what === "toggle")) return; // 変えたときに（change）
-    if (what === "toggle") T.toggle(id);
-    else if (what === "more") { this.open = this.open === id ? null : id; this.renderTasks(); }
+    if (e.type === "click" && (what === "time" || what === "notify")) return; // 変えたときに（change）
+    if (e.type === "change" && what !== "time" && what !== "notify") return;
+    const later = (cls, ms, f) => { li.classList.add(cls); setTimeout(f, OT.reduced() ? 0 : ms); };
+    if (what === "toggle") {
+      const t = T.get(id);
+      if (t && !t.done) later("is-checking", 520, () => T.toggle(id)); // 丸に印・線が引かれてから下へ
+      else T.toggle(id);
+    } else if (what === "more") { this.open = this.open === id ? null : id; this.renderTasks(); }
     else if (what === "time") T.setTime(id, el.value);
     else if (what === "notify") T.setNotify(id, el.checked);
-    else if (what === "tomorrow") { this.open = null; T.toTomorrow(id); }
-    else if (what === "remove") { this.open = null; T.remove(id); }
+    else if (what === "pin") { this.open = null; T.setPin(id); }
+    else if (what === "tomorrow") { this.open = null; later("is-leaving", 240, () => T.toTomorrow(id)); }
+    else if (what === "remove") { this.open = null; later("is-leaving", 240, () => T.remove(id)); }
   }
 };

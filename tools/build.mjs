@@ -13,7 +13,7 @@ const ASSETS = P("assets");
 const JS = [
   "src/core.js", "src/data/daylight.js", "src/data/rhythm.js", "src/world.js", "src/bake.js", "src/bake-world.js", "src/stage.js", "src/fx.js", "src/rain.js", "src/thunder.js", "src/light.js", "src/trees.js", "src/blink.js", "src/face.js", "src/gaze.js",
   "src/daylight.js", "src/clock.js", "src/life.js", "src/presence.js", "src/talk.js", "src/memory.js", "src/wardrobe.js", "src/pose.js", "src/motion.js", "src/sound.js", "src/sound-season.js", "src/bgm-score.js", "src/bgm.js", "src/bgm-play.js", "src/pomodoro.js", "src/tasks.js", "src/bond.js",
-  "src/board.js", "src/panel-life.js", "src/panel.js", "src/setup.js",
+  "src/logo.js", "src/sheet.js", "src/board.js", "src/now-chip.js", "src/panel-life.js", "src/panel.js", "src/setup.js",
 ];
 // キャラ（12/3 こはる・あおい）：chars/<キャラ>/ の scene.json（場面）・life.json（生活）・lines.json（台本・形は docs/lines.md）。
 // 人の層（scene の breath の層）が layers.json にあって、生活と台本があるキャラだけ入れる（絵がそろうまでは出さない）
@@ -135,7 +135,11 @@ function bgmParts() {
 }
 
 const font = asset("art/fonts/shippori-mincho-500-digits.woff2");
-const css = readFileSync(P("src/style.css"), "utf8").replace("{{FONT}}", font);
+// 見た目：style.css（舞台・時計）＋ sheet.css（右から出る板・今のこと・はじまりのロゴ＝12/7）。ロゴの字は2つのフォントの「むかいの席」「Across the Desk」だけ（OFL）
+const css = ["src/style.css", "src/sheet.css"].map((f) => readFileSync(P(f), "utf8")).join("\n")
+  .replace("{{FONT}}", font)
+  .replace("{{LOGO_JA}}", asset("art/fonts/shippori-mincho-500-logo.woff2"))
+  .replace("{{LOGO_EN}}", asset("art/fonts/eb-garamond-italic-logo.woff2"));
 const js = [
   ...JS.map((f) => `// ---- ${f}\n` + readFileSync(P(f), "utf8")),
   // キャラのデータ（場面・生活・台本＝1人 約85KB）は assets/char-<キャラ>.<hash>.js に分けて、選んだキャラだけ読む（12/5 軽く・src/main.js）

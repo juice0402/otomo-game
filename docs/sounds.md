@@ -28,7 +28,7 @@ BGM はコードで作った曲（楽譜は `src/bgm-score.js`）。楽器の音
 - 音を足すときは、ゲームに使ってよい配布元（CC0 など）か、コードで作った音か、koe-irai の Lyria の曲だけ。ここに出どころを書く
 
 ## BGM の音の出どころ（クレジット）
-ゲームの中のクレジット（設定の「話す・音」の下）と同じ文：
+ゲームの中のクレジット（設定のいちばん下・ロゴの下＝12/7）と同じ文：
 - ピアノの音：Salamander Grand Piano（Alexander Holm・CC BY 3.0）… 1音ずつの mp3 を公開されている写しから取った（`tools/bgm/README.md`）
 - 楽器の音：FluidR3_GM（Frank Wen・MIT ライセンス）… apt の fluid-soundfont-gm。FluidSynth で鳴らして mp3 に
 - 曲：コードで作った曲 … 和音・伴奏・主旋律・リズムは Claude がコードで書いた（`src/bgm-score.js`・`tools/bgm/make_parts.py`）

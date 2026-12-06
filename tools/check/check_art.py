@@ -42,7 +42,7 @@ SETUP = """async (h) => {
   OT.timeOverride = h; d.daylight.apply(true);
   if (OT.bake && OT.bake.idle) await OT.bake.idle(); // 時間の色を焼き終わるまで待つ
 }"""
-HIDE = ".clock,.panel-btn,.panel,.board-btn,.sound-btn,.say,.setup{display:none!important}"
+HIDE = ".clock,.panel-btn,.panel,.board-btn,.sound-btn,.say,.setup,.scrim,.splash{display:none!important}"
 
 
 def serve(folder):

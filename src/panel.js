@@ -1,29 +1,32 @@
-// 設定：右下の小さなボタンから。4つのタブ：生活（関係性・生活リズム・休みの曜日）・話す・音・画面（置き時計モード・画面を消さない）・ためし
-// 生活と話す・音の中身は src/panel-life.js
-OT.Panel = class {
+// 設定：右下の小さなボタンから。右からすべりこむ板（src/sheet.js・12/7）。タブ：生活・話す・音・画面（・ためし＝開発用）
+// 生活と話す・音の中身は src/panel-life.js。いちばん下に小さなロゴとクレジット（このアプリについて）
+// 12/7 しょーくん「デバッグ画面だと思ってた」：「ためし」は開発用。ロゴを5回つづけて押すと出る・もう一度5回で消える（設定の dev）
+OT.Panel = class extends OT.Sheet {
   constructor(root, daylight, clock, face, more) {
+    super(root, { cls: "settings", btn: "panel-btn", label: "設定", title: "設定" });
     this.daylight = daylight;
     this.clock = clock;
     this.more = more || {};
-    this.btn = OT.el("button", "panel-btn", root);
-    this.btn.setAttribute("aria-label", "設定");
-    this.box = OT.el("div", "panel", root);
-    this.box.hidden = true;
-    this.box.innerHTML = `
-      <div class="tabs" role="tablist"><button type="button" data-tab="life">生活</button><button type="button" data-tab="talk">話す・音</button><button type="button" data-tab="view">画面</button><button type="button" data-tab="test">ためし</button></div>
-      <div class="pane" data-pane="life"></div>
-      <div class="pane" data-pane="talk"></div>
-      <div class="pane" data-pane="view">
+    const tabs = OT.el("nav", "tabs", null);
+    this.box.insertBefore(tabs, this.body);
+    tabs.setAttribute("role", "tablist");
+    tabs.innerHTML = `<span class="tab-ink" aria-hidden="true"></span><button type="button" role="tab" data-tab="life">生活</button><button type="button" role="tab" data-tab="talk">話す・音</button><button type="button" role="tab" data-tab="view">画面</button><button type="button" role="tab" data-tab="test">ためし</button>`;
+    this.body.innerHTML = `
+      <div class="pane cascade" data-pane="life"></div>
+      <div class="pane cascade" data-pane="talk"></div>
+      <div class="pane cascade" data-pane="view">
+        <h3 class="pane-head">画面</h3>
         <label class="row"><span>置き時計モード</span><input type="checkbox" data-k="calm"></label>
         <p class="note">粒を減らして、動きをゆっくりにします（電池にやさしい）</p>
-        <label class="row"><span>風のゆれ（光・木・空気の粒）</span><input type="checkbox" data-k="light"></label>
+        <label class="row"><span>風のゆれ</span><input type="checkbox" data-k="light"></label>
         <p class="note">陽だまりと窓の外の木が風でゆれ、窓のまわりに空気の粒が浮かびます</p>
         <label class="row"><span>画面を消さない</span><input type="checkbox" data-k="wake"></label>
         <p class="note" data-wake-note></p>
         <div class="btns" data-full-row hidden><button type="button" data-full>全画面にする</button></div>
         <p class="note" data-full-row hidden>Android では、全画面のあいだ横向きに固定されます。縦に持っているときは、画面ごと回して横で出します</p>
       </div>
-      <div class="pane" data-pane="test">
+      <div class="pane cascade" data-pane="test">
+        <p class="note dev-note">開発用のためしです。ロゴを5回押すと、このタブを消せます</p>
         <div class="row col"><span>時間のためし <b data-hour></b></span>
           <input type="range" min="0" max="24" step="0.25" data-k="hour">
           <button type="button" data-now>いまの時刻にもどす</button></div>
@@ -37,13 +40,27 @@ OT.Panel = class {
           <div class="btns"><button type="button" data-look>こっちを見る</button><button type="button" data-talk>話す</button></div>
           <div class="btns" data-moods></div></div>
         <p class="meter" data-meter></p>
-      </div>`;
-    this.q = (s) => this.box.querySelector(s);
-    this.btn.addEventListener("click", (e) => { e.stopPropagation(); this.toggle(); });
-    root.addEventListener("click", (e) => { if (!this.box.hidden && !e.composedPath().includes(this.box) && e.target !== this.btn) this.toggle(false); });
-    if (OT.sheets) OT.sheets.push(this);
-    this.box.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => this.tab(b.dataset.tab)));
+      </div>
+      <footer class="about cascade">
+        <button type="button" class="about-logo" data-logo aria-label="むかいの席">${OT.logo("small")}</button>
+        <p class="credit">ピアノの音：Salamander Grand Piano（Alexander Holm・CC BY 3.0）<br>楽器の音：FluidR3_GM（Frank Wen・MIT ライセンス）<br>曲：コードで作った曲<br>字：Shippori Mincho・EB Garamond（SIL Open Font License）</p>
+        <p class="note" data-dev-note></p>
+      </footer>`;
+    this.box.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => this.tab(b.dataset.tab, true)));
     this.tab("life");
+    this.dev();
+    // ロゴを5回つづけて押す（3秒のうちに）→ 開発用の「ためし」を出す・消す
+    let taps = [];
+    this.q("[data-logo]").addEventListener("click", () => {
+      const now = Date.now();
+      taps = taps.filter((t) => now - t < 3000).concat(now);
+      if (taps.length < 5) return;
+      taps = [];
+      OT.settings.dev = !OT.settings.dev;
+      OT.saveSettings();
+      this.dev();
+      this.q("[data-dev-note]").textContent = OT.settings.dev ? "開発用の「ためし」を出しました" : "開発用の「ためし」をしまいました";
+    });
 
     const calm = this.q('[data-k="calm"]');
     calm.checked = !!OT.settings.calm;
@@ -107,17 +124,32 @@ OT.Panel = class {
     } else this.q("[data-face]").hidden = true;
     if (OT.lifePanel) OT.lifePanel(this, this.q('[data-pane="life"]'), this.q('[data-pane="talk"]'));
   }
-  tab(name) {
-    this.box.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+  tab(name, moved) {
+    this.cur = name;
+    this.box.querySelectorAll("[data-tab]").forEach((b) => { const on = b.dataset.tab === name; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
     this.box.querySelectorAll("[data-pane]").forEach((p) => (p.hidden = p.dataset.pane !== name));
+    this.ink();
+    if (moved) { this.body.scrollTop = 0; this.cascade(this.q(`[data-pane="${name}"]`)); }
     if (this.onChange) this.onChange();
   }
-  toggle(force) {
-    const show = force == null ? this.box.hidden : !!force;
-    if (show && OT.openSheet) OT.openSheet(this);
-    this.box.hidden = !show;
-    this.btn.classList.toggle("is-open", show);
-    if (show) { this.q('[data-k="hour"]').value = OT.nowHours().toFixed(2); this.showHour(); if (this.onChange) this.onChange(); }
+  // タブの下の色の札を、選んだタブへすべらせる
+  ink() {
+    const b = this.q(`[data-tab="${this.cur}"]`), ink = this.q(".tab-ink");
+    if (!b || this.box.hidden) return;
+    ink.style.width = `${b.offsetWidth}px`;
+    ink.style.transform = `translateX(${b.offsetLeft}px)`;
+  }
+  dev() {
+    const on = !!OT.settings.dev;
+    this.q('[data-tab="test"]').hidden = !on;
+    if (!on && this.cur === "test") this.tab("life");
+    this.ink();
+  }
+  onOpen() {
+    this.q('[data-k="hour"]').value = OT.nowHours().toFixed(2);
+    this.showHour();
+    if (this.onChange) this.onChange();
+    requestAnimationFrame(() => this.ink());
   }
   showHour() {
     const h = OT.nowHours();
