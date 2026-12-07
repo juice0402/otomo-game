@@ -173,10 +173,12 @@ OT.Bake = class {
     const step = () => {
       if (this.want.key !== key || todo.some((it, j) => this.keyOf(it) !== keys[j])) { this.busy = false; return this.kick(); } // とちゅうで色や絵が変わったら、やりなおす
       const t0 = performance.now();
-      while (i < todo.length && performance.now() - t0 < budget) {
-        this.row(todo[i], P, y++);
-        if (y >= todo[i].h) { i++; y = 0; }
-      }
+      try {
+        while (i < todo.length && performance.now() - t0 < budget) {
+          this.row(todo[i], P, y++);
+          if (y >= todo[i].h) { i++; y = 0; }
+        }
+      } catch (e) { console.error("bake", e); this.busy = false; setTimeout(() => this.kick(), 2000); return; } // こけても止まったままにしない（少しして焼きなおす）
       if (i < todo.length) return soon(step);
       todo.forEach((it, j) => { it.ctx.putImageData(it.out, 0, 0); it.baked = keys[j]; });
       todo.forEach((it) => this.flush(it)); // need の待ち（服は焼けてから切りかえる）
