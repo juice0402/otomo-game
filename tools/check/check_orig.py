@@ -219,6 +219,7 @@ for char in args.chars.split(","):
     cut_row = int(json.loads((REPO / f"chars/{char}/scene.json").read_text(encoding="utf-8")).get("motion", {}).get("cut", 1024))
     HO =(cfg["person"].get("halo") or {}).get("holes")
     holes = hair_holes(pm > 0.5, HO, Mo.get("hair_below", 450) + Mo.get("hair_tail", 0)) if HO else np.zeros(pm.shape, bool)
+    hb_w = None  # hair_from_base の重み（キャラごとに1回）
     for w in wears:
         # 正解：いつもの服は完成画面（KV）＝人の層の色のもと（人の層は KV を人の絵の形で切ったもの）。
         # ほかの服は、いつもの服の人の絵と同じ所は KV・ちがう所（服・フードがなくなった所）は服の絵（緑の背景）をいまの部屋にのせたもの
@@ -252,6 +253,15 @@ for char in args.chars.split(","):
                 wmix *= 1 - np.clip(ndimage.gaussian_filter(fp.astype(np.float32), 1.0), 0, 1)
             comp = despill(img) * om[..., None] + rooms[w] * (1 - om[..., None])
             ref = kv * (1 - wmix[..., None]) + comp * wmix[..., None]
+            # 12/8 しょーくん「関門の正解の髪を原画に」：髪をいつもの服の層（原画）から取る服（art.json の hair_from_base）は、
+            # make_layers と同じ所（tools/art/hair_base.py の weight）の正解を KV にする（服の絵の毛は Codex が描きなおした毛）
+            if cfg.get("hair_from_base") and O.get("hair_from_base", True):
+                if hb_w is None:
+                    import hair_base
+                    look = json.loads((REPO / f"chars/{char}/look.json").read_text(encoding="utf-8"))
+                    kf_hb = next((o["keep_face"] for o in cfg.get("outfits", []) if o.get("keep_face")), look["keep"][3])
+                    hb_w = hair_base.weight(cfg["hair_from_base"], kv, pm, load(cfg["room"]["src"]), look["keep"], kf_hb)[0][..., None]
+                ref = ref * (1 - hb_w) + kv * hb_w
             pmask = np.maximum(pm, om)
         region = ndimage.binary_dilation(pmask > 0.5, iterations=args.pad).astype(np.float32)
         region[np.arange(1024) > cfg["motion"].get("hair_below", 450) + 60] = 0  # 机・手・本は見ない（髪と顔と首まで）

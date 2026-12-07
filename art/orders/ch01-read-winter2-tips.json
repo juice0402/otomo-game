@@ -1,0 +1,19 @@
+{
+  "name": "ch01-read-winter2-tips",
+  "kind": "outfit",
+  "char": "ch01",
+  "date": "2026-12-08",
+  "title": "しおり・読む：冬の服の描きなおし（髪は基準ポーズ2のまま・人だけ・ほかは緑）",
+  "from": "ch01-read-base2",
+  "from_note": "承認済みの基準ポーズ2（髪はこの絵のまま）",
+  "refs": [["ch01_ref", "承認済みの設定画のしおりの列"], ["ch01-read-winter2", "承認済みの冬の服（服の形と色だけ見る。髪は見ない）"]],
+  "asset_id": "CH01_READ_WINTER",
+  "change": "髪は元の絵のまま一本も動かさず、服だけを承認済みの冬のタートルネックのセーターにする（えりは毛先のうしろ）",
+  "check": "首から下の毛先（肩と首の両わきにかかるボブの毛先・はね）が元の絵と同じ所・同じ長さ・同じ形（check_look の「毛先の重なり」0.8 以上）／セーターは参考の冬の服と同じ色と形／タートルネックは毛先のうしろで首を自然にかくし、あごにかからない／袖口は手首の同じ所",
+  "english": "Edit this image. Change only her clothing, and do not redraw her hair. Every lock of her bob must stay exactly where it is in this image: the same position, length and curve, with the same inward and outward flicks at the ends, above all the hair tips that rest beside her neck and on her shoulders on both sides. The new collar goes behind those hair tips, and the tips stay in front of it exactly as they are; wherever the old cardigan or T-shirt showed between the tips, show the new sweater instead. Do not shorten, lengthen, move, merge, split or add any lock. Replace the cream cable-knit cardigan and the dark T-shirt with the same sweater as in the reference image of her winter outfit (use that reference only for the sweater, never for the hair): a soft, thick, dusty-rose turtleneck sweater with long sleeves and a gentle rib-knit texture. The turtleneck covers her neck naturally below her chin, behind the hair tips, without covering her chin. The cuffs end at the same place on her wrists, perhaps slightly over the backs of her hands.",
+  "avoid": "a low or open neckline; bare shoulders; redrawn, shortened, moved, merged or extra locks of hair; hair tips in different places than in this image",
+  "memo": [
+    "12/8：前の冬の服（ch01-read-winter2）は毛先が元の絵とちがう所に描かれていて、ゲームで原画の毛とつなぐ所で毛が切れて見えた。毛先の重なり 0.15",
+    "まず冬（こはる・しおり）の2枚でためす。よければ夏・秋・部屋着も同じ頼み方で"
+  ]
+}

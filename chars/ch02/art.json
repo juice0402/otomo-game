@@ -591,6 +591,7 @@
       }
     ]
   },
+  "hair_from_base": {"hue": 45.5, "lmax": 62, "hmax": 60, "room": true, "reach": 24, "body_gap": 4, "ramp": 8},
   "outfits": [
     {
       "id": "CH02_READ_ROOMWEAR",

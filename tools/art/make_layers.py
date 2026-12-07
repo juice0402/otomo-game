@@ -851,6 +851,12 @@ def main(cfg_path):
                           tint_regions=tints, eye_core=core, sharp=R.get("sharp"),
                           fit_skip=kv_eyes if part.get("fit") == "around" else None)
 
+    # 12/8 ほかの服の髪は、いつもの服の人の層（原画）のまま（tools/art/hair_base.py・art.json の hair_from_base）
+    if cfg.get("hair_from_base"):
+        import hair_base
+        look = json.loads((Path(cfg_path).parent / "look.json").read_text(encoding="utf-8"))
+        kf = next((O["keep_face"] for O in cfg.get("outfits", []) if O.get("keep_face")), look["keep"][3])
+        hair_base.apply(cfg, layers, R["id"], person_src, pm, load_room(cfg["room"]["src"]), look["keep"], kf)
     G = glass_box(*glass_alphas)
     for id_, rgb in win_saves:  # 窓の外（春・季節・くもり・雪・夜）：ガラスの外わくだけ
         save(id_, rgb.astype(np.float32), np.ones(ra.shape, np.float32), layers, box=G)

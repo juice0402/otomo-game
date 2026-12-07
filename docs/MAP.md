@@ -75,6 +75,7 @@
 | `tools/art/measure.py` | 組みこむ前に測る：表情の絵のずれ（眉・鼻・くちびる・目）と方眼のアップ・好きな所の方眼・夜／昼の明るさの比（粒の夜の倍率） |
 | `tools/art/make_sun_mask.py` | 陽だまりの地図：fx.suns の1つにつき `art/web/FX_SUN_*.png`（白＋とうめい度）。spots＝机・壁（近くより明るい暖かい所。min_l より暗い所〔椅子の木〕は外す）／area＝本棚・ブランケット（柄を拾わないよう、ぼかした広い形）。四角のふちはうすく。机はマグをぬいた机の手前の層・ほかは部屋の層から |
 | `tools/art/make_tree_flex.py` | 窓の外の木のゆれ方の地図 `art/web/FX_TREE_FLEX.png`：木の場所は scene の fx.trees.zones（手で決めた・base＝幹のつけねから遠いほど大きく・green は黄緑の葉だけ）。keep（家・電柱・塀・道）は動かさない・keep_any は桜だけに効く・color `pink`＝桜の花と枝だけ（うしろのビルは動かさない・12/6 あおい） |
+| `tools/art/hair_base.py` | ほかの服の髪を いつもの服の人の層（原画）のままにする（12/8・make_layers が最後に呼ぶ・art.json の `hair_from_base`）：髪のまわりは いつもの服の層を上に・下の服の層は Codex の毛を消す・KV の服の上の所は服の層のまま。数は docs/art-pipeline.md の「服」 |
 | `tools/art/make_person_flex.py` | 人の動きの地図 `art/web/FX_PERSON_FLEX.png`（人の層の四角と同じ大きさ）：art.json の motion（髪は hair_below より上の茶色〔キャラの髪の色で hair_lum・hair_rb を変えられる〕・頭＝髪と chin より上の肌・首は neck でなめらかに・毛先は sway_rows で 0→1・still の四角〔顔の差分〕はゆらさない・`hair_tail`＝hair_below より下へのびた細い毛もゆらす〔12/7〕）。人の形は Codex の人だけの絵の緑でない所。`--show <png>` で地図を色にして重ねた絵 |
 | `art/standard.json` | **作品の基準**（全キャラ・全場面）：机の線・頭の高さとはば・目の高さとはば・光の向きなし・はみ出した細い毛なし・描きこみ・カメラの目印。値は承認済みのしおりで測った。`check_look.py` が読む |
 | `chars/<キャラ>/look.json` | **キャラの基準**：しょーくんが OK した人だけの絵から `check_look.py save` で作る（変えない所 keep・目・色・描きこみ）。これがないと服・表情は頼めない |
