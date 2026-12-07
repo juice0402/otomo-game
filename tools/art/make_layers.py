@@ -168,6 +168,11 @@ def main(cfg_path):
     person_src = kv * (1 - w) + person_fit * w
     person_rgb = edge_from_inside(person_src, pm)
     person_rgb = mirror_bottom(person_rgb, pa0, person_src, rows=5)  # 体の下のふちに縦の筋を出さない（層のいちばん下まで）
+    if any((O.get("unmix") or {}).get("plain") for O in cfg.get("outfits", [])):
+        # 12/8 ほかの服の毛先（keep_hair の元の絵）：KV（原画）の色そのまま（edge_from_inside をかけない＝細い毛が遠くの色のかたまりにならない）を、
+        # 人の形のすけ具合で緑の上に → art/source/<人の絵>-kv.png。毛のあいだの部屋の色は keep_hair が部屋の絵との差で抜く
+        from PIL import Image
+        Image.fromarray(np.clip(person_src * pm[..., None] + np.array([0.0, 255.0, 0.0]) * (1 - pm[..., None]), 0, 255).astype(np.uint8)).save(SRC / f"{R['src']}-kv.png")
     hard = cfg["desk"].get("harden", 4)
 
     # 夜の部屋（人のまわりのふちどりの夜の版に使う）
@@ -663,6 +668,17 @@ def main(cfg_path):
                 lum_l = (0.3 * o_rgb[..., 0] + 0.59 * o_rgb[..., 1] + 0.11 * o_rgb[..., 2])[..., None]
                 o_rgb = np.where(lav[..., None], np.clip(lum_l * np.array([0.96, 0.99, 1.06]), 0, 255), o_rgb)
             o_rgb = o_rgb * (1 - tw[..., None]) + hairc * tw[..., None]
+            if plain and (SRC / f"{O['src']}.hair.png").exists():
+                # 12/8 2回目「ふちがけばだつ」：合成の髪（keep_hair の <src>.hair.png・元の絵は KV の色の <人の絵>-kv.png）の所は、
+                # 内側の色でぬる（edge_from_inside）・細い毛の色ぬり（hairc）をやめて、合成の色（KV＝原画の色・緑と部屋の色を取りのぞいた色）のまま。すけ具合も合成のまま
+                from PIL import Image
+                kh = np.asarray(Image.open(SRC / f"{O['src']}.hair.png").convert("L")).astype(np.float32) / 255
+                kc = np.clip(kh / np.maximum(raw, 1e-3), 0, 1) * wu
+                # うすいふち（緑とまざった所）は、緑を取りのぞくとむらさきに寄るので、いちばん近いこい毛の色（細い毛でもまん中は近い）
+                kin = (kh > 0.9) & (om > 0.9)
+                _, ki = ndimage.distance_transform_edt(~kin, return_indices=True)
+                kcol = np.where((om > 0.95)[..., None], un, un[ki[0], ki[1]])
+                o_rgb = o_rgb * (1 - kc[..., None]) + kcol * kc[..., None]
             # 12/7 しょーくん「こはるの頬の左下がなんか白い」「あご尖ってた？」：服の絵は、フードがあった所のあごに、りんかくの線がほとんどない
             # （肌のふちが半分すけて、日の当たる壁の前で白い帯に見え、あごの線が右だけになった）
             # → 服の絵の顔（鼻からつながる肌）が背景に出るふちに、人の層のりんかくと同じ色の線（1 点＋ぼかし）を引く。ふちの半分すけた肌は線にする
