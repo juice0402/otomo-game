@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
-from lib import (OUT, ROOT, SRC, despill, edge_from_inside, export_web, feature_patch, fit_color, glass_box, hair_near, mirror_bottom, extract_strands, crisp,
+from lib import (OUT, ROOT, SRC, despill, edge_from_inside, export_web, feature_patch, fit_color, glass_box, hair_near, hair_holes, mirror_bottom, extract_strands, crisp,
                  lid_shape, load, match_stats, matte, fit_ab, night_factor, night_person, prop_shadow, save, similarity, soften)
 
 
@@ -106,6 +106,12 @@ def main(cfg_path):
         person = person.copy()
         person[b - 2:to] = kv[b - 2:to]
     pa0 = pa = soften(pm, grow=0, blur=0.8)
+    # 毛先のすき間（12/7 しょーくん「しおりとこはるの髪の左下が切れてる」・lib.hair_holes）：halo の holes（点）より小さい穴は、原画（KV）のまま人の中と同じに
+    Hh = None
+    if (R.get("halo") or {}).get("holes"):
+        Mo = cfg.get("motion", {})
+        hh_ = hair_holes(pm > 0.5, R["halo"]["holes"], Mo.get("hair_below", 450) + Mo.get("hair_tail", 0))
+        Hh = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(hh_, iterations=1).astype(np.float32), 0.7) * 1.5, 0, 1)
     ys_, xs_ = np.nonzero(pa > 0.01)
     spans["person"] = [int(xs_.min()), int(ys_.min()), int(xs_.max() + 1 - xs_.min()), int(ys_.max() + 1 - ys_.min())]
     hidden = ndimage.binary_dilation(prop_alpha > 0.01, iterations=6)
@@ -210,8 +216,18 @@ def main(cfg_path):
             zone *= 1 - cm
             kvw *= 1 - cm
             strands *= 1 - cm
-        kv_back = np.clip(bg + D - LP, 0, 255)
-        halo_rim = np.clip(D - LP, 0, 255) * (1 - pa[..., None])  # うしろの上の明るい毛先（窓の光）＝光のふちの層へ
+        LPd = LP
+        if Hh is not None:  # 毛先のすき間は原画のまま：大きなちがいを取りのぞかない（すき間いっぱいの毛が「大きなちがい」として部屋の明るさにされ、うすくなった）
+            if cut_mask is not None:  # cut の四角（原画の窓わくがずれている所）はいままでどおり
+                Hh = Hh * (1 - cut_mask)
+            zone = np.maximum(zone, Hh)
+            kvw = np.maximum(kvw, Hh)
+            no_halo = no_halo * (1 - Hh)
+            LPd = LP * (1 - Hh[..., None])
+        kv_back = np.clip(bg + D - LPd, 0, 255)
+        halo_rim = np.clip(D - LPd, 0, 255) * (1 - pa[..., None])  # うしろの上の明るい毛先（窓の光）＝光のふちの層へ
+        if Hh is not None:
+            halo_rim = halo_rim * (1 - Hh[..., None])
         kv_use = kv * pa[..., None] + kv_back * (1 - pa[..., None])
         glassy = (1 - ra) * (1 - pa)  # 窓の前のふちどり（bake.js が窓の外と同じ色のフィルターをかける）
     else:
@@ -288,6 +304,12 @@ def main(cfg_path):
             z *= fade; kw *= fade; st *= fade
         if gone is not None:  # 服でなくなった所のふちどり（12/7 こはるのフード）は、ふちどらない
             z *= 1 - gone; kw *= 1 - gone; st *= 1 - gone
+        hh = 0.0
+        if Hh is not None:  # 毛先のすき間：すけさせない・原画の色（服で形が変わる行より下・服でなくなった所は入れない）
+            hh = Hh * (fade if rows is not None else 1.0)
+            if gone is not None:
+                hh = hh * (1 - gone)
+            z = np.maximum(z, hh); kw = np.maximum(kw, hh)
         a_day = np.maximum(a_tight, z)
         bot_ = int(np.where(a_day.max(1) > 0.001)[0].max())
         for y in range(bot_ - hard + 1, bot_ + 1):  # 人の下のふちはすけさせない
@@ -305,6 +327,7 @@ def main(cfg_path):
                 kws *= fade
             if gone is not None:
                 kws *= 1 - gone
+            kws = kws * (1 - hh)  # 毛先のすき間は毛だけにしない（原画のまま）
             inner_d = (a_tight > 0.9).astype(np.float32)
             bl_d = lambda v: np.stack([ndimage.gaussian_filter(v[..., c] * inner_d, 5) for c in range(3)], 2) / np.maximum(ndimage.gaussian_filter(inner_d, 5), 1e-3)[..., None]
             db_d = bl_d(day)[near_idx[0], near_idx[1]]
@@ -318,7 +341,7 @@ def main(cfg_path):
             P_d = day * (a_day * (1 - wd))[..., None] + F_d * (a_s * wd)[..., None]
             a_out = a_day * (1 - wd) + a_s * wd
             day_s = np.where(a_out[..., None] > 1e-3, P_d / np.maximum(a_out, 1e-3)[..., None], day)
-        add = window_light(a_tight)
+        add = window_light(np.maximum(a_tight, hh))  # 毛先のすき間のふちに窓の光の白いすじを足さない
         if nolight is not None:  # 足す窓の光をのせない所（服でりんかくが外に出たあご＝原画では光っていない所）
             add = add * (1 - nolight[..., None])
         if cut_mask is not None:  # ふちどらない四角では、ふちの足す光も白いかたまりに見えた（12/7 総点検 2回目・しおりの髪の右の窓の所）

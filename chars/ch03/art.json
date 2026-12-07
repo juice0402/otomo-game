@@ -64,6 +64,7 @@
     "halo": {
       "out": 10,
       "feather": 8,
+      "holes": 1000,
       "glass": true,
       "detail": 3.0,
       "strand_below": 430,

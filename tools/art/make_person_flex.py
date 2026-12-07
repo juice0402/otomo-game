@@ -34,6 +34,14 @@ def main(cfg_path, show=None):
     src = np.asarray(Image.open(ROOT / f"art/source/{cfg['person']['src']}.png").convert("RGB")).astype(np.float32)[y0:y0 + h, x0:x0 + w]
     green = (src[..., 1] > 180) & (src[..., 0] < 110) & (src[..., 2] < 110)
     person = ndimage.binary_opening(~green, iterations=1)
+    HO = (cfg["person"].get("halo") or {}).get("holes")
+    if HO:  # 12/7 毛先のすき間（make_layers.py と同じ lib.hair_holes）も人の形＝原画の毛先が頭といっしょに動く（前は「人がよけた所」としてすけて、毛先が切れて見えた）
+        sys.path.insert(0, str(ROOT / "tools/art"))
+        from lib import hair_holes, matte
+        full = np.asarray(Image.open(ROOT / f"art/source/{cfg['person']['src']}.png").convert("RGB")).astype(np.float32)
+        hh = hair_holes(matte(full) > 0.5, HO, M.get("hair_below", 450) + M.get("hair_tail", 0))
+        hh = ndimage.binary_dilation(hh, iterations=1)[y0:y0 + h, x0:x0 + w]
+        person = person | hh
     # 肌（顔・耳・首・手）と髪（茶色で暗め）。髪は hair_below の行より上だけ（その下は服）
     skin = (r > 170) & (r - b > 25) & (g > 120) & person
     # 髪の色の決め方はキャラごとに art.json の motion で変えられる（明るい髪・黒い髪のキャラ。ふだんはしおりの値）
