@@ -407,6 +407,23 @@ def main(cfg_path):
         ch = ndimage.binary_closing(ndimage.binary_opening(ch, iterations=2), iterations=4)
         wo = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(ch, iterations=3).astype(np.float32), 2.0), 0, 1)
         wo = np.maximum(wo, vert)
+        # 12/7 原画くらべ（tools/check/check_orig.py）：こはるの服で、あごの線が服の絵の線（Codex が描きなおした線・1 点ずれ・うすい）になり、
+        # 首よこの四角のふち（x=866）であごの線に段ができた・あごの下の線もずれた。顔は服で変わらない
+        # → keep_face の行より上の、人の層の顔（いちばん大きい肌のかたまり）とそのりんかく 2 点は人の層（原画）のまま。フードがなくなった顔のよこ（unmix の 1 つめの四角）は別（線を引く）
+        prot_face = np.zeros(pm.shape, bool)
+        if O.get("keep_face"):
+            kf = O["keep_face"]
+            Rq, Gq, Bq = person_rgb[..., 0], person_rgb[..., 1], person_rgb[..., 2]
+            sq = (pm > 0.5) & (Rq > 190) & (Rq - Bq > 25) & (Gq > 130) & (Rq - Gq > 8) & (Rq - Gq < 75) & (Gq - Bq > 5) & (yy < kf)
+            lab_q, n_q = ndimage.label(sq)
+            if n_q:
+                face_q = lab_q == (1 + int(np.argmax(ndimage.sum(sq, lab_q, index=np.arange(1, n_q + 1)))))
+                lum_q = 0.3 * Rq + 0.59 * Gq + 0.11 * Bq  # りんかくの線（暗い所）は 2 点まで・線の外の明るい所（前の服・首）は 1 点だけ（服の上に前の色のふちが出ない）
+                prot_face = (ndimage.binary_dilation(face_q, iterations=1) | (ndimage.binary_dilation(face_q, iterations=2) & (lum_q < 150))) & (yy < kf + 2)
+                Ub = (O.get("unmix") or {}).get("boxes") or ([{"rows": O["unmix"]["rows"], "x": O["unmix"]["x"]}] if O.get("unmix") else [])
+                if Ub:  # 1つめの四角（顔のよこ）だけは別
+                    prot_face[Ub[0]["rows"][0]:Ub[0]["rows"][1], Ub[0]["x"][0]:Ub[0]["x"][1]] = False
+            wo = wo * ~prot_face
         # 12/3 しょーくん「髪の左下の跳ねてる所が緑」：below より下の毛先も服の絵だったので、緑の背景が毛先に残っていた。
         # 毛先は人の層と同じ髪なので、人の層が髪の所（こい茶色・すけない）は人の層の色にする（服の絵の毛先の緑を使わない）
         P = person_rgb
@@ -496,8 +513,11 @@ def main(cfg_path):
             lum_p = 0.3 * person_rgb[..., 0] + 0.59 * person_rgb[..., 1] + 0.11 * person_rgb[..., 2]
             hairy &= ~((lum_p < 150) & (person_rgb[..., 0] - person_rgb[..., 1] > 10) & (pm > 0.9))
             chU = reg & ((diff > O.get("thresh", 28)) | (np.abs(om - pm) > 0.3) | hairy)
+            # 顔（keep_face・下の wo の所）は、この四角の中でも人の層のまま
+            prot = prot_face & reg
+            chU &= ~prot
             chU = ndimage.binary_closing(chU, iterations=2)
-            wu = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(chU, iterations=2).astype(np.float32), 1.2), 0, 1) * reg
+            wu = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(chU, iterations=2).astype(np.float32), 1.2), 0, 1) * reg * ~prot
             raw = raw * (1 - wu) + om * wu
             # 服の絵に残ったフードの中のかげ（緑がかったオリーブ色のかたまり・夏）は背景にする（毛は残す）
             ol = reg & (om > 0.03) & (img[..., 1] >= img[..., 0] - 5) & (img[..., 1] > img[..., 2] + 20) & (lum_i < 170)
@@ -568,6 +588,7 @@ def main(cfg_path):
                     nl = np.clip(ndimage.gaussian_filter((((din <= 16) & F) | M).astype(np.float32) * expo, 2.0) * 1.3, 0, 1)
                     # 首の肌のふち（顔ではない肌が背景に出る所）は、ぼかしたあとで少しなめらかに（点の階段に見えた＝12/7 総点検 2回目）
                     nk = reg & ndimage.binary_dilation(skin_of(img, om) & ~ndimage.binary_dilation(F, iterations=3), iterations=2) & ndimage.binary_dilation(raw < 0.5, iterations=2)
+                    M &= ~prot; E0 &= ~prot; nk &= ~prot; la = la * ~prot; nl = nl * ~prot  # 首よこの四角の顔のふちには線を引かない（人の層の線のまま）
                     fline = (M, la, E0, lc, nl, nk)
             # 首の肌のふちの線は、人の層の線（同じ首の絵・フードの前にあった細い線）を 1 点だけ残す（12/7 総点検 2回目「こはるの右の首よこ」：
             # 服の絵の線は点々・線を引きなおすと首の形のでこぼこでくねくねになった）
@@ -577,7 +598,7 @@ def main(cfg_path):
             nreg = reg & ~hreg  # 首の線は首よこの四角（hairy: false）だけ（顔のよこの四角では、人の層のフードの内がわの明るい所が肌に入り、白いかたまりが出た）
             ids_p = np.unique(lab_p[nreg & sp])
             big_p = [i for i in ids_p if i > 0 and np.sum(lab_p == i) >= 150]
-            if big_p:
+            if big_p and U.get("neckline", True):  # 12/7 原画くらべ：首よこの線を引くと、あごの線が四角のふち（x=866）で段になった → こはるは引かない（服の絵のまま）
                 # 人の層の首の形（描いた線どおりでなめらか）のふちに、点より細かい距離で線を引く（暗い点だけ残すと点線に見えた）
                 Fp = ndimage.binary_fill_holes(np.isin(lab_p, big_p))
                 Fps = ndimage.gaussian_filter(ndimage.binary_closing(Fp, iterations=2).astype(np.float32), 1.2)
@@ -722,6 +743,14 @@ def main(cfg_path):
     meta["layers"] = {**old.get("layers", {}), **layers}
     (OUT / "layers.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     export_web(layers, cfg.get("web", {}))
+    # 12/7 原画くらべ：しおりの人の層の四角が変わったのに、動きの地図（make_person_flex）が前の大きさのままだった → 大きさがちがえば知らせる
+    flex = json.loads((Path(cfg_path).parent / "scene.json").read_text(encoding="utf-8")).get("motion", {}).get("flex")
+    if flex and (ROOT / flex).exists():
+        from PIL import Image
+        fw, fh = Image.open(ROOT / flex).size
+        _, _, pw, ph = layers[R["id"]]["anchor"]
+        if (fw, fh) != (pw, ph):
+            print(f"！ 動きの地図 {flex} が {fw}x{fh}・人の層は {pw}x{ph} → python3 tools/art/make_person_flex.py {cfg_path}")
 
 
 if __name__ == "__main__":

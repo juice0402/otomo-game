@@ -470,10 +470,10 @@
     ]
   },
   "outfits": [
-    {"id": "CH03_READ_SUMMER", "src": "ch03-read-summer", "below": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9},
-    {"id": "CH03_READ_AUTUMN", "src": "ch03-read-autumn", "below": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9},
-    {"id": "CH03_READ_WINTER", "src": "ch03-read-winter", "below": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9},
-    {"id": "CH03_READ_ROOMWEAR", "src": "ch03-read-roomwear", "below": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9}
+    {"id": "CH03_READ_SUMMER", "src": "ch03-read-summer", "below": 392, "keep_face": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9},
+    {"id": "CH03_READ_AUTUMN", "src": "ch03-read-autumn", "below": 392, "keep_face": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9},
+    {"id": "CH03_READ_WINTER", "src": "ch03-read-winter", "below": 392, "keep_face": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9},
+    {"id": "CH03_READ_ROOMWEAR", "src": "ch03-read-roomwear", "below": 392, "keep_face": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9}
   ],
   "motion": {
     "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）",

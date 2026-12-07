@@ -19,6 +19,7 @@
    - ❌＝頼みなおし（`name` を `-2` にして english を直す）・⚠️＝並べた画像を目で見る・✅＝次へ
 4. **組みこむ**：PNG を `art/source/` → `chars/<キャラ>/art.json`・`scene.json` → `python3 tools/art/make_layers.py` →（人を変えたら）`python3 tools/art/make_person_flex.py` → `node tools/build.mjs`
 5. **ゲームで点検**：`python3 tools/check/check_art.py all --ref main`（faces 0・compare で変えていない所 0・light）。昼・夜 × いる・いない
+   - **原画くらべ**：`python3 tools/check/check_orig.py --out <dir>` を直す前と後（`--root <前の版>`）で。ずれ（‰）が前より上がった服・時間は、絵（左：正解・右：ゲーム）を見て直す（12/7「悪化してない？」：直すたびに目で見るだけだと、原画にない線や切れた毛先に気づけなかった）
 6. **しょーくんに見せる**：check_look の並べた画像＋ゲームの画面（試作のページ）。大事な絵はしょーくんの OK で決まる
 7. **残す**：素材台帳 `docs/asset-manifest.json` に1行・依頼書の「Claude の確認」・人だけの絵の OK のあとは `check_look.py save`（キャラの基準）
 
