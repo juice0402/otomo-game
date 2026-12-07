@@ -639,14 +639,15 @@
     },
     {
       "id": "CH02_READ_WINTER",
-      "src": "ch02-read-winter",
+      "src": "ch02-read-winter-k",
       "below": 440,
       "band": 55,
       "keep_face": 436,
       "strands": true,
       "unmix": {
+        "plain": true,
         "boxes": [
-          {"rows": [330, 520], "x": [600, 800]},
+          {"rows": [250, 520], "x": [580, 800]},
           {"rows": [385, 452], "x": [866, 942]}
         ],
         "neckline": false

@@ -196,7 +196,12 @@ def tips_match(b, a, keep, hair_lab, pad=TIPS_PAD):
     box = np.zeros(b.shape[:2], bool)
     box[y0:y1 + pad, max(0, x0 - pad):x1 + pad] = True
     box[y0:y1, x0:x1] = False
-    hair = [np.linalg.norm(to_lab(v) - np.array(hair_lab), axis=2) < 18 for v in (b, a)]
+    # 髪の色の近く・赤みの強い服（こはるのフード G/R 0.5 前後）は入れない（髪は G/R 0.6 より上）
+    hair = [(np.linalg.norm(to_lab(v) - np.array(hair_lab), axis=2) < 18) & (v[..., 1] > 0.56 * v[..., 0]) for v in (b, a)]
+    for i, h in enumerate(hair):  # 頭の髪とつながっている所だけ（服の柄やふちの線の点を入れない）
+        lab, _ = ndimage.label(h)
+        top = np.unique(lab[y0:y1, x0:x1])
+        hair[i] = np.isin(lab, top[top > 0])
     m = ndimage.binary_dilation((hair[0] | hair[1]) & box, iterations=2)
     p, q = [(v.mean(2) - ndimage.gaussian_filter(v.mean(2), 3))[m] for v in (b, a)]
     return float((p * q).sum() / max(1e-6, np.sqrt((p * p).sum() * (q * q).sum())))

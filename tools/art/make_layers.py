@@ -618,6 +618,9 @@ def main(cfg_path):
             lum_p = 0.3 * person_rgb[..., 0] + 0.59 * person_rgb[..., 1] + 0.11 * person_rgb[..., 2]
             hairy &= ~((lum_p < 150) & (person_rgb[..., 0] - person_rgb[..., 1] > 10) & (pm > 0.9))
             chU = reg & ((diff > O.get("thresh", 28)) | (np.abs(om - pm) > 0.3) | hairy)
+            plain = U.get("plain", False)  # 12/8 ためし：服の絵の髪が人の層と同じ（合成）なら、四角の中は服の絵をそのまま（毛を切らない）
+            if plain:
+                chU = reg.copy()
             # 顔（keep_face・下の wo の所）は、この四角の中でも人の層のまま
             prot = prot_face & reg
             chU &= ~prot
@@ -651,7 +654,7 @@ def main(cfg_path):
             fw = np.clip(ndimage.gaussian_filter((reg & gr_ & nearh).astype(np.float32), 0.6) * 1.5, 0, 1) * wu
             tw = np.maximum(tw, fw) * (lu < U.get("thin_lum", 175))  # 明るい細い所（服のえり先など）は毛の色にしない
             # とてもうすい細い毛（すけ具合 0.3 より下）は、灰色の点線に見えたので消す（12/7 総点検 2回目「あごと髪のあいだの灰色の切れはし」）
-            faint = thin & (om < U.get("faint", 0.3))
+            faint = thin & (om < U.get("faint", 0.3)) & (not plain)
             raw = raw * (1 - np.clip(ndimage.gaussian_filter(faint.astype(np.float32), 0.5) * 1.3, 0, 1) * reg)
             # えり先などの白い所に残った緑のにじみ（緑を抜くとむらさきに見える）は、もっと内側の服の色に（12/7 総点検 2回目）
             lav = reg & (om > 0.03) & (img[..., 2] > img[..., 1] + 6) & (img[..., 0] > img[..., 1] + 6) & (lum_i > 140)
