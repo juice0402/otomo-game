@@ -112,6 +112,7 @@ def apply(cfg, layers, base_id, person_src, pm, room, keep, keep_face):
     w_body = np.clip((dN - P.get("body_gap", 4)) / max(1, P.get("ramp", 8)), 0, 1)
     Z = Zr & (w_body > 0)
     w = (np.clip(ndimage.gaussian_filter(Zr.astype(np.float32), P.get("soft", 1.5)), 0, 1) * w_body)[..., None]
+    person = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(pm > 0.5, iterations=2).astype(np.float32), 1.0), 0, 1)[..., None]
     print(f"髪はいつもの服の層（hair_from_base）：髪 {int(H.sum())} 点・入れかえ {int(Z.sum())} 点")
     for O in cfg.get("outfits", []):
         if not O.get("hair_from_base", True) or O["id"] not in layers or base_id not in layers:
@@ -130,6 +131,8 @@ def apply(cfg, layers, base_id, person_src, pm, room, keep, keep_face):
             b = load_full(base_id + s, layers, shape)
             o = od if s == "" else load_full(O["id"] + s, layers, shape)
             under = o * (1 - hs)  # 服と肌だけ（毛のすき間から見える）
+            # いつもの服の層の、人の外のふちどりの帯（しおりは原画の窓や部屋の色ごと）は、服の上にはのせない（しおりの冬のえりの右上に窓が出た）
+            b = b * (person + (1 - person) * (1 - under[..., 3:4]))
             over = b + under * (1 - b[..., 3:4])  # いつもの服の人の層を上に
             out = over * w + o * (1 - w)
             a = out[..., 3]
