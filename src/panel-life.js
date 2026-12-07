@@ -1,6 +1,6 @@
 // 設定の「生活」と「話す・音」のタブ（src/panel.js から呼ぶ）
 // 生活：いまのようす・関係（育つもの＝src/bond.js。段と呼び名だけ見せる・親密度の数は見せない）・平日と休日の7つの時刻（§4）・休みの曜日
-// 話す・音：自分から話す頻度（12/2 しょーくん：最初は控えめ）・音を出す・3つの音量・BGM のリズムと「裏でも鳴らす」・クレジット
+// 話す・音：自分から話す頻度（12/2 しょーくん：最初は控えめ）・音を出す・3つの音量・BGM のリズムと「裏でも鳴らす」
 OT.lifePanel = (panel, lifePane, talkPane) => {
   const { presence, talk, sound, bond } = panel.more;
   const S = OT.lifeSettings;
@@ -8,15 +8,17 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
   const opts = (list, cur) => list.map(([k, label]) => `<option value="${k}"${k === cur ? " selected" : ""}>${label}</option>`).join("");
   // いっしょに過ごす人（12/3 しょーくん「設定でいつでも」）：絵がそろったキャラが2人以上のときだけ出す。関係・覚えている話はキャラごと（OT.ckey）。切りかえはページを読みなおす
   const chars = Object.entries(OT.CHARS || {});
-  const who = chars.length > 1 ? `<div class="row col"><span>いっしょに過ごす人</span><div class="seg" data-char>${chars.map(([k, c]) => `<button type="button" data-v="${k}"${k === OT.CHAR ? ' class="on"' : ""}>${c.name}</button>`).join("")}</div></div>
+  const who = chars.length > 1 ? `<h3 class="pane-head">いっしょに過ごす人</h3><div class="row col"><div class="seg" data-char>${chars.map(([k, c]) => `<button type="button" data-v="${k}"${k === OT.CHAR ? ' class="on"' : ""}>${c.name}</button>`).join("")}</div></div>
     <p class="note">関係や覚えている話は、それぞれの人ごとに育ちます</p>` : "";
   lifePane.innerHTML = who + `
+    <h3 class="pane-head">${name}とのこと</h3>
     <p class="now"><span>いまの${name}</span><b data-now></b></p>
     <p class="now"><span>${name}との関係</span><b data-rel></b></p>
     <label class="row" data-name-row><span>呼び名</span><input type="text" maxlength="12" data-name placeholder="まだ聞かれていません" aria-label="呼び名"></label>
     <button type="button" class="tell" data-tell hidden>${name}に気持ちを伝える</button>
     <label class="row" data-wear-row hidden><span>お休みの日の服</span><select data-wear></select></label>
     <div class="row col" data-diary-row hidden><span>思い出の日</span><ul class="diary" data-diary></ul></div>
+    <h3 class="pane-head">暮らしの時刻</h3>
     <div class="seg" role="tablist"><button type="button" data-day="weekday">平日</button><button type="button" data-day="holiday">休日</button></div>
     <div class="times">${OT.RHYTHM_KEYS.map(([k, label]) => `<label class="row"><span>${label}</span><input type="time" data-t="${k}"></label>`).join("")}</div>
     <p class="note" data-hnote></p>
@@ -103,16 +105,17 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
   showDay();
 
   talkPane.innerHTML = `
+    <h3 class="pane-head">話す</h3>
     <label class="row"><span>自分から話す</span><select data-talk>${opts(OT.TALK_LEVELS, OT.settings.talk || "calm")}</select></label>
     <p class="note">作業の区切り・休憩・タスクが終わったときは、「話さない」でなければ話します。集中のあいだは話しません</p>
+    <h3 class="pane-head">音</h3>
     <label class="row"><span>音を出す</span><input type="checkbox" data-snd></label>
     <div class="row col"><span>BGM <small>（昼はピアノ・夜はエレピ）</small></span><input type="range" min="0" max="1" step="0.05" data-v="bgm"></div>
     <label class="row"><span>リズム</span><input type="checkbox" data-bgm="bgmRhythm"></label>
     <label class="row"><span>裏でも BGM を鳴らす</span><input type="checkbox" data-bgm="bgmBack"></label>
     <p class="note">ほかのアプリを使っているあいだも BGM だけ鳴ります（環境音と生活音は止まります）</p>
     <div class="row col"><span>環境音 <small>（部屋・鳥）</small></span><input type="range" min="0" max="1" step="0.05" data-v="amb"></div>
-    <div class="row col"><span>生活音 <small>（${OT.LIFE && OT.LIFE.hand === "pen" ? "ペン" : OT.LIFE && OT.LIFE.hand === "keys" ? "キーボード" : "ページ"}・カップ・椅子）</small></span><input type="range" min="0" max="1" step="0.05" data-v="life"></div>
-    <div class="row col credit"><span>クレジット</span><p class="note">ピアノの音：Salamander Grand Piano（Alexander Holm・CC BY 3.0）<br>楽器の音：FluidR3_GM（Frank Wen・MIT ライセンス）<br>曲：コードで作った曲</p></div>`;
+    <div class="row col"><span>生活音 <small>（${OT.LIFE && OT.LIFE.hand === "pen" ? "ペン" : OT.LIFE && OT.LIFE.hand === "keys" ? "キーボード" : "ページ"}・カップ・椅子）</small></span><input type="range" min="0" max="1" step="0.05" data-v="life"></div>`; // クレジットは設定のいちばん下（src/panel.js の about・12/7）
   const t = (s) => talkPane.querySelector(s);
   t("[data-talk]").addEventListener("change", (e) => { OT.settings.talk = e.target.value; OT.saveSettings(); if (talk) talk.restart(); });
   const snd = t("[data-snd]");

@@ -1,4 +1,4 @@
-// ポモドーロ：集中 25 分・休憩 5 分・4 回ごとに長い休憩 15 分（設定で変えられる）。時計の下に小さく残りを出す
+// ポモドーロ：集中 25 分・休憩 5 分・4 回ごとに長い休憩 15 分（設定で変えられる）。時計の下の残りは src/now-chip.js（12/7）
 // 12/2 しょーくん：集中中は話さない・離れない。休憩に入ったら「そろそろ休憩にしない？」。
 // 寝る時刻をすぎても、集中中なら終わるまで起きてる（区切りで生活を見なおす＝src/presence.js）
 // 時刻は壁の時計で持つ（裏にいても進む・開きなおしても続く）。区切りは自動で次へ進む
@@ -13,7 +13,6 @@ OT.Pomodoro = class {
       Object.assign(this.cfg, v.cfg || {});
       this.run = v.run || null;
     } catch (e) { /* 何もしない */ }
-    this.mini = OT.el("div", "pomo-mini", clock.el);
     this.hooks = []; // (how) how＝"start"・"focus_end"・"break_end"・"stop"・"tick"
     this.timer = 0;
     OT.pomo = this;
@@ -94,7 +93,6 @@ OT.Pomodoro = class {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   }
   render() {
-    this.mini.textContent = this.run ? `${this.name()} ${this.text()}${this.run.left != null ? "（とめています）" : ""}` : "";
     this.emit("tick");
   }
   emit(how) { for (const f of this.hooks) f(how); }

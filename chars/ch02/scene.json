@@ -70,7 +70,8 @@
     },
     {
       "id": "BG02_PROP_TABLET",
-      "slot": "prop"
+      "slot": "prop",
+      "person": true
     },
     {
       "id": "BG02_PROP_TABLET_NIGHT",
@@ -419,6 +420,12 @@
           250,
           90,
           40
+        ],
+        [
+          58,
+          385,
+          95,
+          125
         ]
       ],
       "fps": 8,

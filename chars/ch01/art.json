@@ -12,7 +12,7 @@
   "person": {
     "id": "CH01_READ_BASE",
     "src": "ch01-read-base2",
-    "halo": { "out": 10, "feather": 8, "glass": true, "detail": 3.0, "strand_below": 460, "night": { "full": 40, "floor": 2.0, "floor_sigma": 6, "depth": 12, "inner": [5, 4], "hair_rows": [415, 435], "dec_min": 0.3, "alpha_smooth": 0.5, "norm": 0.8, "fade": 0.6, "fade_px": 8, "keep": 0.15, "lift": -6, "smooth": 0, "hue": 0.85 } },
+    "halo": { "out": 10, "feather": 8, "holes": 1000, "glass": true, "detail": 3.0, "strand_below": 460, "cut": [[988, 146, 1045, 174], [1015, 236, 1072, 280]], "night": { "full": 40, "floor": 2.0, "floor_sigma": 6, "depth": 12, "inner": [5, 4], "hair_rows": [415, 435], "dec_min": 0.3, "alpha_smooth": 0.5, "norm": 0.8, "fade": 0.6, "fade_px": 8, "keep": 0.15, "lift": -6, "smooth": 0, "hue": 0.85 } },
     "light_add": { "width": 2.5, "amount": 70, "soft": [14, 18], "dir": [0.85, -0.5], "base": 0.25, "rows": [470, 560], "color": [255, 238, 210] },
     "rim_light": { "inner": 12, "full": 4, "fade": 8, "lift": 10, "smooth": 1.5 },
     "night": { "id": "CH01_READ_BASE_NIGHT", "tint": "person", "rim": { "inner": 12, "full": 6, "fade": 8, "lift": 4, "keep": [0.15, 0.35], "detail": 2.5, "hue": 0.85, "hue_span": 30, "hair_below": 440 } }
@@ -37,7 +37,7 @@
   "desk": { "id": "BG01_DESK_FG", "night": "BG01_DESK_FG_NIGHT", "above_person_bottom": 0, "seam": { "rows": 0, "blend": 0, "pad": 30 } },
   "tints": {
     "person": { "stops": [[0, [255, 214, 172]], [0.45, [186, 152, 150]], [1, [92, 86, 118]]], "strength": 0.85, "span": "person" },
-    "prop": { "stops": [[0, [108, 92, 112]], [1, [108, 92, 112]]], "strength": 0.9 }
+    "prop": { "stops": [[0, [112, 94, 84]], [1, [112, 94, 84]]], "strength": 0.9, "note": "12/7 総点検 2回目：夜のマグがむらさきに見えた → 夜の部屋の机と同じあたたかい向き（明るさは前と同じ）" }
   },
   "face": {
     "eyes": { "left": [[798, 318], [846, 321]], "right": [[897, 300], [950, 287.5]] },
@@ -67,12 +67,12 @@
     ]
   },
   "outfits": [
-    { "id": "CH01_READ_ROOMWEAR", "src": "ch01-read-roomwear2", "below": 400 },
-    { "id": "CH01_READ_SUMMER", "src": "ch01-read-summer2", "below": 400 },
-    { "id": "CH01_READ_AUTUMN", "src": "ch01-read-autumn2", "below": 400 },
-    { "id": "CH01_READ_WINTER", "src": "ch01-read-winter2", "below": 404, "band": 34 }
+    { "id": "CH01_READ_ROOMWEAR", "src": "ch01-read-roomwear2", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8 },
+    { "id": "CH01_READ_SUMMER", "src": "ch01-read-summer2", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8 },
+    { "id": "CH01_READ_AUTUMN", "src": "ch01-read-autumn2", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8 },
+    { "id": "CH01_READ_WINTER", "src": "ch01-read-winter2", "below": 404, "keep_face": 421, "band": 34, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8 }
   ],
-  "motion": { "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）", "hair_below": 452, "hair_lum": 150, "chin": 412, "neck": [400, 455], "spill": 4, "soft": 3.0, "sway_rows": [240, 448], "still": [[780, 262, 975, 410]] },
+  "motion": { "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）", "hair_below": 452, "hair_tail": 20, "hair_lum": 150, "chin": 412, "neck": [400, 455], "spill": 4, "soft": 3.0, "sway_rows": [240, 448], "still": [[780, 262, 975, 410]] },
   "web": { "quality": 86, "alpha_quality": 90, "lossless": ["_SHADOW"], "hq": ["CH01_"], "hq_quality": 96, "lo": ["BG01_WINDOW_"], "lo_scale": 0.75, "lo_quality": 75 },
   "check": { "about": "tools/check/check_art.py rim が昼と夜で並べる所（髪の右・肩・左の髪・頭の上）", "rim": [[985, 185, 1045, 320], [1100, 430, 1210, 560], [675, 150, 745, 330], [730, 75, 900, 140]] }
 }

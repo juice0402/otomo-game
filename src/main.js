@@ -75,6 +75,7 @@ OT.start = () => {
   const memory = new OT.Memory(lifeCfg.memory, life); // 覚えている話（src/memory.js）
   memory.attach(talk, bond, tasks);
   const board = new OT.Board(root, pomo, tasks);
+  const chip = new OT.NowChip(clock, pomo, tasks, board); // 時計の下の「今のこと」（ポモドーロの残りといまやること・src/now-chip.js）
   let syncBtn = null;
   const panel = new OT.Panel(root, daylight, clock, face, { presence, talk, sound, bond, onSound: () => syncBtn && syncBtn() });
   syncBtn = sound.button(root, () => panel.syncSound && panel.syncSound());
@@ -128,10 +129,11 @@ OT.start = () => {
   OT.setup(root, lifeCfg, () => { presence.start(true); bond.start(); }); // はじめて開いたときは、関係性と起きる・寝る時刻を聞いてから
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
   if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
-  OT.debug = { world, st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, memory, wardrobe, motion, thunder };
+  OT.debug = { world, st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, chip, memory, wardrobe, motion, thunder };
 };
 
 OT.boot = () => {
+  if (!OT.booted) { OT.booted = true; OT.splash(document.getElementById("app")); } // はじまりのロゴ（src/logo.js・絵を読むあいだ）
   const C = OT.CHARS[OT.CHAR];
   const go = () => {
     OT.SCENE = C.data.scene; OT.LIFE = C.data.life; OT.LINES = C.data.lines;

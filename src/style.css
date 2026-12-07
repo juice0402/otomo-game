@@ -3,7 +3,8 @@
    PICTURE the layered room itself, full bleed, breathing a little
    COLOUR one fixed world: the painting, warm cream text, dawn, dusk and night baked into the layers
    TYPE Shippori Mincho digits for the clock + system mincho for the date
-   LAYOUT stage covers the screen; clock top left, one quiet button bottom right */
+   LAYOUT stage covers the screen; clock top left, one quiet button bottom right
+   板・今のこと・はじまりのロゴは src/sheet.css（12/7） */
 :root{color-scheme:dark;padding:0!important;--vw:1vw;--vh:1vh;--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--ink:#fbf4ea;--shade:rgba(43,34,29,.86);--edge:rgba(255,248,236,.45);--accent:#c9a27e}
 @font-face{font-family:"OtomoDigits";src:url("{{FONT}}") format("woff2");font-display:swap}
 *{box-sizing:border-box}
@@ -27,64 +28,14 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .sound-btn{bottom:calc(max(calc(2.5*var(--vh)),14px) + 104px + var(--sab));background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbf4ea' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10h3l4-3.5v11L7 14H4z'/%3E%3Cpath d='M16 9l5 6M21 9l-5 6'/%3E%3C/svg%3E")}
 .sound-btn.on{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbf4ea' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10h3l4-3.5v11L7 14H4z'/%3E%3Cpath d='M15 9.5a3.5 3.5 0 010 5M17.5 7a7 7 0 010 10'/%3E%3C/svg%3E")}
 .board-btn:hover,.board-btn:focus-visible,.sound-btn:hover,.sound-btn:focus-visible,.is-open{opacity:1!important;outline:none}
-.panel{position:fixed;right:calc(max(calc(2.5*var(--vw)),14px) + 56px + var(--sar));bottom:calc(max(calc(2.5*var(--vh)),14px) + var(--sab));width:min(340px,calc(calc(100*var(--vw)) - 88px));max-height:calc(100% - 28px);overflow:auto;padding:12px 16px 14px;border-radius:14px;background:var(--shade);border:1px solid rgba(255,248,236,.18);font-size:15px;-webkit-user-select:none;user-select:none}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
-.row.col{flex-direction:column;align-items:stretch;gap:6px;padding-top:6px}
-.row b{font-weight:500;font-variant-numeric:tabular-nums}
-.note{margin:-4px 0 6px;font-size:13px;opacity:.72}
-.note:empty{display:none}
-.meter{margin:10px 0 0;font-size:13px;opacity:.7;font-variant-numeric:tabular-nums}
-.meter:empty{display:none}
-.panel input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
-.panel input[type=range]{width:100%;height:32px;accent-color:var(--accent)}
-.panel button{font:inherit;font-size:14px;padding:8px 12px;min-height:40px;border-radius:10px;border:1px solid var(--edge);background:transparent;color:inherit;cursor:pointer}
-.btns{display:flex;gap:8px}
-.btns button{flex:1}
-.pane[data-pane=test] .btns{flex-wrap:wrap}.pane[data-pane=test] .btns button{flex:1 1 5.5em}.pane[data-pane=test] .seg button{padding:4px 2px;white-space:nowrap} /* ためし：ボタンが多い行は折り返す（縦書きのようにならない）・季節と天気は1行 */
-.panel button:active{background:rgba(255,248,236,.12)}
 .rotate{position:fixed;left:16px;right:16px;bottom:calc(16px + var(--sab));display:none;justify-content:center;pointer-events:none}
 .rotate span{padding:8px 14px;border-radius:999px;background:var(--shade);font-size:14px}
 @media (orientation:portrait) and (max-width:820px){.rotate{display:flex}}
-.panel .row,.panel .note,.panel .meter{break-inside:avoid}
-@media (max-height:520px){.panel{width:min(600px,calc(calc(100*var(--vw)) - 88px));padding:8px 14px 10px;font-size:14px}.pane{columns:2;column-gap:20px}.row{min-height:38px}.row.col{padding-top:0}.note{font-size:12px}.board:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:0 20px}}
-@media (orientation:portrait) and (pointer:coarse) and (max-width:520px){.panel{width:min(600px,calc(calc(100*var(--vw)) - 88px));padding:8px 14px 10px;font-size:14px}.pane{columns:2;column-gap:20px}.row{min-height:38px}.row.col{padding-top:0}.note{font-size:12px}.board:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:0 20px}} /* 回して横で出すときの小さいスマホ（回したあとの高さ＝いまの幅） */
 
-.away-note,.pomo-mini{font-size:clamp(12px,calc(2.3*var(--vh)),16px);margin-top:.45em;letter-spacing:.04em;white-space:nowrap;font-variant-numeric:tabular-nums}
-.away-note:empty,.pomo-mini:empty{display:none}
+.away-note{font-size:clamp(12px,calc(2.3*var(--vh)),16px);margin-top:.45em;letter-spacing:.04em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.away-note:empty{display:none}
 .say{position:fixed;left:50%;bottom:calc(max(calc(4*var(--vh)),16px) + var(--sab));transform:translateX(-50%);max-width:min(calc(64*var(--vw)),560px);pointer-events:none}
 .say-text{margin:0;padding:6px 18px 7px;border-radius:12px;background:rgba(43,34,29,.58);font-size:clamp(15px,calc(3.4*var(--vh)),20px);line-height:1.6;letter-spacing:.04em;text-align:center;text-shadow:0 1px 6px rgba(40,24,12,.5)}
-.tabs{display:flex;gap:4px;margin:0 -4px 6px;position:sticky;top:-12px;background:var(--shade);padding-top:2px;z-index:1}
-.tabs button{flex:1;min-height:36px;padding:4px 6px;border:0;border-bottom:2px solid transparent;border-radius:0;font-size:14px;opacity:.7}
-.tabs button.on{opacity:1;border-bottom-color:var(--accent)}
-.pane[hidden]{display:none}
-.panel select{font:inherit;font-size:14px;min-height:36px;padding:4px 8px;border-radius:10px;border:1px solid var(--edge);background:#3a2e27;color:inherit}
-.panel input[type=time],.panel input[type=number],.panel input[type=text]{font:inherit;font-size:15px;min-height:36px;padding:4px 8px;border-radius:10px;border:1px solid var(--edge);background:#3a2e27;color:inherit;color-scheme:dark}
-.panel input[type=number]{width:4.2em;text-align:right}
-.now{display:flex;justify-content:space-between;gap:10px;margin:2px 0 6px;font-size:14px;break-inside:avoid}
-.now b{font-weight:500;text-align:right}
-.seg{display:flex;gap:6px;margin:8px 0 2px;break-inside:avoid}
-.seg button{flex:1;min-height:34px;padding:4px}
-.seg button.on{background:rgba(201,162,126,.28);border-color:var(--accent)}
-.times .row{min-height:40px}
-.days{display:flex;justify-content:space-between;gap:2px}
-.days label{display:flex;flex-direction:column;align-items:center;font-size:13px;gap:2px}
-.board section{break-inside:avoid}
-.pomo-time{font-family:"OtomoDigits",serif;font-size:28px;font-weight:400!important;letter-spacing:.02em}
-.lens summary{cursor:pointer;font-size:13px;opacity:.75;padding:6px 0}
-.todo-add{display:flex;gap:6px;margin:4px 0 6px}
-.todo-add input[type=text]{flex:1;min-width:0}
-.todo-add input[type=time]{width:6.4em}
-.todo-add button{padding:6px 10px}
-.todo-list{list-style:none;margin:0;padding:0}
-.todo-item{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0;border-top:1px solid rgba(255,248,236,.1)}
-.todo-main{flex:1;display:flex;align-items:center;gap:8px;min-height:40px;min-width:0}
-.todo-name{overflow-wrap:anywhere}
-.is-done .todo-name{opacity:.5;text-decoration:line-through}
-.todo-time{font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}
-.panel .todo-more{min-height:36px;padding:2px 10px;border:0}
-.todo-acts{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 0 6px 30px}
-.todo-acts label{display:flex;align-items:center;gap:4px;font-size:13px}
-.todo-empty{font-size:13px;opacity:.7;padding:6px 0}
 .setup{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(30,22,18,.35);z-index:5}
 .setup-card{width:min(440px,100%);max-height:100%;overflow:auto;padding:16px 20px 18px;border-radius:16px;background:var(--shade);border:1px solid rgba(255,248,236,.18)}
 .setup-lead{margin:0 0 8px;font-size:clamp(16px,calc(3.4*var(--vh)),20px);letter-spacing:.06em}
@@ -103,7 +54,6 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .setup-go{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--accent);background:rgba(201,162,126,.3);color:inherit;cursor:pointer}
 @media (max-height:520px){.setup-card{padding:12px 16px 14px}.setup .note{margin:2px 0 8px}}
 @media (orientation:portrait) and (pointer:coarse) and (max-width:520px){.setup-card{padding:12px 16px 14px}.setup .note{margin:2px 0 8px}} /* 回して横で出すときの小さいスマホ（回したあとの高さ＝いまの幅） */
-.board .btns button{padding:8px 4px;white-space:nowrap}
 .bond-card{background:rgba(30,22,18,.12);align-items:flex-end;padding-bottom:calc(max(calc(4*var(--vh)),16px) + var(--sab))}
 .bond-card .setup-card{width:min(400px,100%)}
 .setup-card input[type=text]{display:block;width:100%;font:inherit;font-size:16px;min-height:42px;padding:6px 10px;margin:4px 0 10px;border-radius:10px;border:1px solid var(--edge);background:#3a2e27;color:inherit}
@@ -112,11 +62,6 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .card-btns .setup-go{display:block;width:auto}
 .card-btns.col{flex-direction:column}
 .bond-card .note{margin:10px 0 0}
-.panel .tell:not([hidden]){display:block;width:100%;margin:4px 0 8px}
-.panel input[type=text]:disabled{opacity:.6}
-.panel .diary{list-style:none;margin:4px 0 0;padding:0;font-size:13px;line-height:1.7}
-.panel .diary b{display:inline-block;min-width:3.2em;font-weight:500;opacity:.75}
-.btns[hidden],.note[hidden]{display:none}
 /* 横固定（12/3 しょーくん「自動で横固定とかならんの？」→ 縦のときは回して横で出す）：スマホ・タブレット（指で操作）を縦に持っているときは、画面ごと右に 90 度回して横で出す
    ブラウザは向きを固定できない（Android は全画面のときだけ・設定の「画面」）ので、絵と字のほうを回す。vw・vh・安全な余白は変数（--vw など）にして、回したときは入れかえる */
 @media (orientation:portrait) and (pointer:coarse){

@@ -34,12 +34,30 @@ def main(cfg_path, show=None):
     src = np.asarray(Image.open(ROOT / f"art/source/{cfg['person']['src']}.png").convert("RGB")).astype(np.float32)[y0:y0 + h, x0:x0 + w]
     green = (src[..., 1] > 180) & (src[..., 0] < 110) & (src[..., 2] < 110)
     person = ndimage.binary_opening(~green, iterations=1)
+    HO = (cfg["person"].get("halo") or {}).get("holes")
+    if HO:  # 12/7 毛先のすき間（make_layers.py と同じ lib.hair_holes）も人の形＝原画の毛先が頭といっしょに動く（前は「人がよけた所」としてすけて、毛先が切れて見えた）
+        sys.path.insert(0, str(ROOT / "tools/art"))
+        from lib import hair_holes, matte
+        full = np.asarray(Image.open(ROOT / f"art/source/{cfg['person']['src']}.png").convert("RGB")).astype(np.float32)
+        hh = hair_holes(matte(full) > 0.5, HO, M.get("hair_below", 450) + M.get("hair_tail", 0))
+        hh = ndimage.binary_dilation(hh, iterations=1)[y0:y0 + h, x0:x0 + w]
+        person = person | hh
     # 肌（顔・耳・首・手）と髪（茶色で暗め）。髪は hair_below の行より上だけ（その下は服）
     skin = (r > 170) & (r - b > 25) & (g > 120) & person
     # 髪の色の決め方はキャラごとに art.json の motion で変えられる（明るい髪・黒い髪のキャラ。ふだんはしおりの値）
     rb0, rb1 = M.get("hair_rb", [8, 90])
     hair = (lum < M.get("hair_lum", 150)) & (r - b > rb0) & (r - b < rb1) & ~skin & person & (ys < M["hair_below"])
     hair = ndimage.binary_opening(hair, iterations=1)
+    # 12/7 しょーくん「毛先が切れてる」：hair_below より下へのびた毛（こはるのおくれ毛）は動かず、上だけゆれて毛が hair_below の行で切れて見えた
+    # → hair_tail 行ぶん下まで、同じ髪の色で上の髪とつながっている毛もゆらす（服の色は hair_rb で入らない）
+    tail = M.get("hair_tail", 0)
+    if tail:
+        low = (lum < M.get("hair_lum", 150)) & (r - b > rb0) & (r - b < rb1) & ~skin & person & (ys >= M["hair_below"]) & (ys < M["hair_below"] + tail)
+        yy_, xx_ = np.mgrid[-4:5, -4:5]
+        low &= ~ndimage.binary_opening(low, structure=(xx_ * xx_ + yy_ * yy_) <= 16)  # 太いかたまり（服のかげ）は入れない＝細い毛だけ
+        lab_t, _ = ndimage.label(hair | low, structure=np.ones((3, 3)))
+        keep_ids = np.unique(lab_t[hair])
+        hair = hair | (low & np.isin(lab_t, keep_ids[keep_ids > 0]))
     # 頭：髪と、顔（chin の行より上の肌）。中の穴（目・口・眉）はうめる
     head = hair | (skin & (ys < M["chin"]))
     head = ndimage.binary_closing(head, iterations=3)

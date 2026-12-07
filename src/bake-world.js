@@ -63,7 +63,9 @@ Object.assign(OT.Bake.prototype, {
   // fixDayK・fixNightK＝入れかえの強さ 0〜1：ふちどりの帯のうち、うしろだけの所に残る「原画の細かいちがい」（晴れの春の葉など）をこの割合で消す（12/5 総デバッグ 2周目：くもり・冬に晴れの葉の帯が髪のまわりに見えた）
   fixes(p) {
     const R = this.roomIt, Wn = this.winIt;
-    if (!R || !Wn || !Wn.urls) return { fixDay: false, fixNight: false, fixDayK: 0, fixNightK: 0 };
+    // 部屋と窓の外の絵がまだ読めていないあいだは入れかえない（読めたら部屋・窓の sig が変わり、人の層は keyOf で焼きなおす）
+    // 12/7 iPad（Claude のアプリ）：人の絵が部屋より先に読めると、冬（窓が春でない）は bgAt が空の部屋を読んでとまり、部屋と人が出なかった
+    if (!R || !Wn || !Wn.urls || !R.day || !Wn.day) return { fixDay: false, fixNight: false, fixDayK: 0, fixNightK: 0 };
     const k = p.cloud || 0, cv = p.cover || 0, sh = 1 - (1 - k) * OT.sunOf(p);
     const dayK = Math.max(Wn.urls.day !== Wn.src0 ? 1 : 0, Wn.cl ? k : 0, R.cl ? sh : 0, Wn.sn ? cv : 0);
     const nightK = Math.max(Wn.urls.night !== Wn.nightSrc0 ? 1 : 0, Wn.snn ? cv : 0);

@@ -49,10 +49,18 @@ OT.Tasks = class {
   later() { return this.list.filter((t) => t.day > OT.isoDay()); }
   add(name, time) {
     name = String(name || "").trim().slice(0, 60);
-    if (!name) return;
-    this.list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, time: time || "", done: false, day: OT.isoDay(), told: false, notify: true, made: Date.now() });
+    if (!name) return null;
+    const t = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, time: time || "", done: false, day: OT.isoDay(), told: false, notify: true, made: Date.now() };
+    this.list.push(t);
     this.save();
+    return t;
   }
+  // いまやること（12/7・時計の下の「今のこと」と板の印）：「いまやる」にしたもの、なければ今日のまだ終わっていない最初のもの
+  current() {
+    const open = this.today().filter((t) => !t.done);
+    return open.find((t) => t.pin) || open[0] || null;
+  }
+  setPin(id) { for (const t of this.list) t.pin = t.id === id; this.save(); }
   get(id) { return this.list.find((t) => t.id === id); }
   toggle(id) {
     const t = this.get(id);

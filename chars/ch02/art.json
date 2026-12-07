@@ -18,6 +18,7 @@
         1110,
         1010
       ],
+      "extend_top": [680, 30],
       "shadow": {
         "id": "BG02_PROP_TABLET_SHADOW",
         "color": [
@@ -28,7 +29,7 @@
       },
       "night": {
         "id": "BG02_PROP_TABLET_NIGHT",
-        "tint": "prop"
+        "tint": "person"
       },
       "away": {
         "id": "BG02_PROP_TABLET_AWAY",
@@ -52,7 +53,8 @@
       ],
       "shadow": {
         "id": "BG02_PROP_MUG_SHADOW",
-        "color": [
+        "box": [40, 14, 30, 40],
+          "color": [
           38,
           22,
           12
@@ -70,6 +72,7 @@
     "halo": {
       "out": 10,
       "feather": 8,
+      "holes": 1000,
       "glass": true,
       "detail": 3.0,
       "strand_below": 455,
@@ -99,7 +102,9 @@
       "mismatch": [
         70,
         100
-      ]
+      ],
+      "strand_day": true,
+      "strand_out": 24
     },
     "light_add": {
       "width": 2.5,
@@ -586,14 +591,70 @@
     ]
   },
   "outfits": [
-    {"id": "CH02_READ_ROOMWEAR", "src": "ch02-read-roomwear", "below": 440, "band": 55, "strands": true},
-    {"id": "CH02_READ_SUMMER", "src": "ch02-read-summer", "below": 440, "band": 55, "strands": true},
-    {"id": "CH02_READ_AUTUMN", "src": "ch02-read-autumn", "below": 440, "band": 55, "strands": true},
-    {"id": "CH02_READ_WINTER", "src": "ch02-read-winter", "below": 440, "band": 55, "strands": true}
+    {
+      "id": "CH02_READ_ROOMWEAR",
+      "src": "ch02-read-roomwear",
+      "below": 440,
+      "band": 55,
+      "keep_face": 436,
+      "strands": true,
+      "unmix": {
+        "boxes": [
+          {"rows": [330, 520], "x": [600, 800]},
+          {"rows": [385, 452], "x": [866, 942]}
+        ],
+        "neckline": false
+      }
+    },
+    {
+      "id": "CH02_READ_SUMMER",
+      "src": "ch02-read-summer",
+      "below": 440,
+      "band": 55,
+      "keep_face": 436,
+      "strands": true,
+      "unmix": {
+        "boxes": [
+          {"rows": [330, 520], "x": [600, 800]},
+          {"rows": [385, 452], "x": [866, 942]}
+        ],
+        "neckline": false
+      }
+    },
+    {
+      "id": "CH02_READ_AUTUMN",
+      "src": "ch02-read-autumn",
+      "below": 440,
+      "band": 55,
+      "keep_face": 436,
+      "strands": true,
+      "unmix": {
+        "boxes": [
+          {"rows": [330, 520], "x": [600, 800]},
+          {"rows": [385, 452], "x": [866, 942]}
+        ],
+        "neckline": false
+      }
+    },
+    {
+      "id": "CH02_READ_WINTER",
+      "src": "ch02-read-winter",
+      "below": 440,
+      "band": 55,
+      "keep_face": 436,
+      "strands": true,
+      "unmix": {
+        "boxes": [
+          {"rows": [330, 520], "x": [600, 800]},
+          {"rows": [385, 452], "x": [866, 942]}
+        ],
+        "neckline": false
+      }
+    }
   ],
   "motion": {
     "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）",
-    "hair_below": 438,
+    "hair_below": 438, "hair_tail": 30,
     "hair_lum": 150,
     "chin": 418,
     "neck": [

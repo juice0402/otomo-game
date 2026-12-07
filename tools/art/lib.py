@@ -25,6 +25,21 @@ def matte(a, t0=30.0, t1=90.0):
     return 1.0 - np.clip((s - t0) / (t1 - t0), 0.0, 1.0)
 
 
+def hair_holes(mask, max_px=1000, below=None):
+    """人の形（Codex の人だけの絵）の中の小さな穴＝毛先のあいだのすき間（make_layers.py と make_person_flex.py で同じ所）。
+    12/7 しょーくん「しおりとこはるの髪の左下が切れてる」：Codex の毛先のすき間に原画（KV）の毛先が入っていたが、
+    すき間は「人の外」あつかい → 昼は部屋の明るさで毛先がうすくなり（ふちどりの色の取りのぞき・mismatch）、動くと「人がよけた所」として消えた。
+    → max_px 点より小さく、いちばん下の行が below より上の穴だけ（腕と体のあいだのような大きいすき間は入れない）"""
+    hl = ndimage.binary_fill_holes(mask) & ~mask
+    lab, n = ndimage.label(hl)
+    out = np.zeros(mask.shape, bool)
+    for i, o in enumerate(ndimage.find_objects(lab)):
+        part = lab[o] == i + 1
+        if part.sum() <= max_px and (below is None or o[0].stop <= below):
+            out[o] |= part
+    return out
+
+
 def despill(a):
     out = a.copy()
     out[..., 1] = np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2]) + 6)
