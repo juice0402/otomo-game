@@ -201,6 +201,7 @@ def main(cfg_path):
         if n_c:
             szc = ndimage.sum(cand, lab_c, index=np.arange(1, n_c + 1))
             cm = np.isin(lab_c, 1 + np.nonzero(szc > 300)[0])
+            cm = (ndimage.gaussian_filter(cm.astype(np.float32), 2.0) > 0.45) & kb & ~(pm > 0.3)  # ふちをなめらかに（12/7 総点検「こはるの椅子の右のふちがざらざら」）
             full = cm | (ndimage.binary_dilation(cm, iterations=CH.get("under", 8)) & (pm > 0.3) & kb)
             _, ci = ndimage.distance_transform_edt(~ndimage.binary_erosion(cm, iterations=1), return_indices=True)
             ch_rgb = np.where(ndimage.binary_erosion(cm, iterations=1)[..., None], kv, kv[ci[0], ci[1]])  # ふちと人の下は内側の色
@@ -532,6 +533,20 @@ def main(cfg_path):
             hair &= yy < O["hair_rows"]
         if "hair_qrg" in O:
             hair &= (Q[..., 0] - Q[..., 1]) > O["hair_qrg"]
+        # 服でなくなった大きい所（前の服・フード）：いつもの服の人の中で、服の絵では背景の所（細い毛先はのぞく）。この近くは原画のふちどり・毛先を使わない（フードのふちの線がうすく残った）
+        vanished = ndimage.binary_opening((pm > 0.5) & (om < 0.5) & (yy >= O["below"] - band - 20), iterations=3)
+        lq0 = 0.3 * img[..., 0] + 0.59 * img[..., 1] + 0.11 * img[..., 2]
+        qh = (om > 0.5) & (lq0 < 150) & (img[..., 0] - img[..., 1] > -40) & (img[..., 0] - img[..., 1] < 75) & (img[..., 2] < img[..., 1] + 10) & (img[..., 2] < img[..., 0] + 15)  # 服の絵で髪らしい所
+        ureg = np.zeros(pm.shape, bool)
+        for Bx in ((O.get("unmix") or {}).get("boxes") or ([{"rows": O["unmix"]["rows"], "x": O["unmix"]["x"]}] if O.get("unmix") else [])):
+            ureg[Bx["rows"][0]:Bx["rows"][1], Bx["x"][0]:Bx["x"][1]] = True
+        if O.get("keep_tips", False):  # 12/7 ためしてやめた（ふだん off）：原画の毛先のまわりのふちどりが、部屋の日だまりの上で灰色にすけて、細いすじが出た（docs/art-pipeline.md）
+            # 12/7 総点検（エージェント）「ほかの服の左下の毛先がうすく灰色」：いつもの服の毛先で、服の絵にない所（服の絵は背景）は、すけていた
+            # → 人の層（原画）の毛先のまま（服の絵の服から 2 点・服でなくなった所から 3 点・unmix の四角は入れない）
+            tips = hair_base & (yy >= O["below"] - band) & ~ndimage.binary_dilation((om > 0.5) & ~qh, iterations=2) & ~ndimage.binary_dilation(vanished, iterations=3) & ~ureg
+            if "hair_rows" in O:
+                tips &= yy < O["hair_rows"]
+            hair |= tips
         hair = ndimage.binary_opening(hair, iterations=1)
         wh = np.clip(ndimage.gaussian_filter(hair.astype(np.float32), 0.8), 0, 1)
         wo = wo * (1 - wh)
@@ -733,16 +748,15 @@ def main(cfg_path):
         #    いちばん近い人の点が「どちらの絵でも髪」の所だけ（前の服〔フード〕のふちの色が出ないように）。服の絵の服・いつもの服の髪でない所から 3 点は入れない
         rows_o = O["below"] - band - 10
         keep_o = None
-        if HL and O.get("keep_tips", True):
+        if HL and O.get("keep_tips", False):
             low = yy >= rows_o - 12
-            lq_ = 0.3 * img[..., 0] + 0.59 * img[..., 1] + 0.11 * img[..., 2]
-            qh = (om > 0.5) & (lq_ < 150) & (img[..., 0] - img[..., 1] > -40) & (img[..., 0] - img[..., 1] < 75) & (img[..., 2] < img[..., 1] + 10) & (img[..., 2] < img[..., 0] + 15)
             _, nidx = ndimage.distance_transform_edt(~(pm > 0.5), return_indices=True)
             near_hair = ndimage.binary_dilation(hair_base & qh, iterations=4)[nidx[0], nidx[1]]
             body0 = (pm > 0.5) & low & ~ndimage.binary_dilation(hair_base, iterations=4)
             body1 = (om > 0.5) & ~ndimage.binary_dilation(hair_base, iterations=1) & low
             ok = ((d_out <= HL["out"] + HL["feather"] + 1) & (pm < 0.5) & (om < 0.5) & low & near_hair
-                  & ~ndimage.binary_dilation(body0, iterations=3) & ~ndimage.binary_dilation(body1, iterations=3))
+                  & ~ndimage.binary_dilation(body0, iterations=3) & ~ndimage.binary_dilation(body1, iterations=3)
+                  & ~ndimage.binary_dilation(vanished, iterations=4) & ~ureg)
             if gone is not None:
                 ok &= gone < 0.5
             keep_o = np.clip(ndimage.gaussian_filter(ok.astype(np.float32), 1.2) * 1.3, 0, 1)
