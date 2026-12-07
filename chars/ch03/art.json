@@ -93,7 +93,9 @@
       "mismatch": [
         70,
         100
-      ]
+      ],
+      "strand_day": true,
+      "strand_out": 24
     },
     "light_add": {
       "width": 2.5,
@@ -475,7 +477,7 @@
   ],
   "motion": {
     "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）",
-    "hair_below": 418,
+    "hair_below": 418, "hair_tail": 30,
     "hair_lum": 150,
     "chin": 388,
     "neck": [

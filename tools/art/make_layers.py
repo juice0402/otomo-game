@@ -166,6 +166,7 @@ def main(cfg_path):
     # 時間の色は bake.js がうしろと同じフィルターをかける（窓の前は窓の外と同じ光の色と空の色＝光のふちの層のすけ具合で印をつける）。マグのまわりは人の形のまま
     HL = R.get("halo")
     cut_mask = None  # halo の cut の所（足す窓の光ものせない）
+    no_halo = np.zeros(pm.shape, np.float32)  # mismatch・cut でふちどらない所（毛だけの層にもしない）
     inside = pm > 0.5
     d_out = ndimage.distance_transform_edt(~inside)
     wn_cfg = cfg["window"].get("night")
@@ -197,6 +198,7 @@ def main(cfg_path):
             zone *= 1 - w_mis
             kvw *= 1 - w_mis
             strands *= 1 - w_mis
+            no_halo = np.maximum(no_halo, w_mis)
         if HL.get("cut"):  # 12/7 総点検「しおりの髪の右のふちに窓の横木がにじむ」：原画の窓わくの線が部屋の絵と数点ずれていて、ふちどりに二重の横木が出た
             # → [x0, y0, x1, y1] の四角の中はふちどらない（人の形で切って、うしろは部屋の絵）
             cm = np.zeros(pm.shape, np.float32)
@@ -204,6 +206,7 @@ def main(cfg_path):
                 cm[by0_:by1_, bx0_:bx1_] = 1
             cm = np.clip(ndimage.gaussian_filter(cm, 3) * 1.5, 0, 1)
             cut_mask = cm
+            no_halo = np.maximum(no_halo, cm)
             zone *= 1 - cm
             kvw *= 1 - cm
             strands *= 1 - cm
@@ -290,21 +293,48 @@ def main(cfg_path):
         for y in range(bot_ - hard + 1, bot_ + 1):  # 人の下のふちはすけさせない
             a_day[y] = np.maximum(a_day[y], a_day[bot_ - hard])
         day = rgb * (1 - kw[..., None]) + kv_use * kw[..., None]
+        a_out, wd, day_s = a_day, None, day  # 保存する昼のすけ具合と色（下の strand_day で毛だけにする。夜は day＝いままでの色から作る）
+        if HL and kvn_ok and HL.get("strand_day"):
+            # 12/7 しょーくん「こはるの髪のまわりのボードや絵もキャラに連動してずれる。人物と背景は別のレイヤーなのになんで？」：
+            # ふちどりの帯は原画（部屋ごと）を切り抜いていたので、頭が動くと帯の中の部屋（掲示板のわく・絵）もいっしょに動いた
+            # → 髪の行（night の hair_rows より上）の帯は「毛だけ」にする：原画と部屋の絵のちがいで毛のすけ具合を出し、部屋の色を取りのぞいた毛の色にする
+            #    （夜の毛のふちと同じやり方）。うしろは本物の部屋と窓の外の層が見える＝頭が動いても部屋は動かない。帯を毛先まで少し広げる（strand_out）
+            so = HL.get("strand_out", 24)
+            kws = np.clip((so - d_out) / 4.0, 0, 1) * back * (1 - no_halo)
+            if rows is not None:
+                kws *= fade
+            if gone is not None:
+                kws *= 1 - gone
+            inner_d = (a_tight > 0.9).astype(np.float32)
+            bl_d = lambda v: np.stack([ndimage.gaussian_filter(v[..., c] * inner_d, 5) for c in range(3)], 2) / np.maximum(ndimage.gaussian_filter(inner_d, 5), 1e-3)[..., None]
+            db_d = bl_d(day)[near_idx[0], near_idx[1]]
+            den_d = np.maximum(NH_.get("full", 40), np.sqrt(((db_d - B_dec) ** 2).sum(2)) * NH_.get("norm", 0.0))
+            a_s = np.clip(num_kv / den_d, 0, 1)
+            a_s = np.where(d_in > 0, np.maximum(a_s, np.clip((d_in - 1) / 2, 0, 1) * (a_tight > 0.5)), a_s)
+            src_d = kv_use * rs[..., None] + kv * (1 - rs[..., None])
+            F_d = np.where((d_in > 0)[..., None], day, B_dec + (src_d - B_dec) / np.maximum(a_s, NH_.get("dec_min", 0.3))[..., None])
+            F_d = np.clip(F_d, 0, 255)
+            wd = w_kv * kws
+            P_d = day * (a_day * (1 - wd))[..., None] + F_d * (a_s * wd)[..., None]
+            a_out = a_day * (1 - wd) + a_s * wd
+            day_s = np.where(a_out[..., None] > 1e-3, P_d / np.maximum(a_out, 1e-3)[..., None], day)
         add = window_light(a_tight)
         if nolight is not None:  # 足す窓の光をのせない所（服でりんかくが外に出たあご＝原画では光っていない所）
             add = add * (1 - nolight[..., None])
         if cut_mask is not None:  # ふちどらない四角では、ふちの足す光も白いかたまりに見えた（12/7 総点検 2回目・しおりの髪の右の窓の所）
             add = add * (1 - cut_mask[..., None])
-        save(id_, np.clip(day + add, 0, 255), a_day, layers)
+        box_like = np.maximum(a_day, a_out)  # 昼・夜・光のふち・うしろを同じ四角に
+        save(id_, np.clip(day_s + add, 0, 255), a_out, layers, like=box_like)
+        nw = 1 - wd if wd is not None else 1.0  # 毛だけにした所は、うしろ（部屋の色）が入っていない
         if HL:  # ふちどりのうしろの昼の絵（部屋＋春の窓の外）とその重み（12/3 季節・天気：bake.js がいまの部屋と窓の外に入れかえる）
-            save(id_ + "_BACK", np.clip(bg, 0, 255), np.clip(kw * (1 - pa), 0, 1) * (a_day > 0.001), layers, like=a_day)
+            save(id_ + "_BACK", np.clip(bg, 0, 255), np.clip(kw * (1 - pa) * nw, 0, 1) * (a_out > 0.001), layers, like=box_like)
         who = np.maximum(a_tight, st)  # 人らしさ（光のふちのおさえ・昼と夜のまぜ方）
         if RL:  # 窓の光で明るく描かれたふち（髪・服）だけの層。すけ具合＝人らしさ（壁は 0）
-            H = np.clip(day - night_person(day, who, RL), 0, 255) * (1 - kw[..., None] * (1 - pa[..., None]))
-            H = H + halo_rim * kw[..., None]  # ふちどりの壁の上の毛先は、明るいぶんをそのまま（夜明け・夕方は弱く＝白く浮かない）
+            H = np.clip(day_s - night_person(day_s, who, RL), 0, 255) * (1 - (kw * (1 - pa) * nw)[..., None])
+            H = H + halo_rim * (kw * nw)[..., None]  # ふちどりの壁の上の毛先は、明るいぶんをそのまま（夜明け・夕方は弱く＝白く浮かない）
             H = H + add  # 足した窓の光（時間で強さと色が変わる）
             g = glassy * kw  # すけ具合に「窓の前」の印：1（ふつう）〜 0.5（窓の前）。半分より下にしない（色をくずさない）
-            save(id_ + "_RIM", np.clip(H, 0, 255), (a_day > 0.001) * (1 - 0.5 * g), layers, like=a_day)
+            save(id_ + "_RIM", np.clip(H, 0, 255), (a_out > 0.001) * (1 - 0.5 * g), layers, like=box_like)
         if NR:  # 夜：人は明るいふちをおさえて夜の色。ふちどりの壁は夜の部屋の絵
             def night_of(bgN):  # 夜の色（ふちどりのうしろ＝bgN。12/3 うしろの重みを測るために関数に）
                 np_rgb = night_person(rgb, a_tight, NR["rim"]) * tint(NR["tint"])
@@ -322,7 +352,7 @@ def main(cfg_path):
                         den = np.maximum(NH_.get("full", 40), np.sqrt(((db3 - B_dec) ** 2).sum(2)) * NH_.get("norm", 0.0))
                         a_kv = np.clip(num_kv / den, 0, 1) * fade_out
                         a_kv = np.where(d_in > 0, np.maximum(a_kv, np.clip((d_in - 1) / 2, 0, 1) * (a_tight > 0.5)), a_kv)  # 人の形の奥はすかさない
-                        src = day * rs[..., None] + kv * (1 - rs[..., None])  # 窓の前は原画そのもの
+                        src = kv_use * rs[..., None] + kv * (1 - rs[..., None])  # 窓の前は原画そのもの（帯の中は day＝kv_use と同じ。帯の外の毛先も原画から）
                         F = np.where((d_in > 0)[..., None], day, B_dec + (src - B_dec) / np.maximum(a_kv, NH_.get("dec_min", 0.3))[..., None])  # 部屋の色を取りのぞいた毛の色
                         Fn = np.clip(F, 0, 255) * ((nb + 4) / (db3 + 4))  # 内側の髪の昼→夜の割合
                         lum = Fn.mean(2)
@@ -337,13 +367,17 @@ def main(cfg_path):
                         C = C0 * (1 - w) + (Fn * a_kv[..., None] + bgN * (1 - a_kv[..., None])) * w
                         a_n = np.maximum(a_day, a_kv * w[..., 0])
                         np_rgb = np.where(a_n[..., None] > 1e-3, bgN + (C - bgN) / np.maximum(a_n, 1e-3)[..., None], np_rgb)
+                        if wd is not None:  # 毛だけにした所（昼と同じ）：夜の部屋の色をのせない（頭が動いても夜の部屋が動かない）
+                            Pn = np_rgb * (a_n * (1 - wd))[..., None] + Fn * (a_kv * wd)[..., None]
+                            a_n = a_n * (1 - wd) + a_kv * wd
+                            np_rgb = np.where(a_n[..., None] > 1e-3, Pn / np.maximum(a_n, 1e-3)[..., None], np_rgb)
                 return np_rgb, a_n
             np_rgb, a_n = night_of(bg_night)
             if HL and bg_night is not None:  # ふちどりのうしろの夜の絵とその重み（うしろを少し明るくしたときの変わり方）。bake.js がいまの夜の窓の外に入れかえる（季節・雪）
                 np2, _ = night_of(bg_night + 16.0)
                 wnb = np.clip((np2 - np_rgb).mean(2) / 16.0, 0, 1) * (a_n > 0.001)
-                save(id_ + "_BACKN", np.clip(bg_night, 0, 255), wnb, layers, like=a_day)
-            save(id_ + "_NIGHT", np.clip(np_rgb, 0, 255), a_n, layers, like=a_day)
+                save(id_ + "_BACKN", np.clip(bg_night, 0, 255), wnb, layers, like=box_like)
+            save(id_ + "_NIGHT", np.clip(np_rgb, 0, 255), a_n, layers, like=box_like)
         return a_day
 
     finish(R["id"], person_rgb, pa)

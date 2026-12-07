@@ -40,6 +40,16 @@ def main(cfg_path, show=None):
     rb0, rb1 = M.get("hair_rb", [8, 90])
     hair = (lum < M.get("hair_lum", 150)) & (r - b > rb0) & (r - b < rb1) & ~skin & person & (ys < M["hair_below"])
     hair = ndimage.binary_opening(hair, iterations=1)
+    # 12/7 しょーくん「毛先が切れてる」：hair_below より下へのびた毛（こはるのおくれ毛）は動かず、上だけゆれて毛が hair_below の行で切れて見えた
+    # → hair_tail 行ぶん下まで、同じ髪の色で上の髪とつながっている毛もゆらす（服の色は hair_rb で入らない）
+    tail = M.get("hair_tail", 0)
+    if tail:
+        low = (lum < M.get("hair_lum", 150)) & (r - b > rb0) & (r - b < rb1) & ~skin & person & (ys >= M["hair_below"]) & (ys < M["hair_below"] + tail)
+        yy_, xx_ = np.mgrid[-4:5, -4:5]
+        low &= ~ndimage.binary_opening(low, structure=(xx_ * xx_ + yy_ * yy_) <= 16)  # 太いかたまり（服のかげ）は入れない＝細い毛だけ
+        lab_t, _ = ndimage.label(hair | low, structure=np.ones((3, 3)))
+        keep_ids = np.unique(lab_t[hair])
+        hair = hair | (low & np.isin(lab_t, keep_ids[keep_ids > 0]))
     # 頭：髪と、顔（chin の行より上の肌）。中の穴（目・口・眉）はうめる
     head = hair | (skin & (ys < M["chin"]))
     head = ndimage.binary_closing(head, iterations=3)
