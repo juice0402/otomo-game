@@ -120,7 +120,8 @@ OT.Motion = class {
     this.canvas.style.display = on ? "" : "none";
     for (const b of Object.values(this.bodies)) {
       const top = b.box ? parseFloat(b.box.style.top) || 0 : 0;
-      b.el.style.clipPath = on ? `inset(${Math.max(0, this.ch - top)}px 0 0 0)` : "";
+      // 2D の絵は WebGL の絵のいちばん下より 2 点上から出す（12/7 iPad：拡大すると、つなぎ目に横に細い線が見えた＝両方のふちが半分すけていた）
+      b.el.style.clipPath = on ? `inset(${Math.max(0, this.ch - top - 2)}px 0 0 0)` : "";
     }
     if (!on) this.head.style.transform = "";
     if (OT.pose) OT.pose.live = on;

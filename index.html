@@ -3079,7 +3079,8 @@ OT.Motion = class {
     this.canvas.style.display = on ? "" : "none";
     for (const b of Object.values(this.bodies)) {
       const top = b.box ? parseFloat(b.box.style.top) || 0 : 0;
-      b.el.style.clipPath = on ? `inset(${Math.max(0, this.ch - top)}px 0 0 0)` : "";
+      // 2D の絵は WebGL の絵のいちばん下より 2 点上から出す（12/7 iPad：拡大すると、つなぎ目に横に細い線が見えた＝両方のふちが半分すけていた）
+      b.el.style.clipPath = on ? `inset(${Math.max(0, this.ch - top - 2)}px 0 0 0)` : "";
     }
     if (!on) this.head.style.transform = "";
     if (OT.pose) OT.pose.live = on;
@@ -4880,7 +4881,7 @@ OT.setup = (root, cfg, done) => {
 // ---- chars（キャラの一覧。データは assets/ の char-*.js）
 OT.CHARS = {
 "ch01": { name: "しおり", src: "assets/char-ch01.2da7a3834e.js" },
-"ch02": { name: "こはる", src: "assets/char-ch02.24622fc98e.js" },
+"ch02": { name: "こはる", src: "assets/char-ch02.872d364398.js" },
 "ch03": { name: "あおい", src: "assets/char-ch03.9cd942f27b.js" }
 };
 OT.BGM_PARTS = {"bpm":72,"loopPad":0.5,"notes":{"piano":{"roots":[48,51,54,57,60,63,66,69,72,75,78,81,84,87],"db":[-20.4,-19.7,-20.4,-19.2,-23.1,-23.3,-19.1,-17.1,-23.1,-23.7,-19.9,-23.6,-28.3,-26.7],"files":["assets/n48.fa9b2ba932.mp3","assets/n51.eddd4e23aa.mp3","assets/n54.f4e2fde8d0.mp3","assets/n57.f2e1730534.mp3","assets/n60.13d9348687.mp3","assets/n63.1f07597083.mp3","assets/n66.06f04ac3a9.mp3","assets/n69.888b47e3ec.mp3","assets/n72.30452db0a2.mp3","assets/n75.23ff978a93.mp3","assets/n78.b63a6fc722.mp3","assets/n81.caa231caa9.mp3","assets/n84.af7d21d3aa.mp3","assets/n87.daa39659fd.mp3"]},"ep":{"roots":[48,51,54,57,60,63,66,69,72,75,78,81,84,87],"db":[-19.8,-18,-18.8,-18.7,-19.5,-19,-18.4,-16.8,-21,-21.9,-14.7,-17.6,-22.3,-17.8],"files":["assets/n48.2a61215174.mp3","assets/n51.723b8e9b62.mp3","assets/n54.1f13145fc1.mp3","assets/n57.c5fbda6add.mp3","assets/n60.934d863c79.mp3","assets/n63.969633339a.mp3","assets/n66.52ac441717.mp3","assets/n69.85d0db9791.mp3","assets/n72.14024b0a5c.mp3","assets/n75.38146c29be.mp3","assets/n78.2fb17af0ba.mp3","assets/n81.d298b83a29.mp3","assets/n84.8106608a51.mp3","assets/n87.7b81991039.mp3"]},"celesta":{"roots":[81,83,86,88,90,93],"db":[-18.9,-24.1,-21.1,-21.4,-20.4,-22.1],"files":["assets/n81.c607986183.mp3","assets/n83.d98714a5df.mp3","assets/n86.4f3d8a65ee.mp3","assets/n88.20d6bbf1a3.mp3","assets/n90.d2398d765f.mp3","assets/n93.be0c982587.mp3"]},"vibes":{"roots":[81,83,86,88,90,93],"db":[-20.7,-22.6,-21.3,-22.2,-20.4,-21.9],"files":["assets/n81.ad60a42376.mp3","assets/n83.d4e61100c3.mp3","assets/n86.78470533f6.mp3","assets/n88.419157728f.mp3","assets/n90.51821ea4e6.mp3","assets/n93.2c4da04b5e.mp3"]}},"loops":{"pad_day":{"file":"assets/pad_day.49f10ff50f.mp3","cycle":53.333333333333336},"pad_night":{"file":"assets/pad_night.4a3744caa0.mp3","cycle":53.333333333333336},"break":{"file":"assets/break.3ca90374bf.mp3","cycle":53.333333333333336},"rhythm":{"file":"assets/rhythm.26286bb0ac.mp3","cycle":80}}};
