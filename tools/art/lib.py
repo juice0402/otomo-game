@@ -55,6 +55,113 @@ def kv_off_room(kv, room, mask, hair_below):
 KV_OFF_ROOM_MAX = 0.30  # これより大きいキャラに strand_day は使えない
 
 
+def _runs(v, lo, hi):
+    out, s = [], None
+    for i, b in enumerate(list(v) + [False]):
+        if b and s is None:
+            s = i
+        if not b and s is not None:
+            if lo <= i - s <= hi:
+                out.append((s, i - 1))
+            s = None
+    return out
+
+
+def bar_map(room, kv, pm, box, fade=80, step=4):
+    """部屋の絵の窓の横木を、原画（KV）の高さと太さにそろえる「縦のずらし地図」（12/7 しょーくん「しおりの窓わく」）。
+    しおりの KV は描いた原画で、部屋の絵（Codex）の横木は人の近くで 1〜4 点高く・細い → 人のまわりのふちどり（原画）と部屋の絵のつなぎ目で
+    横木が段になった（halo の cut でかくしていた）。物は足さない：横木の上と下のふちの行を原画にそろえ、あいだのガラス（緑＝すける所）をのばす。
+    box＝[x0, y0, x1, y1]（窓の中・人の近く）。右の fade 点でずらしを 0 へ。
+    はかり方：4 点の列ごとに、部屋の絵の横木（緑でない行のかたまり 5〜25 点）と原画の横木（こげ茶 5〜30 点・人から 16 点より遠い所だけ）。
+    横木ごとに上と下のふちを x の直線で近づけ、人のうしろ（原画で見えない所）は直線をのばす（見えた所のずれの幅まで）。
+    もどり値：{x: (出す行の点, 読む行の点)}（apply_bar_map で部屋の絵・夜の部屋・くもりの部屋に同じだけかける）"""
+    x0, y0, x1, y1 = box
+    green = (room[..., 1] - np.maximum(room[..., 0], room[..., 2])) > 40
+    lum = kv[..., 0] * .3 + kv[..., 1] * .59 + kv[..., 2] * .11
+    wood = (kv[..., 0] - kv[..., 2] > 25) & (lum < 125)
+    near = ndimage.binary_dilation(pm > 0.1, iterations=16)
+    samp = []  # (x, 中心, 部屋の上, 部屋の下, 原画の上 or None, 原画の下 or None)
+    for x in range(x0, x1, step):
+        cs = slice(x, x + step)
+        rb = _runs((~green[y0:y1, cs]).mean(1) > 0.9, 5, 25)
+        kb = _runs(wood[y0:y1, cs].mean(1) > 0.75, 5, 30)
+        nr = near[y0:y1, cs].any(1)
+        for a, b in rb:
+            m = [(p, q) for p, q in kb if abs(p - a) <= 8 and abs(q - b) <= 14]
+            ok = m and not nr[max(0, min(a, m[0][0]) - 4):max(b, m[0][1]) + 5].any()
+            samp.append((x, (a + b) / 2 + y0, a + y0, b + y0, (m[0][0] + y0) if ok else None, (m[0][1] + y0) if ok else None))
+    if not samp:
+        return {}
+    # 横木ごとに分ける（中心の行が 30 点よりはなれたら別の横木）
+    cs_ = sorted(s[1] for s in samp)
+    groups, cur = [], [cs_[0]]
+    for c in cs_[1:]:
+        if c - cur[-1] > 30:
+            groups.append(cur); cur = [c]
+        else:
+            cur.append(c)
+    groups.append(cur)
+    bars = []
+    for g in groups:
+        lo_, hi_ = min(g) - 0.1, max(g) + 0.1
+        S = [s for s in samp if lo_ <= s[1] <= hi_]
+        if len(S) < 6:
+            continue
+
+        def fit(xs, ys, robust=True):
+            xs, ys = np.asarray(xs, float), np.asarray(ys, float)
+            keep = np.ones(len(xs), bool)
+            for _ in range(3):
+                if keep.sum() < 3:
+                    break
+                A = np.stack([xs[keep], np.ones(keep.sum())], 1)
+                k, c = np.linalg.lstsq(A, ys[keep], rcond=None)[0]
+                res = np.abs(ys - (k * xs + c))
+                keep = res <= max(1.5, np.percentile(res[keep], 80)) if robust else keep
+            return k, c
+        rt = fit([s[0] for s in S], [s[2] for s in S]); rbt = fit([s[0] for s in S], [s[3] for s in S])
+        V = [s for s in S if s[4] is not None]
+        if len(V) >= 3:
+            dt = [s[4] - s[2] for s in V]; db = [s[5] - s[3] for s in V]
+            ft, fb = fit([s[0] for s in V], dt), fit([s[0] for s in V], db)
+            rng = (min(dt), max(dt), min(db), max(db))
+        else:
+            ft = fb = (0.0, 0.0); rng = (0, 0, 0, 0)
+        bars.append((rt, rbt, ft, fb, rng))
+    out = {}
+    for x in range(x0, x1):
+        w = min(1.0, (x - x0 + 1) / 8.0, max(0.0, (x1 - x) / float(fade)))
+        T, S_ = [float(y0)], [float(y0)]
+        for rt, rbt, ft, fb, (t0, t1, b0, b1) in bars:
+            a, b = rt[0] * x + rt[1], rbt[0] * x + rbt[1] + 1
+            da = float(np.clip(ft[0] * x + ft[1], min(t0, 0), max(t1, 0))) * w
+            dbm = float(np.clip(fb[0] * x + fb[1], min(b0, 0), max(b1, 0))) * w
+            da, dbm = np.clip(da, -6, 6), np.clip(dbm, -6, 6)
+            if a + da <= T[-1] + 2 or b + dbm <= a + da + 2:
+                continue
+            T += [a + da, b + dbm]; S_ += [a, b]
+        T.append(float(y1)); S_.append(float(y1))
+        out[x] = (np.array(T), np.array(S_))
+    return out
+
+
+def apply_bar_map(img, M, box):
+    """bar_map の地図で、box の中の列を縦にずらす（読む行は直線でおぎなう）。img は (H, W) か (H, W, C)"""
+    if not M:
+        return img
+    x0, y0, x1, y1 = box
+    out = img.copy()
+    ys = np.arange(y0, y1, dtype=np.float64)
+    for x, (T, S) in M.items():
+        src = np.interp(ys, T, S)
+        i0 = np.clip(np.floor(src).astype(int), 0, img.shape[0] - 1); i1 = np.clip(i0 + 1, 0, img.shape[0] - 1)
+        f = (src - np.floor(src))
+        if img.ndim == 3:
+            f = f[:, None]
+        out[y0:y1, x] = img[i0, x] * (1 - f) + img[i1, x] * f
+    return out
+
+
 def despill(a):
     out = a.copy()
     out[..., 1] = np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2]) + 6)

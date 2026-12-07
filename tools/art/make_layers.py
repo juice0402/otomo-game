@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
-from lib import (OUT, ROOT, SRC, despill, edge_from_inside, export_web, feature_patch, fit_color, glass_box, hair_near, hair_holes, kv_off_room, KV_OFF_ROOM_MAX, mirror_bottom, extract_strands, crisp,
+from lib import (OUT, ROOT, SRC, despill, edge_from_inside, export_web, feature_patch, fit_color, glass_box, hair_near, hair_holes, kv_off_room, KV_OFF_ROOM_MAX, bar_map, apply_bar_map, mirror_bottom, extract_strands, crisp,
                  lid_shape, load, match_stats, matte, fit_ab, night_factor, night_person, prop_shadow, save, similarity, soften)
 
 
@@ -35,6 +35,13 @@ def main(cfg_path):
     kv = load(cfg["kv"])
     layers = {}
     has = lambda name: (SRC / f"{name}.png").exists()  # まだ届いていない絵はとばす
+    # 部屋の絵の窓の横木を原画の高さと太さに（12/7 しょーくん「しおりの窓わく」・room の bars・lib.bar_map）。昼・夜・くもりの部屋に同じだけ
+    RBars = cfg["room"].get("bars")
+    if RBars:
+        bmap = bar_map(load(cfg["room"]["src"]), kv, matte(load(cfg["person"]["src"])), RBars["box"], RBars.get("fade", 80))
+        load_room = lambda name: apply_bar_map(load(name), bmap, RBars["box"])
+    else:
+        load_room = load
 
     spans = {}  # 夜の色の幅（人＝人の形の四角。ふちどりで層が広がっても、夜の色の幅は人の形のまま）
 
@@ -44,7 +51,7 @@ def main(cfg_path):
         return night_factor(kv.shape[1], t, span)
 
     # 小物：形は Codex、色は KV。動かすので、ふちの色は内側から広げて机の色を残さない。影は KV と部屋の明るさの比から
-    room_l = load(cfg["room"]["src"]).mean(2)
+    room_l = load_room(cfg["room"]["src"]).mean(2)
     prop_alpha = np.zeros(kv.shape[:2], np.float32)
     props = []
     for p in cfg.get("props", []):
@@ -122,7 +129,7 @@ def main(cfg_path):
     hidden = ndimage.binary_dilation(prop_alpha > 0.01, iterations=6)
 
     # 部屋：窓ガラスを透明に。消していない所で KV の色に合わせる
-    room = load(cfg["room"]["src"])
+    room = load_room(cfg["room"]["src"])
     ra = soften(matte(room), grow=0, blur=0.6)
     keep = (ra > 0.99) & ~ndimage.binary_dilation(pa0 > 0.01, iterations=12) & ~ndimage.binary_dilation(prop_alpha > 0.01, iterations=40)
     room_c = fit_color(despill(room), kv, keep, robust=True)
@@ -150,7 +157,7 @@ def main(cfg_path):
     room_vars = []
     for v in WD.get("room", []):
         if has(v["src"]):
-            s = load(v["src"])
+            s = load_room(v["src"])
             va = soften(matte(s), grow=0, blur=0.6)
             vc = np.clip(np.stack([a * despill(s)[..., c] + b for c, (a, b) in enumerate(room_ab)], 2), 0, 255)
             save(v["id"], vc, va, layers, crop=False)
@@ -167,9 +174,54 @@ def main(cfg_path):
     rn_cfg = cfg["room"].get("night")
     rn_c = rna = None
     if rn_cfg and has(rn_cfg["src"]):
-        rn = load(rn_cfg["src"])
+        rn = load_room(rn_cfg["src"])
         rna = soften(matte(rn), grow=0, blur=0.6)
         rn_c = despill(rn)
+
+    # 椅子の背もたれ（12/7 しょーくん「肩の右の椅子の背もたれ」）：原画は人の肩の右に椅子の背もたれが見えるが、部屋の絵の椅子は人のうしろ（場所がちがう）
+    # → 原画の椅子を「人がいるときだけ出す層」（scene の with_person）に。物は足さない（いないときは部屋の絵の椅子のまま）。
+    #   形：box の中で、部屋の絵がガラスの所は原画の木の色・ほかは原画と部屋の絵のちがいが大きい所（人と小物の外）をつないでうめる。人の下へ under 点のばす（呼吸ですき間が出ない）
+    #   色：昼は原画。夜・くもりは、まわりの部屋の絵（ガラスでない所）の「夜÷昼」「くもり÷昼」をかける（ランプのあたり方もそのまま）
+    #   人のふちどりのうしろにも椅子を入れる（ないと肩のまわりの帯に窓が出る・季節や夜の入れかえで椅子が窓になる）
+    ca = np.zeros(pm.shape, np.float32)
+    ch_rgb = ch_night = None
+    CH = cfg.get("chair")
+    if CH:
+        cx0, cy0, cx1, cy1 = CH["box"]
+        kb = np.zeros(pm.shape, bool); kb[cy0:cy1, cx0:cx1] = True
+        roomr = room  # 窓の横木をそろえた部屋の絵（緑のガラスつき）
+        lk = kv[..., 0] * .3 + kv[..., 1] * .59 + kv[..., 2] * .11
+        woodk = (kv[..., 0] - kv[..., 2] > 22) & (lk < 175)
+        cand = np.where(ra < 0.5, woodk, np.abs(kv - roomr).max(2) > CH.get("diff", 18)) & (pm < 0.3) & kb
+        cand &= ~ndimage.binary_dilation(prop_alpha > 0.01, iterations=3)
+        cand = ndimage.binary_closing(ndimage.binary_opening(cand, iterations=1), iterations=6) & kb
+        cand = ndimage.binary_fill_holes(cand | ((pm > 0.3) & kb)) & ~(pm > 0.3)
+        cand = ndimage.binary_opening(cand, iterations=3)  # 窓わくの細いずれ（すじ）は入れない
+        lab_c, n_c = ndimage.label(cand)
+        if n_c:
+            szc = ndimage.sum(cand, lab_c, index=np.arange(1, n_c + 1))
+            cm = np.isin(lab_c, 1 + np.nonzero(szc > 300)[0])
+            cm = (ndimage.gaussian_filter(cm.astype(np.float32), 2.0) > 0.45) & kb & ~(pm > 0.3)  # ふちをなめらかに（12/7 総点検「こはるの椅子の右のふちがざらざら」）
+            full = cm | (ndimage.binary_dilation(cm, iterations=CH.get("under", 8)) & (pm > 0.3) & kb)
+            _, ci = ndimage.distance_transform_edt(~ndimage.binary_erosion(cm, iterations=1), return_indices=True)
+            ch_rgb = np.where(ndimage.binary_erosion(cm, iterations=1)[..., None], kv, kv[ci[0], ci[1]])  # ふちと人の下は内側の色
+            ca = np.clip(ndimage.gaussian_filter(full.astype(np.float32), 0.7), 0, 1)
+            save(CH["id"], ch_rgb, ca, layers)
+            kbig = ndimage.binary_dilation(kb, iterations=30)
+            wv = ((ra > 0.5) & kbig & ~(pm > 0.3)).astype(np.float32)
+            gw = ndimage.gaussian_filter(wv, 6)
+
+            def ratio_to(other):  # まわりの部屋（ガラスでない所）の other ÷ 昼の部屋（ゲームが出す色どうし）。ガラスの中ほどは中央値へなめらかに（切りかえると椅子に縦のすじが出た）
+                mo, md, kq = np.median(other[wv > 0.5], 0), np.median(room_c[wv > 0.5], 0), 0.03
+                o = (np.stack([ndimage.gaussian_filter(other[..., c] * wv, 6) for c in range(3)], 2) + kq * mo) / (gw + kq)[..., None]
+                d_ = (np.stack([ndimage.gaussian_filter(room_c[..., c] * wv, 6) for c in range(3)], 2) + kq * md) / (gw + kq)[..., None]
+                return (o + 1) / (d_ + 1)
+            if CH.get("night") and rn_c is not None:
+                ch_night = np.clip(ch_rgb * ratio_to(rn_c), 0, 255)
+                save(CH["night"], ch_night, ca, layers)
+            for v, vc, va in room_vars:
+                if CH.get("cloudy") and v["id"].endswith("CLOUDY"):
+                    save(CH["cloudy"], np.clip(ch_rgb * ratio_to(vc), 0, 255), ca, layers)
 
     # ふちどり（12/2 しょーくん「原画のままフィルター」「ざっくり髪の毛・セーターの境界線にフィルターをかけて切り抜いて合わせる」）：
     # 人のまわりを原画（KV）ごとざっくり切り抜く（毛先・交わった毛・セーターのふちは原画のまま＝ジャギジャギにならない）。
@@ -192,8 +244,12 @@ def main(cfg_path):
         back[tight_bot - 2:] = 0  # 机のふちより下へ出さない（机の層は人の下のふちから）
         zone = np.clip((HL["out"] + HL["feather"] - d_out) / HL["feather"], 0, 1) * back  # ざっくり切り抜く所（すけ具合）
         kvw = (d_out <= HL["out"] + HL["feather"] + 1) * back  # 原画の色を使う所（ふちどりの中はぜんぶ）
+        if ch_rgb is not None:  # 椅子の上はふちどらない（うしろの椅子の層を見せる。ふちどりに椅子を入れると、くもり・夕方・夜で人の層と椅子の層の色の焼き方がちがい、帯のふちで段になった）
+            zone = zone * (1 - ca * (1 - pa)); kvw = kvw * (1 - ca * (1 - pa))
         bg = room_c * ra[..., None] + win_c * (1 - ra[..., None])  # 昼のうしろ（部屋の絵と窓の外）
-        strands, _ = extract_strands(kv, pm, bg, {"out": HL["out"], "in": 3, "below": HL.get("strand_below", 460), "max_floor": 40, "min_px": 8})
+        if ch_rgb is not None:  # 椅子（いるときだけの層）もうしろ
+            bg = bg * (1 - ca[..., None]) + ch_rgb * ca[..., None]
+        strands, _ =extract_strands(kv, pm, bg, {"out": HL["out"], "in": 3, "below": HL.get("strand_below", 460), "max_floor": 40, "min_px": 8})
         strands *= kvw  # 原画の毛先（光のふちのおさえに使う。色は原画のまま）
         # うしろの絵と原画は、日だまりの形・窓の外のぼけ方などが少しちがう（原画のまま使うと人のまわりに切り抜きの形が見えた）。
         # → うしろの絵に、原画との「細かいちがい」（毛先・交わった毛）だけをのせる。大きなちがい（光の形・ぼけ）はうしろの絵のまま
@@ -234,7 +290,7 @@ def main(cfg_path):
         if Hh is not None:
             halo_rim = halo_rim * (1 - Hh[..., None])
         kv_use = kv * pa[..., None] + kv_back * (1 - pa[..., None])
-        glassy = (1 - ra) * (1 - pa)  # 窓の前のふちどり（bake.js が窓の外と同じ色のフィルターをかける）
+        glassy = (1 - np.maximum(ra, ca)) * (1 - pa)  # 窓の前のふちどり（bake.js が窓の外と同じ色のフィルターをかける）
     else:
         zone = kvw = strands = glassy = np.zeros(pm.shape, np.float32)
         kv_use = kv
@@ -242,6 +298,8 @@ def main(cfg_path):
     bg_night = None
     if rn_c is not None:
         bg_night = rn_c * rna[..., None] + (wn if wn is not None else rn_c) * (1 - rna[..., None])
+        if ch_night is not None:  # 夜の椅子もうしろ
+            bg_night = bg_night * (1 - ca[..., None]) + ch_night * ca[..., None]
     # 夜のふち（12/2 16:14「夜だけ左の肩の毛がボケる」「脳天から窓にかけてオーラ」）：
     # 昼のふちは原画（KV）のピクセル、夜は Codex の切り抜き（毛のループの形が少しちがう）＋原画の毛先のなごり → 二重になってボケていた。
     # → 夜も原画から作る：人のいない部屋の絵（bg）があるので、原画と部屋の絵のちがいの大きさで毛のすけ具合（a_kv）を出し、
@@ -260,7 +318,7 @@ def main(cfg_path):
         d_in = ndimage.distance_transform_edt(inside)
         u_in = np.clip((d_in - NH.get("inner", [5, 4])[0]) / NH.get("inner", [5, 4])[1], 0, 1)  # 人の奥（Codex の絵のまま）
         # 窓の前（12/2 16:43「夜の窓際の切り抜きがおかしい」）：窓の外の絵は原画とずれが大きいので、うしろは「原画の窓の外をぼかした色」（毛のない所だけでぼかす）で見る
-        rs = ndimage.gaussian_filter(np.clip((ra - 0.5) * 2, 0, 1), 1.5)  # 壁 1・窓の前 0
+        rs = ndimage.gaussian_filter(np.clip((np.maximum(ra, ca) - 0.5) * 2, 0, 1), 1.5)  # 壁 1・窓の前 0（椅子は壁と同じ）
         m_np = (pm < 0.02).astype(np.float32)
         gs = NH.get("glass_sigma", 3.0)
         LPk = np.stack([ndimage.gaussian_filter(kv[..., c] * m_np, gs) for c in range(3)], 2) / np.maximum(ndimage.gaussian_filter(m_np, gs), 1e-3)[..., None]
@@ -301,11 +359,14 @@ def main(cfg_path):
         col = np.array(LA.get("color", [255, 238, 210]), np.float32) / 255
         return (amt * w * a)[..., None] * col
 
-    def finish(id_, rgb, a_tight, rows=None, gone=None, nolight=None):
-        """人の層（いつもの服・ほかの服）を仕上げる：昼・夜・光のふちを同じ四角で保存。rows＝ふちどりはこの行より上だけ（服で形が変わる所はふちどらない）"""
+    def finish(id_, rgb, a_tight, rows=None, gone=None, nolight=None, keep=None):
+        """人の層（いつもの服・ほかの服）を仕上げる：昼・夜・光のふちを同じ四角で保存。rows＝ふちどりはこの行より上だけ（服で形が変わる所はふちどらない）。
+        keep＝rows より下でも、ふちどり（原画の毛先・毛先のすき間）をする所（ほかの服の毛先のまわり・0〜1）"""
         z, kw, st = zone.copy(), kvw.copy(), strands.copy()
         if rows is not None:
             fade = np.clip((rows - np.arange(z.shape[0], dtype=np.float32)) / 12, 0, 1)[:, None]
+            if keep is not None:
+                fade = np.maximum(fade, keep)
             z *= fade; kw *= fade; st *= fade
         if gone is not None:  # 服でなくなった所のふちどり（12/7 こはるのフード）は、ふちどらない
             z *= 1 - gone; kw *= 1 - gone; st *= 1 - gone
@@ -355,7 +416,7 @@ def main(cfg_path):
         save(id_, np.clip(day_s + add, 0, 255), a_out, layers, like=box_like)
         nw = 1 - wd if wd is not None else 1.0  # 毛だけにした所は、うしろ（部屋の色）が入っていない
         if HL:  # ふちどりのうしろの昼の絵（部屋＋春の窓の外）とその重み（12/3 季節・天気：bake.js がいまの部屋と窓の外に入れかえる）
-            save(id_ + "_BACK", np.clip(bg, 0, 255), np.clip(kw * (1 - pa) * nw, 0, 1) * (a_out > 0.001), layers, like=box_like)
+            save(id_ + "_BACK", np.clip(bg, 0, 255), np.clip(kw * (1 - pa) * nw, 0, 1) * (a_out > 0.001) * (1 - ca), layers, like=box_like)  # 椅子の所は入れかえない
         who = np.maximum(a_tight, st)  # 人らしさ（光のふちのおさえ・昼と夜のまぜ方）
         if RL:  # 窓の光で明るく描かれたふち（髪・服）だけの層。すけ具合＝人らしさ（壁は 0）
             H = np.clip(day_s - night_person(day_s, who, RL), 0, 255) * (1 - (kw * (1 - pa) * nw)[..., None])
@@ -403,7 +464,7 @@ def main(cfg_path):
             np_rgb, a_n = night_of(bg_night)
             if HL and bg_night is not None:  # ふちどりのうしろの夜の絵とその重み（うしろを少し明るくしたときの変わり方）。bake.js がいまの夜の窓の外に入れかえる（季節・雪）
                 np2, _ = night_of(bg_night + 16.0)
-                wnb = np.clip((np2 - np_rgb).mean(2) / 16.0, 0, 1) * (a_n > 0.001)
+                wnb = np.clip((np2 - np_rgb).mean(2) / 16.0, 0, 1) * (a_n > 0.001) * (1 - ca)
                 save(id_ + "_BACKN", np.clip(bg_night, 0, 255), wnb, layers, like=box_like)
             save(id_ + "_NIGHT", np.clip(np_rgb, 0, 255), a_n, layers, like=box_like)
         return a_day
@@ -461,6 +522,7 @@ def main(cfg_path):
         lab, _ = ndimage.label(hair)  # 頭の髪とつながっている所だけ（カーディガンの中の暗いシャツは髪ではない）
         top = np.unique(lab[: O["below"] - band - 20][lab[: O["below"] - band - 20] > 0])
         hair = np.isin(lab, top)
+        hair_base = hair.copy()  # いつもの服の人の層の髪（服の絵は見ない・下の keep_tips）
         Q = img  # 服の絵のその点も髪らしい（こい茶色。毛先の緑はゆるす・服の色〔ピンク・青・うすい緑〕はちがう）
         lq = 0.3 * Q[..., 0] + 0.59 * Q[..., 1] + 0.11 * Q[..., 2]
         hair &= (lq < 140) & (Q[..., 0] - Q[..., 1] > -40) & (Q[..., 0] - Q[..., 1] < 45) & (Q[..., 2] < Q[..., 1] + 10) & (Q[..., 2] < Q[..., 0] + 15)
@@ -471,6 +533,20 @@ def main(cfg_path):
             hair &= yy < O["hair_rows"]
         if "hair_qrg" in O:
             hair &= (Q[..., 0] - Q[..., 1]) > O["hair_qrg"]
+        # 服でなくなった大きい所（前の服・フード）：いつもの服の人の中で、服の絵では背景の所（細い毛先はのぞく）。この近くは原画のふちどり・毛先を使わない（フードのふちの線がうすく残った）
+        vanished = ndimage.binary_opening((pm > 0.5) & (om < 0.5) & (yy >= O["below"] - band - 20), iterations=3)
+        lq0 = 0.3 * img[..., 0] + 0.59 * img[..., 1] + 0.11 * img[..., 2]
+        qh = (om > 0.5) & (lq0 < 150) & (img[..., 0] - img[..., 1] > -40) & (img[..., 0] - img[..., 1] < 75) & (img[..., 2] < img[..., 1] + 10) & (img[..., 2] < img[..., 0] + 15)  # 服の絵で髪らしい所
+        ureg = np.zeros(pm.shape, bool)
+        for Bx in ((O.get("unmix") or {}).get("boxes") or ([{"rows": O["unmix"]["rows"], "x": O["unmix"]["x"]}] if O.get("unmix") else [])):
+            ureg[Bx["rows"][0]:Bx["rows"][1], Bx["x"][0]:Bx["x"][1]] = True
+        if O.get("keep_tips", False):  # 12/7 ためしてやめた（ふだん off）：原画の毛先のまわりのふちどりが、部屋の日だまりの上で灰色にすけて、細いすじが出た（docs/art-pipeline.md）
+            # 12/7 総点検（エージェント）「ほかの服の左下の毛先がうすく灰色」：いつもの服の毛先で、服の絵にない所（服の絵は背景）は、すけていた
+            # → 人の層（原画）の毛先のまま（服の絵の服から 2 点・服でなくなった所から 3 点・unmix の四角は入れない）
+            tips = hair_base & (yy >= O["below"] - band) & ~ndimage.binary_dilation((om > 0.5) & ~qh, iterations=2) & ~ndimage.binary_dilation(vanished, iterations=3) & ~ureg
+            if "hair_rows" in O:
+                tips &= yy < O["hair_rows"]
+            hair |= tips
         hair = ndimage.binary_opening(hair, iterations=1)
         wh = np.clip(ndimage.gaussian_filter(hair.astype(np.float32), 0.8), 0, 1)
         wo = wo * (1 - wh)
@@ -500,7 +576,8 @@ def main(cfg_path):
             lb, _ = ndimage.label(loose)
             lt = np.unique(lb[: O["below"] - band - 20][lb[: O["below"] - band - 20] > 0])
             loose = np.isin(lb, lt)
-            near |= ndimage.binary_dilation(loose & (yy >= O["below"] - band), iterations=O.get("tips_near", 4))
+            hair_base |= loose
+            near |=ndimage.binary_dilation(loose & (yy >= O["below"] - band), iterations=O.get("tips_near", 4))
             hp = loose & (yy < O["below"] - band)
             if hp.any():
                 ratio = (P[hp] / np.maximum(lum[hp], 1)[:, None]).mean(0)
@@ -665,7 +742,25 @@ def main(cfg_path):
             o_a = np.where(dk, na, o_a)
             o_a = np.where(E0, 1.0, o_a)
         o_rgb = mirror_bottom(o_rgb, o_a, o_rgb, rows=5)
-        finish(O["id"], o_rgb, o_a, rows=O["below"] - O.get("band", 30) - 10, gone=gone, nolight=fline[4] if fline is not None else None)
+        # 12/7 しょーくん「ほかの服の毛先」・関門「すき間 0.58」：服で変わる行（rows）より下はふちどりをしないので、毛先は服の絵の形のまま・
+        # 毛先のすき間は（halo の holes も行で切れて）すけていた。顔（keep_face）と同じく毛先は服で変わらない
+        # → 毛先のまわりで、いつもの服でも服の絵でも背景の所（人の外・服の外）は、行より下でも原画のふちどり（毛先・すき間）のまま。
+        #    いちばん近い人の点が「どちらの絵でも髪」の所だけ（前の服〔フード〕のふちの色が出ないように）。服の絵の服・いつもの服の髪でない所から 3 点は入れない
+        rows_o = O["below"] - band - 10
+        keep_o = None
+        if HL and O.get("keep_tips", False):
+            low = yy >= rows_o - 12
+            _, nidx = ndimage.distance_transform_edt(~(pm > 0.5), return_indices=True)
+            near_hair = ndimage.binary_dilation(hair_base & qh, iterations=4)[nidx[0], nidx[1]]
+            body0 = (pm > 0.5) & low & ~ndimage.binary_dilation(hair_base, iterations=4)
+            body1 = (om > 0.5) & ~ndimage.binary_dilation(hair_base, iterations=1) & low
+            ok = ((d_out <= HL["out"] + HL["feather"] + 1) & (pm < 0.5) & (om < 0.5) & low & near_hair
+                  & ~ndimage.binary_dilation(body0, iterations=3) & ~ndimage.binary_dilation(body1, iterations=3)
+                  & ~ndimage.binary_dilation(vanished, iterations=4) & ~ureg)
+            if gone is not None:
+                ok &= gone < 0.5
+            keep_o = np.clip(ndimage.gaussian_filter(ok.astype(np.float32), 1.2) * 1.3, 0, 1)
+        finish(O["id"], o_rgb, o_a, rows=rows_o, gone=gone, nolight=fline[4] if fline is not None else None, keep=keep_o)
 
     # 机の手前：人の層の下のふち（机のふち）の少し上から下
     desk_y = int(person_bottom) - cfg["desk"]["above_person_bottom"]

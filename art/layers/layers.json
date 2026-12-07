@@ -1999,6 +1999,60 @@
         737,
         909
       ]
+    },
+    "CH01_CHAIR": {
+      "file": "CH01_CHAIR.png",
+      "anchor": [
+        1135,
+        463,
+        116,
+        313
+      ]
+    },
+    "CH01_CHAIR_NIGHT": {
+      "file": "CH01_CHAIR_NIGHT.png",
+      "anchor": [
+        1135,
+        463,
+        116,
+        313
+      ]
+    },
+    "CH01_CHAIR_CLOUDY": {
+      "file": "CH01_CHAIR_CLOUDY.png",
+      "anchor": [
+        1135,
+        463,
+        116,
+        313
+      ]
+    },
+    "CH02_CHAIR": {
+      "file": "CH02_CHAIR.png",
+      "anchor": [
+        1031,
+        463,
+        100,
+        199
+      ]
+    },
+    "CH02_CHAIR_NIGHT": {
+      "file": "CH02_CHAIR_NIGHT.png",
+      "anchor": [
+        1031,
+        463,
+        100,
+        199
+      ]
+    },
+    "CH02_CHAIR_CLOUDY": {
+      "file": "CH02_CHAIR_CLOUDY.png",
+      "anchor": [
+        1031,
+        463,
+        100,
+        199
+      ]
     }
   }
 }

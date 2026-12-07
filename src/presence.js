@@ -10,6 +10,7 @@ OT.Presence = class {
     this.steam = steam;
     this.holder = st.holders[cfg.on];
     this.aways = [...st.el.querySelectorAll(".away-only")]; // 人がいないときだけ出す小物の所（人の層にふくまれていた所＝手の下のタブレットなど）
+    this.withs = [...st.el.querySelectorAll(".with-person")]; // 人がいるときだけ出す所（12/7 原画の椅子の背もたれ・人と同じに出て消える）
     this.note = OT.el("div", "away-note", clock.el);
     this.cur = null; // いま画面に出している状態
     this.present = true;
@@ -84,16 +85,18 @@ OT.Presence = class {
     const from = +(el.style.opacity || (el.style.display === "none" ? 0 : 1));
     const to = on ? 1 : 0;
     if (this.tw) this.tw.fn = () => {}; // 前の動きは止める
-    if (on) el.style.display = "";
+    if (on) { el.style.display = ""; for (const w of this.withs) w.style.display = ""; }
     if (!on) for (const a of this.aways) a.style.display = "";
     const apply = (k) => {
       const v = OT.lerp(from, to, k);
       el.style.opacity = String(v);
+      for (const w of this.withs) w.style.opacity = String(v);
       for (const a of this.aways) a.style.opacity = String(1 - v); // 人と入れかわりに
     };
     const done = () => {
       el.style.opacity = to === 1 ? "" : "0";
-      if (!on) el.style.display = "none";
+      for (const w of this.withs) w.style.opacity = to === 1 ? "" : "0";
+      if (!on) { el.style.display = "none"; for (const w of this.withs) w.style.display = "none"; }
       else for (const a of this.aways) a.style.display = "none";
     };
     if (instant) { apply(1); done(); } else this.tw = OT.tween(this.cfg.fade, apply, done);
