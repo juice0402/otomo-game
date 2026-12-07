@@ -99,19 +99,24 @@ def union_box(boxes):
     return [x0, y0, x1 - x0, y1 - y0]
 
 
+def weight(P, person_src, pm, room, keep, keep_face):
+    """いつもの服の層をのせる重み 0〜1（make_layers と原画くらべ check_orig で同じ所）。髪のまわり（reach 点）・KV の服のまわり（body_gap 点）は入れない。
+    KV の服に近づくと、だんだんうすく（ramp 点）＝毛先が切り口でなく、細くなって消える"""
+    H, NH = masks(person_src, pm, room, keep, keep_face, P)
+    Zr = ndimage.binary_dilation(H, iterations=P.get("reach", 24))
+    dN = ndimage.distance_transform_edt(~NH)
+    w_body = np.clip((dN - P.get("body_gap", 4)) / max(1, P.get("ramp", 8)), 0, 1)
+    w = np.clip(ndimage.gaussian_filter(Zr.astype(np.float32), P.get("soft", 1.5)), 0, 1) * w_body
+    return w, H, Zr & (w_body > 0)
+
+
 def apply(cfg, layers, base_id, person_src, pm, room, keep, keep_face):
     P = cfg.get("hair_from_base")
     if not P:
         return
     shape = pm.shape
-    H, NH = masks(person_src, pm, room, keep, keep_face, P)
-    # 髪のまわり（reach 点）・KV の服のまわり（body_gap 点）は入れない
-    # KV の服に近づくと、いつもの服の層をだんだんうすく（ramp 点）＝毛先が切り口でなく、細くなって消える
-    Zr = ndimage.binary_dilation(H, iterations=P.get("reach", 24))
-    dN = ndimage.distance_transform_edt(~NH)
-    w_body = np.clip((dN - P.get("body_gap", 4)) / max(1, P.get("ramp", 8)), 0, 1)
-    Z = Zr & (w_body > 0)
-    w = (np.clip(ndimage.gaussian_filter(Zr.astype(np.float32), P.get("soft", 1.5)), 0, 1) * w_body)[..., None]
+    w, H, Z = weight(P, person_src, pm, room, keep, keep_face)
+    w = w[..., None]
     person = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(pm > 0.5, iterations=2).astype(np.float32), 1.0), 0, 1)[..., None]
     print(f"髪はいつもの服の層（hair_from_base）：髪 {int(H.sum())} 点・入れかえ {int(Z.sum())} 点")
     for O in cfg.get("outfits", []):
