@@ -58,12 +58,23 @@ def main(cfg_path):
         # edge_depth（12/7 しょーくん「あおいのパソコンの右」）：KV のふちの線（明るい光の線と暗いうしろの色）が Codex の形と1〜3点ずれていて、
         # ふちの色が行ごとに明るい・暗いと入れかわり、のこぎりの歯のように見えた → その小物は、もっと内側（edge_depth 点）の色でふちをぬる
         rgb = edge_from_inside(kv, raw, depth=p.get("edge_depth", 2))
-        save(p["id"], rgb, a, layers)
+        a_save = a
+        if p.get("extend_top"):
+            # 12/7 総点検「こはるのタブレットの背中に横の明るさの段（夜に強い）」：机のふちより上は人の層（呼吸でゆれる・人の夜の色）、下は小物の層だったので
+            # 机のふちの所で色と位置がずれた → 小物の層を [行, ぼかし点] の行から下まで出し、上のふちは少しずつ濃くする（人の層の同じタブレットに重ねる）
+            ey, ef = p["extend_top"]
+            k3 = np.zeros(raw.shape, bool)
+            k3[ey:by1, bx0:bx1] = True
+            raw3 = np.where(k3, matte(load(p["src"])), 0)
+            yy3 = np.arange(raw.shape[0], dtype=np.float32)[:, None]
+            a_save = np.maximum(a, soften(raw3, grow=0, blur=0.8) * np.clip((yy3 - ey) / ef, 0, 1))
+            rgb = edge_from_inside(kv, raw3, depth=p.get("edge_depth", 2))
+        save(p["id"], rgb, a_save, layers)
         if "shadow" in p:
             dark, shadow = prop_shadow(kv, room_l, raw, layers[p["id"]]["anchor"], p["shadow"]["color"])
             save(p["shadow"]["id"], dark, shadow, layers)
         prop_alpha = np.maximum(prop_alpha, a)
-        props.append((p, rgb, a))
+        props.append((p, rgb, a_save))
         if "away" in p:  # 人がいないときだけ出す所（12/5 こはるのタブレット：上の半分は手が前にある＝人の層 → 席をはずすと消えていた）
             A = p["away"]
             src = load(p["src"])
@@ -185,6 +196,15 @@ def main(cfg_path):
             zone *= 1 - w_mis
             kvw *= 1 - w_mis
             strands *= 1 - w_mis
+        if HL.get("cut"):  # 12/7 総点検「しおりの髪の右のふちに窓の横木がにじむ」：原画の窓わくの線が部屋の絵と数点ずれていて、ふちどりに二重の横木が出た
+            # → [x0, y0, x1, y1] の四角の中はふちどらない（人の形で切って、うしろは部屋の絵）
+            cm = np.zeros(pm.shape, np.float32)
+            for bx0_, by0_, bx1_, by1_ in HL["cut"]:
+                cm[by0_:by1_, bx0_:bx1_] = 1
+            cm = np.clip(ndimage.gaussian_filter(cm, 3) * 1.5, 0, 1)
+            zone *= 1 - cm
+            kvw *= 1 - cm
+            strands *= 1 - cm
         kv_back = np.clip(bg + D - LP, 0, 255)
         halo_rim = np.clip(D - LP, 0, 255) * (1 - pa[..., None])  # うしろの上の明るい毛先（窓の光）＝光のふちの層へ
         kv_use = kv * pa[..., None] + kv_back * (1 - pa[..., None])
@@ -362,6 +382,12 @@ def main(cfg_path):
         lq = 0.3 * Q[..., 0] + 0.59 * Q[..., 1] + 0.11 * Q[..., 2]
         hair &= (lq < 140) & (Q[..., 0] - Q[..., 1] > -40) & (Q[..., 0] - Q[..., 1] < 45) & (Q[..., 2] < Q[..., 1] + 10) & (Q[..., 2] < Q[..., 0] + 15)
         hair &= (yy >= O["below"] - band) & (om > 0.5)  # 服の絵でも同じ所に髪がある所だけ
+        # 12/7 総点検「しおりの夏・部屋着のえりの下に茶色のかけら」：人の層の暗い T シャツ（髪とつながる茶色）と服の絵のえりのかげ（暗い）が
+        # どちらも「髪」に入り、T シャツの色が残った → 髪の下の行（hair_rows）より下は髪にしない・服の絵の色が茶色（R−G が hair_qrg より上）の所だけ
+        if "hair_rows" in O:
+            hair &= yy < O["hair_rows"]
+        if "hair_qrg" in O:
+            hair &= (Q[..., 0] - Q[..., 1]) > O["hair_qrg"]
         hair = ndimage.binary_opening(hair, iterations=1)
         wh = np.clip(ndimage.gaussian_filter(hair.astype(np.float32), 0.8), 0, 1)
         wo = wo * (1 - wh)
@@ -415,10 +441,23 @@ def main(cfg_path):
             x0, x1 = U["x"]
             reg = np.zeros(pm.shape, bool)
             reg[r0:r1, x0:x1] = True
-            chU = reg & ((diff > O.get("thresh", 28)) | (np.abs(om - pm) > 0.3))
+            # 12/7 総点検：服の絵の毛は、人の層と同じ所に毛があっても服の絵の色で（人の層の色は、KV の首の明るい所が入っていて、夏の毛のすきまが白く光った）
+            lum_i = 0.3 * img[..., 0] + 0.59 * img[..., 1] + 0.11 * img[..., 2]
+            hairy = reg & (om > 0.03) & (lum_i < 160) & (img[..., 0] - img[..., 1] > 10)
+            chU = reg & ((diff > O.get("thresh", 28)) | (np.abs(om - pm) > 0.3) | hairy)
             chU = ndimage.binary_closing(chU, iterations=2)
             wu = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(chU, iterations=2).astype(np.float32), 1.2), 0, 1) * reg
             raw = raw * (1 - wu) + om * wu
+            # 服の絵に残ったフードの中のかげ（緑がかったオリーブ色のかたまり・夏）は背景にする（毛は残す）
+            ol = reg & (om > 0.03) & (img[..., 1] >= img[..., 0] - 5) & (img[..., 1] > img[..., 2] + 20) & (lum_i < 170)
+            yy2, xx2 = np.mgrid[-2:3, -2:3]
+            ob = ndimage.binary_opening(ol & (om > 0.5), structure=(xx2 * xx2 + yy2 * yy2) <= 4)
+            lab_o, n_o = ndimage.label(ob)
+            if n_o:
+                sz_o = np.bincount(lab_o.ravel()); sz_o[0] = 0
+                patch = ndimage.binary_fill_holes(ndimage.binary_dilation(np.isin(lab_o, np.nonzero(sz_o >= U.get("shade_px", 100))[0]), iterations=2))
+                patch &= reg & ~((img[..., 0] - img[..., 1] > 20) & (lum_i < 150))
+                raw = raw * (1 - np.clip(ndimage.gaussian_filter(patch.astype(np.float32), 0.7) * 1.4, 0, 1))
             o_rgb = o_rgb * (1 - wu[..., None]) + o_in * wu[..., None]
             # 細い毛（2〜4点）は、内側の色でぬる edge_from_inside だと、内側がなくて遠くの色（顔・服）になり、緑のにじみも残った
             # → 細い所は、服の絵の色から緑の背景を取りのぞき（すけ具合 om で割る）、明るさはそのまま髪の色の割合にする
@@ -450,16 +489,20 @@ def main(cfg_path):
                 ids_f, cnt_f = ids_f[ids_f > 0], cnt_f[ids_f > 0]
                 if len(ids_f):
                     F = ndimage.binary_fill_holes(lab_f == ids_f[np.argmax(cnt_f)])
-                    F = ndimage.gaussian_filter(ndimage.binary_closing(F, iterations=2).astype(np.float32), 1.6) > 0.5  # ふちをなめらかに（線がぎざぎざにならない）
-                    dout = ndimage.distance_transform_edt(~F)
+                    Fs = ndimage.gaussian_filter(ndimage.binary_closing(F, iterations=2).astype(np.float32), 1.6)  # ふちをなめらかに
+                    F = Fs > 0.5
+                    # 点より細かい距離（ぼかした形の 0.5 の線から）：線が点の階段にならない（12/7 総点検：拡大すると階段に見えた）
+                    gy_, gx_ = np.gradient(Fs)
+                    dsub = (0.5 - Fs) / np.maximum(np.hypot(gx_, gy_), 1e-3)
+                    dout = np.where(np.abs(dsub) < 3, dsub, np.where(F, -ndimage.distance_transform_edt(F), ndimage.distance_transform_edt(~F)))
                     # 線の色：人の層の顔のりんかく（四角の外の、顔のすぐ外の暗い点）のまん中の色
                     Fb = ndimage.binary_fill_holes(skin_of(person_rgb, pm) & ndimage.binary_dilation(F, iterations=4))
                     rb = ndimage.binary_dilation(Fb, iterations=1) & ~Fb & ~reg & (lum < 140) & (pm > 0.9)
                     lc = np.median(person_rgb[rb], 0) if rb.sum() > 20 else np.array([125.0, 68.0, 50.0])
                     expo = ndimage.binary_dilation(om < 0.5, iterations=3) & reg
-                    M = (dout > 0) & (dout <= 3.5) & expo
-                    la = np.clip(ndimage.gaussian_filter(np.clip(1.6 - np.abs(dout - 1.0) * 1.3, 0, 1), 0.5) * 1.15, 0, 1) * M
-                    E0 = F & expo  # 顔の肌は線までしっかり（ぼかしで半分すけた肌を残さない）
+                    M = (dout > -0.6) & (dout <= 3.5) & expo
+                    la = np.clip(1.4 - np.abs(dout - 0.9) * 1.2, 0, 1) * M
+                    E0 = F & expo  # 顔の肌は線までしっかり（ぼかしで半分すけた肌を残さない）。顔の内がわの線のぶんは色だけ線に
                     # 足す窓の光（window_light）も、このあごのふちにはのせない（白いふちに見えた。フードのときは光っていなかった所）
                     din = ndimage.distance_transform_edt(F)
                     nl = np.clip(ndimage.gaussian_filter((((din <= 16) & F) | M).astype(np.float32) * expo, 2.0) * 1.3, 0, 1)
@@ -470,6 +513,9 @@ def main(cfg_path):
         o_a = soften(raw, grow=0, blur=0.8)
         if fline is not None:  # あごの線（上の unmix）：ぼかしたあとに置く（線がうすくならない）。肌色のふちは線に・毛（暗い所）は残して線を下に
             M, la, E0, lc, _ = fline
+            inn = M & E0  # 顔の内がわ（線のふち）：すけさせず色だけ線に
+            o_rgb = np.where(inn[..., None], o_rgb * (1 - la[..., None]) + lc * la[..., None], o_rgb)
+            M = M & ~E0
             lum_o = 0.3 * o_rgb[..., 0] + 0.59 * o_rgb[..., 1] + 0.11 * o_rgb[..., 2]
             sk = M & (lum_o > 150)
             dk = M & ~sk

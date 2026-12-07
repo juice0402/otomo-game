@@ -18,6 +18,7 @@
         1110,
         1010
       ],
+      "extend_top": [680, 30],
       "shadow": {
         "id": "BG02_PROP_TABLET_SHADOW",
         "color": [
@@ -28,7 +29,7 @@
       },
       "night": {
         "id": "BG02_PROP_TABLET_NIGHT",
-        "tint": "prop"
+        "tint": "person"
       },
       "away": {
         "id": "BG02_PROP_TABLET_AWAY",
@@ -99,7 +100,8 @@
       "mismatch": [
         70,
         100
-      ]
+      ],
+      "cut": [[978, 314, 996, 336]]
     },
     "light_add": {
       "width": 2.5,

@@ -689,18 +689,18 @@
     "BG02_PROP_TABLET": {
       "file": "BG02_PROP_TABLET.png",
       "anchor": [
-        550,
-        802,
-        502,
-        96
+        531,
+        681,
+        545,
+        217
       ]
     },
     "BG02_PROP_TABLET_SHADOW": {
       "file": "BG02_PROP_TABLET_SHADOW.png",
       "anchor": [
-        519,
+        499,
         858,
-        574,
+        619,
         88
       ]
     },
@@ -779,10 +779,10 @@
     "BG02_PROP_TABLET_NIGHT": {
       "file": "BG02_PROP_TABLET_NIGHT.png",
       "anchor": [
-        550,
-        802,
-        502,
-        96
+        531,
+        681,
+        545,
+        217
       ]
     },
     "BG02_PROP_MUG_NIGHT": {

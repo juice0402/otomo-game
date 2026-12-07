@@ -70,7 +70,8 @@
     },
     {
       "id": "BG02_PROP_TABLET",
-      "slot": "prop"
+      "slot": "prop",
+      "person": true
     },
     {
       "id": "BG02_PROP_TABLET_NIGHT",
