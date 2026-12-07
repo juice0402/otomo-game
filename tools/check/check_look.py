@@ -4,7 +4,7 @@ Codex の絵を組みこむ前・しょーくんに見せる前に通す（12/3 
 使い方:
   python3 tools/check/check_look.py person <絵> [--char ch02] [--from <元の絵>] [--keep x0,y0,x1,y1]
       人だけの絵（緑の背景）：机の線・頭の高さと大きさ・目の高さ（art.json に目があれば）・光の向きなし・はみ出した細い毛なし・描きこみ・色・残りもの
-      --from：同じキャラの編集（服など）。変えない所（--keep。ふだんは look.json の keep＝首から上）が元の絵からずれていないか
+      --from：同じキャラの編集（服など）。変えない所（--keep。ふだんは look.json の keep＝首から上）が元の絵からずれていないか・keep の外の毛先が元の絵と同じ所にあるか（12/8）
   python3 tools/check/check_look.py scene <絵> --from <元の絵> [--boxes "x0,y0,x1,y1;…"]
       部屋・窓・完成画面（季節・天気・新しいキャラの完成画面）：大きさ・カメラが動いていないか（目印の四角の線が元の絵と重なるか）・色の強さ
   python3 tools/check/check_look.py save <人だけの絵> --char ch02 --name こはる --kv <完成画面>
@@ -177,7 +177,29 @@ def check_person(a, name, args, rep):
         E = STD["same_char_edit"]
         rep.limit("変えない所のずれ", max(abs(dx), abs(dy)), E["shift"], f"{dx:+.2f}, {dy:+.2f}px・{keep}", "{:.2f}px")
         rep.limit("変えない所の色の差", float(np.abs(a - b)[y0:y1, x0:x1].mean()), E["diff"], "0〜255 の平均", "{:.1f}")
+        if own and own["palette"].get("hair"):
+            r = tips_match(b, a, keep, own["palette"]["hair"])
+            rep.add("毛先の重なり（keep の外の髪）", f"{r:.2f}", 0 if r >= TIPS_OK else (1 if r >= TIPS_WARN else 2),
+                    f"元の絵と同じ所に毛があるか（1＝同じ）。{TIPS_OK} より下は目で・{TIPS_WARN} より下は頼みなおし")
     return m
+
+
+# 12/8 しょーくん「やっぱし変わってない」（こはるの冬の左の毛先）：服の絵の毛先が元の絵と別の所に描かれていて、
+# ゲームで原画の毛とつなぐ所で切れて見えた。keep（首から上）の外の髪が、元の絵と同じ所にあるかを数で見る
+# はかり方：keep のまわり（左右と下に TIPS_PAD 点）の髪の色の所で、細かい明暗（線と毛のすじ）の重なり（正規化した相関）
+# 12/8 の数：表情（髪はそのまま）0.91〜0.94・いまの服（毛先を描きなおした）こはる 0.26〜0.40・しおり 0.15〜0.16
+TIPS_PAD, TIPS_OK, TIPS_WARN = 150, 0.8, 0.6
+
+
+def tips_match(b, a, keep, hair_lab, pad=TIPS_PAD):
+    x0, y0, x1, y1 = keep
+    box = np.zeros(b.shape[:2], bool)
+    box[y0:y1 + pad, max(0, x0 - pad):x1 + pad] = True
+    box[y0:y1, x0:x1] = False
+    hair = [np.linalg.norm(to_lab(v) - np.array(hair_lab), axis=2) < 18 for v in (b, a)]
+    m = ndimage.binary_dilation((hair[0] | hair[1]) & box, iterations=2)
+    p, q = [(v.mean(2) - ndimage.gaussian_filter(v.mean(2), 3))[m] for v in (b, a)]
+    return float((p * q).sum() / max(1e-6, np.sqrt((p * p).sum() * (q * q).sum())))
 
 
 def panel(rgb, mask=None, scale=0.5):

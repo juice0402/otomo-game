@@ -1,0 +1,19 @@
+{
+  "name": "ch02-read-winter-tips",
+  "kind": "outfit",
+  "char": "ch02",
+  "date": "2026-12-08",
+  "title": "こはる・描く：冬の服の描きなおし（髪は基準ポーズのまま・人だけ・ほかは緑）",
+  "from": "ch02-read-base",
+  "from_note": "承認済みの基準ポーズ（髪はこの絵のまま）",
+  "refs": [["ch02_ref", "承認済みの設定画のこはるの列"], ["ch02-read-winter", "承認済みの冬の服（服の形と柄だけ見る。髪は見ない）"]],
+  "asset_id": "CH02_READ_WINTER",
+  "change": "髪は元の絵のまま一本も動かさず、服だけを承認済みの冬のノルディック柄のニットにする。フードとひもはなくす（フードがあった所の毛束は、同じ所のまま服か緑の前にたれる）",
+  "check": "首から下の毛先（首の両わき・肩にかかる毛束・うなじの細い毛）が元の絵と同じ所・同じ長さ・同じ形（check_look の「毛先の重なり」0.8 以上）／フードとひもが残っていない／ニットは参考の冬の服と同じ形と柄（柄は胸と肩の帯と袖口だけ・文字や記号に見えない）／丸首は首のつけねで自然・タートルネックにしない／袖口は手首の同じ所",
+  "english": "Edit this image. Change only her clothing, and do not redraw her hair. Every lock of hair must stay exactly where it is in this image: the same position, length, curve, thickness and pointed tips, above all the long locks that hang down beside her neck and over her shoulders on both sides, and the short loose strands at the back of her neck. Where the hood used to be behind those locks, the locks stay exactly where they are and now simply hang in front of the new sweater or in front of the plain green background. Do not shorten, lengthen, move, merge, split or add any lock. Replace the terracotta hoodie (including its hood and white drawstrings) and the white T-shirt under it with the same sweater as in the reference image of her winter outfit (use that reference only for the sweater, never for the hair): a cozy, thick wool crew-neck sweater with a Nordic knit pattern, a heather-grey body with a white yoke of geometric snowflake motifs around the chest and shoulders, and simple white patterned bands at the cuffs. The crew neck sits naturally at the base of her neck, behind the hanging locks, and is not a turtleneck. The long sleeves end at the same place on her wrists, and her hands stay exactly the same.",
+  "avoid": "a turtleneck; a low or open neckline; a hood; red or brown in the pattern; redrawn, shortened, moved, merged or extra locks of hair; hair tips in different places than in this image",
+  "memo": [
+    "12/8 しょーくん「やっぱし変わってない」：前の冬の服（ch02-read-winter）は毛先が元の絵とちがう所に描かれていて、ゲームで原画の毛とつなぐ所（unmix の四角の上のふち）で毛が切れて見えた。毛先の重なり 0.26",
+    "まず冬（こはる・しおり）の2枚でためす。よければ夏・秋・部屋着も同じ頼み方で"
+  ]
+}
