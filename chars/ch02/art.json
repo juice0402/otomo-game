@@ -594,14 +594,15 @@
   "outfits": [
     {
       "id": "CH02_READ_ROOMWEAR",
-      "src": "ch02-read-roomwear",
+      "src": "ch02-read-roomwear-k",
       "below": 440,
       "band": 55,
       "keep_face": 436,
       "strands": true,
       "unmix": {
+        "plain": true,
         "boxes": [
-          {"rows": [330, 520], "x": [600, 800]},
+          {"rows": [250, 520], "x": [580, 800]},
           {"rows": [385, 452], "x": [866, 942]}
         ],
         "neckline": false
@@ -609,14 +610,15 @@
     },
     {
       "id": "CH02_READ_SUMMER",
-      "src": "ch02-read-summer",
+      "src": "ch02-read-summer-k",
       "below": 440,
       "band": 55,
       "keep_face": 436,
       "strands": true,
       "unmix": {
+        "plain": true,
         "boxes": [
-          {"rows": [330, 520], "x": [600, 800]},
+          {"rows": [250, 520], "x": [580, 800]},
           {"rows": [385, 452], "x": [866, 942]}
         ],
         "neckline": false
@@ -624,14 +626,15 @@
     },
     {
       "id": "CH02_READ_AUTUMN",
-      "src": "ch02-read-autumn",
+      "src": "ch02-read-autumn-k",
       "below": 440,
       "band": 55,
       "keep_face": 436,
       "strands": true,
       "unmix": {
+        "plain": true,
         "boxes": [
-          {"rows": [330, 520], "x": [600, 800]},
+          {"rows": [250, 520], "x": [580, 800]},
           {"rows": [385, 452], "x": [866, 942]}
         ],
         "neckline": false

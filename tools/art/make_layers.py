@@ -168,7 +168,7 @@ def main(cfg_path):
     person_src = kv * (1 - w) + person_fit * w
     person_rgb = edge_from_inside(person_src, pm)
     person_rgb = mirror_bottom(person_rgb, pa0, person_src, rows=5)  # 体の下のふちに縦の筋を出さない（層のいちばん下まで）
-    if any((O.get("unmix") or {}).get("plain") for O in cfg.get("outfits", [])):
+    if any(O.get("keep_hair") or (O.get("unmix") or {}).get("plain") for O in cfg.get("outfits", [])):
         # 12/8 ほかの服の毛先（keep_hair の元の絵）：KV（原画）の色そのまま（edge_from_inside をかけない＝細い毛が遠くの色のかたまりにならない）を、
         # 人の形のすけ具合で緑の上に → art/source/<人の絵>-kv.png。毛のあいだの部屋の色は keep_hair が部屋の絵との差で抜く
         from PIL import Image
