@@ -40,6 +40,21 @@ def hair_holes(mask, max_px=1000, below=None):
     return out
 
 
+def kv_off_room(kv, room, mask, hair_below):
+    """KV のうしろが部屋の絵とどれだけちがうか（0〜1）。halo の strand_day の見張り（12/7 再発防止）：
+    strand_day（毛だけの帯）は「原画と部屋の絵のちがい＝毛」とみなすので、KV が部屋の絵から作ったもの（compose_kv）でないと、
+    窓わく・壁のちがいまで毛になって、四角いしみと暗い点が出る（しおり・12/7 15:37）。
+    人の形から 34〜70 点はなれた輪（髪の行より上）で、色が 12 より大きくちがう点の割合。こはる 0.10・あおい 0.15・しおり 0.48"""
+    ring = ndimage.binary_dilation(mask, iterations=70) & ~ndimage.binary_dilation(mask, iterations=34)
+    ring[int(hair_below):] = False
+    if not ring.any():
+        return 0.0
+    return float((np.abs(kv - room).mean(2)[ring] > 12).mean())
+
+
+KV_OFF_ROOM_MAX = 0.30  # これより大きいキャラに strand_day は使えない
+
+
 def despill(a):
     out = a.copy()
     out[..., 1] = np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2]) + 6)

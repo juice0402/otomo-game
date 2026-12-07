@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
-from lib import (OUT, ROOT, SRC, despill, edge_from_inside, export_web, feature_patch, fit_color, glass_box, hair_near, hair_holes, mirror_bottom, extract_strands, crisp,
+from lib import (OUT, ROOT, SRC, despill, edge_from_inside, export_web, feature_patch, fit_color, glass_box, hair_near, hair_holes, kv_off_room, KV_OFF_ROOM_MAX, mirror_bottom, extract_strands, crisp,
                  lid_shape, load, match_stats, matte, fit_ab, night_factor, night_person, prop_shadow, save, similarity, soften)
 
 
@@ -105,6 +105,11 @@ def main(cfg_path):
         pm[b - 2:to] = pm[b - 3][None, :]
         person = person.copy()
         person[b - 2:to] = kv[b - 2:to]
+    if (R.get("halo") or {}).get("strand_day"):  # 12/7 再発防止：strand_day は KV が部屋の絵から作ったもの（compose_kv）のキャラだけ
+        off = kv_off_room(kv, load(cfg["room"]["src"]), pm > 0.5, cfg.get("motion", {}).get("hair_below", 450))
+        if off > KV_OFF_ROOM_MAX:
+            sys.exit(f"止めた：{cfg_path} の halo の strand_day は使えない（KV のうしろが部屋の絵と {off:.0%} ちがう・{KV_OFF_ROOM_MAX:.0%} まで）。"
+                     "描いた原画の KV は、ちがいが毛になってしみが出る → strand_day をはずして cut の四角で（docs/art-pipeline.md 12/7）")
     pa0 = pa = soften(pm, grow=0, blur=0.8)
     # 毛先のすき間（12/7 しょーくん「しおりとこはるの髪の左下が切れてる」・lib.hair_holes）：halo の holes（点）より小さい穴は、原画（KV）のまま人の中と同じに
     Hh = None
