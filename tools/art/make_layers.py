@@ -540,7 +540,8 @@ def main(cfg_path):
             Rp, Gp, Bp = person_rgb[..., 0], person_rgb[..., 1], person_rgb[..., 2]
             sp = (pm > 0.5) & (Rp > 190) & (Rp - Bp > 25) & (Gp > 130) & (Rp - Gp > 8) & (Rp - Gp < 75) & (Gp - Bp > 5)
             lab_p, _ = ndimage.label(sp)
-            ids_p = np.unique(lab_p[reg & sp])
+            nreg = reg & ~hreg  # 首の線は首よこの四角（hairy: false）だけ（顔のよこの四角では、人の層のフードの内がわの明るい所が肌に入り、白いかたまりが出た）
+            ids_p = np.unique(lab_p[nreg & sp])
             big_p = [i for i in ids_p if i > 0 and np.sum(lab_p == i) >= 150]
             if big_p:
                 # 人の層の首の形（描いた線どおりでなめらか）のふちに、点より細かい距離で線を引く（暗い点だけ残すと点線に見えた）
@@ -550,7 +551,7 @@ def main(cfg_path):
                 dp = (0.5 - Fps) / np.maximum(np.hypot(gxp, gyp), 1e-3)
                 rb_p = ndimage.binary_dilation(Fp, iterations=1) & ~Fp & (lum_p < 120) & (pm > 0.9)
                 lc_p = np.median(person_rgb[rb_p], 0) if rb_p.sum() > 20 else np.array([125.0, 68.0, 50.0])
-                expN = ndimage.binary_dilation(raw < 0.5, iterations=3) & reg
+                expN = ndimage.binary_dilation(raw < 0.5, iterations=3) & nreg
                 lineN = expN & (dp > -0.6) & (dp < 3)
                 laN = np.clip(1.4 - np.abs(dp - 0.9) * 1.2, 0, 1) * lineN
                 inN = expN & (dp <= 0.3) & (dp > -6)  # 首の内がわは、ぼかしたあともすけさせない（線と肌のあいだに白いすきまが出た）
