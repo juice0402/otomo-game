@@ -2,6 +2,7 @@
   "about": "あおいの絵の作り方（tools/art/make_layers.py が読む）。ch01 から写した。座標は ch01 のまま → todo の所を届いた絵で測りなおす。書き方は docs/art-pipeline.md・手順は docs/recipe.md",
   "todo": [
     "12/4 18:55：しょーくんが描きなおし B（大人っぽくクール・ch03-read-base-4b → 細い毛を Claude が消した 4bc）をえらんだ → kv は B4 の部屋にのせた合成 ch03-spring-kv-b6（tools/art/compose_kv.py）。目・口・あご・髪と服のさかいは 4bc で測りなおした（168cm で、しおりより約 45px 高く座る）",
+    "12/7 しょーくん「髪の毛が寸断されてる」：4bc は細い毛を消しすぎてウェーブの毛先が切れていた・kv-b6 には前の人の髪のなごりが半分すけて残っていた → 人は 4bd（clean_strands 半径 1＝毛先を残して緑のにじみだけ直す）・kv は b7（compose_kv で前の人ぜんぶ＋新しい人のまわり 40 点を部屋の絵に）",
     "face.parts：表情が届いたら measure.py face で shift・eyes_in_src（ch01 の parts はけしてある）",
     "person.halo（strand_below・night.hair_rows）・person.night.rim.hair_below・light_add.rows：髪と服のさかい・本と手の行",
     "motion（hair_below・chin・neck・sway_rows・still）：髪の色がしおりとちがえば hair_lum・hair_rb も（make_person_flex.py --show で見る）",
@@ -9,7 +10,7 @@
     "check.rim：点検で並べる髪と肩の四角",
     "light_add.dir：部屋がちがって窓が左にあれば向きを変える（同じ部屋ならそのまま）"
   ],
-  "kv": "ch03-spring-kv-b6",
+  "kv": "ch03-spring-kv-b7",
   "props": [
     {
       "id": "BG03_PROP_LAPTOP",
@@ -59,7 +60,7 @@
   ],
   "person": {
     "id": "CH03_READ_BASE",
-    "src": "ch03-read-base-4bc",
+    "src": "ch03-read-base-4bd",
     "halo": {
       "out": 10,
       "feather": 8,

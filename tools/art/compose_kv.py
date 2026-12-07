@@ -1,7 +1,9 @@
 """人だけを描きなおしたキャラの完成画面（KV）を、承認した KV の部屋の上に合成して作る。
 
-使い方：python3 tools/art/compose_kv.py <承認した KV> <部屋だけの絵> <前の人だけ> <新しい人だけ> <出す名前>
+使い方：python3 tools/art/compose_kv.py <承認した KV> <部屋だけの絵> <前の人だけ（a+b で何人でも）> <新しい人だけ> <出す名前> [点:行]
   例：python3 tools/art/compose_kv.py ch03-spring-kv-b4 bg03-room-day ch03-read-base ch03-read-base-3 ch03-spring-kv-b5
+      python3 tools/art/compose_kv.py ch03-spring-kv-b6 bg03-room-day ch03-read-base-4b+ch03-read-base-4bc ch03-read-base-4bd ch03-spring-kv-b7 40:520
+  [点:行]＝新しい人のまわりその点まで（その行より上）も部屋の絵にする。前の KV の髪のなごり（半分すけた毛）が髪のまわりに残っていたとき
 
 なぜ：make_layers.py は「人の形は Codex の人だけの絵、色は KV」で人の層を作る。
 12/4 あおい：KV（B4）はしおりの完成画面から作ったので顔と髪がしおりのまま → 人だけの絵だけ設定画どおりに描きなおした。
@@ -23,15 +25,23 @@ sys.path.insert(0, str(Path(__file__).parent))
 from lib import SRC, despill, edge_from_inside, fit_color, load, matte, soften  # noqa: E402
 
 
-def main(kv_name, room_name, old_name, new_name, out_name):
+def main(kv_name, room_name, old_name, new_name, out_name, wide=None):
     kv = load(kv_name)
     room = load(room_name)
-    old_m = matte(load(old_name)) > 0.5
+    # 前の人は「a+b+c」で何人でも（12/7 あおい：前の前の人の髪が、前の人の形の外に半分すけて残り、髪のまわりに切れた毛のかけらに見えた）
+    old_m = np.zeros(kv.shape[:2], bool)
+    for n in old_name.split("+"):
+        old_m |= matte(load(n)) > 0.5
     new = load(new_name)
     new_m = matte(new)
     ra = matte(room)  # 部屋の窓ガラス（緑）は KV のまま
     # 前の人のまわり（髪の外のふち・ふちどりのにじみをふくむ）
     old_area = ndimage.binary_dilation(old_m, iterations=14)
+    if wide:  # 「点:行」新しい人のまわり（その点まで・その行より上＝髪のまわり）も部屋の絵にする（前の KV の髪のなごりを消す）
+        px, rows = (int(v) for v in wide.split(":"))
+        w_new = ndimage.binary_dilation(new_m > 0.01, iterations=px)
+        w_new[rows:] = False
+        old_area |= w_new
     keep = (ra > 0.99) & ~old_area & ~ndimage.binary_dilation(new_m > 0.01, iterations=14)
     room_c = fit_color(despill(room), kv, keep, robust=True)
     w_old = np.clip(ndimage.gaussian_filter(old_area.astype(np.float32), 2.0), 0, 1)
@@ -46,7 +56,7 @@ def main(kv_name, room_name, old_name, new_name, out_name):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 6:
+    if len(sys.argv) not in (6, 7):
         print(__doc__)
         sys.exit(1)
     main(*sys.argv[1:])
