@@ -1,0 +1,137 @@
+"""ほかの服の髪は、いつもの服の人の層（原画）のまま（12/8 しょーくん「1で作り直そう」・make_layers.py が最後に呼ぶ）
+
+12/8 しょーくん「前も今も毛先が寸断されている」→ KV の髪を服の絵に合成した（v70）が「どうしても浮いてしまう」「フチがギザギザ」：
+  服の層は Codex の人の絵の形で切っていたので、原画の毛が削れた。いつもの服の人の層は、原画と部屋の絵の差で毛だけ抜く（strand_day）ので、ふちがなめらか
+→ 服の層を作ったあとで、髪のまわり（KV の髪から reach 点）は「いつもの服の人の層」を上にのせる。その下の服の層は、髪らしい所（Codex の毛）を消して服と肌だけ残す
+  （毛のすき間から服が見える）。ただし KV で服（フード・カーディガン）の上にある所のまわり（body_gap 点）は、いままでの服の層のまま（原画は毛のすき間に
+  前の服が見えていて、どう切っても浮くため。しょーくん「違う絵になっても大丈夫」）
+昼・光のふち・うしろ・夜・夜のうしろ（_RIM・_BACK・_NIGHT・_BACKN）は同じ所を入れかえ、四角は いつもの服と服の層を合わせた大きさにそろえる
+
+art.json の "hair_from_base"：{hue, lmax, hmax, cmax, reach, body_gap, room}（KV の髪の見分けは Lab の色あい・明るさ・あざやかさ）。服ごとに "hair_from_base": false で使わない
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+from lib import OUT, save, matte
+
+GREEN = np.array([0.0, 255.0, 0.0], np.float32)
+SUFFIXES = ["", "_RIM", "_BACK", "_NIGHT", "_BACKN"]
+
+
+def to_lab(rgb):
+    a = np.clip(rgb, 0, 255) / 255.0
+    a = np.where(a > 0.04045, ((a + 0.055) / 1.055) ** 2.4, a / 12.92)
+    M = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])
+    xyz = a @ M.T / np.array([0.95047, 1.0, 1.08883])
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
+def big_only(m, n):
+    lab, k = ndimage.label(m)
+    if not k:
+        return m
+    sz = np.bincount(lab.ravel())
+    sz[0] = 0
+    return np.isin(lab, np.nonzero(sz >= n)[0])
+
+
+def hairness(rgb, P):
+    """KV の色の髪らしさ 0〜1（こはる：髪 色あい 47〜53・フード 40〜47／しおり：髪 L 35・C 11〜18・カーディガン 色あい 60〜68）"""
+    L = to_lab(rgb)
+    C = np.hypot(L[..., 1], L[..., 2])
+    h = np.degrees(np.arctan2(L[..., 2], L[..., 1]))
+    H0, LMAX = P.get("hue", 45.5), P.get("lmax", 62)
+    s = np.clip((h - H0) / 3, 0, 1) * np.clip((LMAX - L[..., 0]) / 6, 0, 1) * np.clip((C - 8) / 4, 0, 1)
+    s *= np.clip((P.get("hmax", 90) - h) / 3, 0, 1) * np.clip((P.get("cmax", 99) - C) / 3, 0, 1)
+    return s, L, C, h
+
+
+def masks(kv_person, pm, room, keep, keep_face, P):
+    """H＝KV の髪（頭とつながった所）・NH＝KV で髪でない体（服・首の肌。顔は入れない）"""
+    x0, y0, x1, y1 = keep
+    yy = np.arange(pm.shape[0])[:, None]
+    s, L, C, h = hairness(kv_person, P)
+    on = pm > 0.5
+    core = (s > 0.5) & on
+    line = (L[..., 0] < 32) & ndimage.binary_dilation(core, iterations=1) & on  # 毛のりんかく
+    lab, _ = ndimage.label(core | line)
+    top = np.unique(lab[y0:y1, x0:x1])
+    H = np.isin(lab, top[top > 0])
+    H = ndimage.binary_closing(H, iterations=2) & on
+
+    def skin(A):
+        r, g, b = A[..., 0], A[..., 1], A[..., 2]
+        return (r > 190) & (r - b > 25) & (g > 130) & (r - g > 8) & (r - g < 75) & (g - b > 5)
+
+    face = big_only(ndimage.binary_opening(skin(kv_person) & (pm > 0.99), iterations=2), 2000)
+    face_top = face & (yy < keep_face)
+    hood = (h < P.get("hue", 45.5)) & (C > 18) & (L[..., 0] > 28) & (pm > 0.99)  # 赤よりの服（こはるのフード）：小さいかけらも
+    hood = ndimage.binary_opening(hood, iterations=1)
+    dR = np.abs(kv_person - room).mean(2)
+    light = (L[..., 0] > P.get("lmax", 62)) & ((dR > 25) if P.get("room", True) else True) & (pm > 0.99) & ~face_top
+    body = on & ~ndimage.binary_dilation(H, iterations=2) & ~face_top
+    NH = big_only(body, 2000) | hood | big_only(light, 400) | (face & (yy >= keep_face))
+    H &= ~NH
+    return H, NH
+
+
+def load_full(id_, layers, shape):
+    """層を舞台の大きさの RGBA（0〜1・色は乗算ずみ）に"""
+    v = layers[id_]
+    x, y, w, hh = v["anchor"]
+    a = np.asarray(Image.open(OUT / v["file"]).convert("RGBA")).astype(np.float32) / 255
+    full = np.zeros(shape + (4,), np.float32)
+    full[y:y + hh, x:x + w] = a
+    full[..., :3] *= full[..., 3:4]
+    return full
+
+
+def union_box(boxes):
+    x0 = min(b[0] for b in boxes)
+    y0 = min(b[1] for b in boxes)
+    x1 = max(b[0] + b[2] for b in boxes)
+    y1 = max(b[1] + b[3] for b in boxes)
+    return [x0, y0, x1 - x0, y1 - y0]
+
+
+def apply(cfg, layers, base_id, person_src, pm, room, keep, keep_face):
+    P = cfg.get("hair_from_base")
+    if not P:
+        return
+    shape = pm.shape
+    H, NH = masks(person_src, pm, room, keep, keep_face, P)
+    # 髪のまわり（reach 点）・KV の服のまわり（body_gap 点）は入れない
+    # KV の服に近づくと、いつもの服の層をだんだんうすく（ramp 点）＝毛先が切り口でなく、細くなって消える
+    Zr = ndimage.binary_dilation(H, iterations=P.get("reach", 24))
+    dN = ndimage.distance_transform_edt(~NH)
+    w_body = np.clip((dN - P.get("body_gap", 4)) / max(1, P.get("ramp", 8)), 0, 1)
+    Z = Zr & (w_body > 0)
+    w = (np.clip(ndimage.gaussian_filter(Zr.astype(np.float32), P.get("soft", 1.5)), 0, 1) * w_body)[..., None]
+    print(f"髪はいつもの服の層（hair_from_base）：髪 {int(H.sum())} 点・入れかえ {int(Z.sum())} 点")
+    for O in cfg.get("outfits", []):
+        if not O.get("hair_from_base", True) or O["id"] not in layers or base_id not in layers:
+            continue
+        sufs = [s for s in SUFFIXES if base_id + s in layers and O["id"] + s in layers]
+        box = union_box([layers[base_id + s]["anchor"] for s in sufs] + [layers[O["id"] + s]["anchor"] for s in sufs])
+        # 服の層の髪らしい所（Codex の毛）：昼の色で決めて、どの版も同じ所を消す
+        od = load_full(O["id"], layers, shape)
+        rgb_d = od[..., :3] / np.maximum(od[..., 3:4], 1e-3) * 255
+        hs = hairness(rgb_d, P)[0] * (od[..., 3] > 0.02)
+        # 毛のふち（半とうめい・色がまざった所）までは広げるが、服の中（すけない・髪らしくない所）には広げない（しおりの冬のえりのふちがけずれた）
+        grow = (od[..., 3] < 0.9) | (hs > 0.1)
+        hs = np.maximum(hs, ndimage.grey_dilation(hs, size=3) * grow)
+        hs = np.clip(ndimage.gaussian_filter(hs, 0.5), 0, 1)[..., None]
+        for s in sufs:
+            b = load_full(base_id + s, layers, shape)
+            o = od if s == "" else load_full(O["id"] + s, layers, shape)
+            under = o * (1 - hs)  # 服と肌だけ（毛のすき間から見える）
+            over = b + under * (1 - b[..., 3:4])  # いつもの服の人の層を上に
+            out = over * w + o * (1 - w)
+            a = out[..., 3]
+            rgb = out[..., :3] / np.maximum(a, 1e-4)[..., None] * 255
+            save(O["id"] + s, rgb, a, layers, box=box)

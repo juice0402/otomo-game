@@ -591,18 +591,18 @@
       }
     ]
   },
+  "hair_from_base": {"hue": 45.5, "lmax": 62, "hmax": 60, "room": true, "reach": 24, "body_gap": 4, "ramp": 8},
   "outfits": [
     {
       "id": "CH02_READ_ROOMWEAR",
-      "src": "ch02-read-roomwear-k",
+      "src": "ch02-read-roomwear",
       "below": 440,
       "band": 55,
       "keep_face": 436,
       "strands": true,
       "unmix": {
-        "plain": true,
         "boxes": [
-          {"rows": [250, 520], "x": [580, 800]},
+          {"rows": [330, 520], "x": [600, 800]},
           {"rows": [385, 452], "x": [866, 942]}
         ],
         "neckline": false
@@ -610,15 +610,14 @@
     },
     {
       "id": "CH02_READ_SUMMER",
-      "src": "ch02-read-summer-k",
+      "src": "ch02-read-summer",
       "below": 440,
       "band": 55,
       "keep_face": 436,
       "strands": true,
       "unmix": {
-        "plain": true,
         "boxes": [
-          {"rows": [250, 520], "x": [580, 800]},
+          {"rows": [330, 520], "x": [600, 800]},
           {"rows": [385, 452], "x": [866, 942]}
         ],
         "neckline": false
@@ -626,15 +625,14 @@
     },
     {
       "id": "CH02_READ_AUTUMN",
-      "src": "ch02-read-autumn-k",
+      "src": "ch02-read-autumn",
       "below": 440,
       "band": 55,
       "keep_face": 436,
       "strands": true,
       "unmix": {
-        "plain": true,
         "boxes": [
-          {"rows": [250, 520], "x": [580, 800]},
+          {"rows": [330, 520], "x": [600, 800]},
           {"rows": [385, 452], "x": [866, 942]}
         ],
         "neckline": false
@@ -642,15 +640,14 @@
     },
     {
       "id": "CH02_READ_WINTER",
-      "src": "ch02-read-winter-k",
+      "src": "ch02-read-winter",
       "below": 440,
       "band": 55,
       "keep_face": 436,
       "strands": true,
       "unmix": {
-        "plain": true,
         "boxes": [
-          {"rows": [250, 520], "x": [580, 800]},
+          {"rows": [330, 520], "x": [600, 800]},
           {"rows": [385, 452], "x": [866, 942]}
         ],
         "neckline": false

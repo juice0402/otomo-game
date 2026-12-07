@@ -168,11 +168,6 @@ def main(cfg_path):
     person_src = kv * (1 - w) + person_fit * w
     person_rgb = edge_from_inside(person_src, pm)
     person_rgb = mirror_bottom(person_rgb, pa0, person_src, rows=5)  # 体の下のふちに縦の筋を出さない（層のいちばん下まで）
-    if any(O.get("keep_hair") or (O.get("unmix") or {}).get("plain") for O in cfg.get("outfits", [])):
-        # 12/8 ほかの服の毛先（keep_hair の元の絵）：KV（原画）の色そのまま（edge_from_inside をかけない＝細い毛が遠くの色のかたまりにならない）を、
-        # 人の形のすけ具合で緑の上に → art/source/<人の絵>-kv.png。毛のあいだの部屋の色は keep_hair が部屋の絵との差で抜く
-        from PIL import Image
-        Image.fromarray(np.clip(person_src * pm[..., None] + np.array([0.0, 255.0, 0.0]) * (1 - pm[..., None]), 0, 255).astype(np.uint8)).save(SRC / f"{R['src']}-kv.png")
     hard = cfg["desk"].get("harden", 4)
 
     # 夜の部屋（人のまわりのふちどりの夜の版に使う）
@@ -623,9 +618,6 @@ def main(cfg_path):
             lum_p = 0.3 * person_rgb[..., 0] + 0.59 * person_rgb[..., 1] + 0.11 * person_rgb[..., 2]
             hairy &= ~((lum_p < 150) & (person_rgb[..., 0] - person_rgb[..., 1] > 10) & (pm > 0.9))
             chU = reg & ((diff > O.get("thresh", 28)) | (np.abs(om - pm) > 0.3) | hairy)
-            plain = U.get("plain", False)  # 12/8 ためし：服の絵の髪が人の層と同じ（合成）なら、四角の中は服の絵をそのまま（毛を切らない）
-            if plain:
-                chU = reg.copy()
             # 顔（keep_face・下の wo の所）は、この四角の中でも人の層のまま
             prot = prot_face & reg
             chU &= ~prot
@@ -659,7 +651,7 @@ def main(cfg_path):
             fw = np.clip(ndimage.gaussian_filter((reg & gr_ & nearh).astype(np.float32), 0.6) * 1.5, 0, 1) * wu
             tw = np.maximum(tw, fw) * (lu < U.get("thin_lum", 175))  # 明るい細い所（服のえり先など）は毛の色にしない
             # とてもうすい細い毛（すけ具合 0.3 より下）は、灰色の点線に見えたので消す（12/7 総点検 2回目「あごと髪のあいだの灰色の切れはし」）
-            faint = thin & (om < U.get("faint", 0.3)) & (not plain)
+            faint = thin & (om < U.get("faint", 0.3))
             raw = raw * (1 - np.clip(ndimage.gaussian_filter(faint.astype(np.float32), 0.5) * 1.3, 0, 1) * reg)
             # えり先などの白い所に残った緑のにじみ（緑を抜くとむらさきに見える）は、もっと内側の服の色に（12/7 総点検 2回目）
             lav = reg & (om > 0.03) & (img[..., 2] > img[..., 1] + 6) & (img[..., 0] > img[..., 1] + 6) & (lum_i > 140)
@@ -668,17 +660,6 @@ def main(cfg_path):
                 lum_l = (0.3 * o_rgb[..., 0] + 0.59 * o_rgb[..., 1] + 0.11 * o_rgb[..., 2])[..., None]
                 o_rgb = np.where(lav[..., None], np.clip(lum_l * np.array([0.96, 0.99, 1.06]), 0, 255), o_rgb)
             o_rgb = o_rgb * (1 - tw[..., None]) + hairc * tw[..., None]
-            if plain and (SRC / f"{O['src']}.hair.png").exists():
-                # 12/8 2回目「ふちがけばだつ」：合成の髪（keep_hair の <src>.hair.png・元の絵は KV の色の <人の絵>-kv.png）の所は、
-                # 内側の色でぬる（edge_from_inside）・細い毛の色ぬり（hairc）をやめて、合成の色（KV＝原画の色・緑と部屋の色を取りのぞいた色）のまま。すけ具合も合成のまま
-                from PIL import Image
-                kh = np.asarray(Image.open(SRC / f"{O['src']}.hair.png").convert("L")).astype(np.float32) / 255
-                kc = np.clip(kh / np.maximum(raw, 1e-3), 0, 1) * wu
-                # うすいふち（緑とまざった所）は、緑を取りのぞくとむらさきに寄るので、いちばん近いこい毛の色（細い毛でもまん中は近い）
-                kin = (kh > 0.9) & (om > 0.9)
-                _, ki = ndimage.distance_transform_edt(~kin, return_indices=True)
-                kcol = np.where((om > 0.95)[..., None], un, un[ki[0], ki[1]])
-                o_rgb = o_rgb * (1 - kc[..., None]) + kcol * kc[..., None]
             # 12/7 しょーくん「こはるの頬の左下がなんか白い」「あご尖ってた？」：服の絵は、フードがあった所のあごに、りんかくの線がほとんどない
             # （肌のふちが半分すけて、日の当たる壁の前で白い帯に見え、あごの線が右だけになった）
             # → 服の絵の顔（鼻からつながる肌）が背景に出るふちに、人の層のりんかくと同じ色の線（1 点＋ぼかし）を引く。ふちの半分すけた肌は線にする
@@ -870,6 +851,12 @@ def main(cfg_path):
                           tint_regions=tints, eye_core=core, sharp=R.get("sharp"),
                           fit_skip=kv_eyes if part.get("fit") == "around" else None)
 
+    # 12/8 ほかの服の髪は、いつもの服の人の層（原画）のまま（tools/art/hair_base.py・art.json の hair_from_base）
+    if cfg.get("hair_from_base"):
+        import hair_base
+        look = json.loads((Path(cfg_path).parent / "look.json").read_text(encoding="utf-8"))
+        kf = next((O["keep_face"] for O in cfg.get("outfits", []) if O.get("keep_face")), look["keep"][3])
+        hair_base.apply(cfg, layers, R["id"], person_src, pm, load_room(cfg["room"]["src"]), look["keep"], kf)
     G = glass_box(*glass_alphas)
     for id_, rgb in win_saves:  # 窓の外（春・季節・くもり・雪・夜）：ガラスの外わくだけ
         save(id_, rgb.astype(np.float32), np.ones(ra.shape, np.float32), layers, box=G)
