@@ -38,6 +38,18 @@
       "optional": true
     },
     {
+      "id": "CH01_CHAIR",
+      "slot": "char",
+      "with_person": true,
+      "about": "12/7 原画の肩の右の椅子の背もたれ（art.json の chair）。人がいるときだけ・人のうしろ"
+    },
+    {
+      "id": "CH01_CHAIR_NIGHT",
+      "slot": "char",
+      "phase": "night",
+      "optional": true
+    },
+    {
       "id": "CH01_READ_BASE",
       "slot": "char",
       "breath": {
@@ -105,6 +117,7 @@
         "snow": "BG01_WINDOW_SNOW_NIGHT"
       },
       "BG01_ROOM_DAY": { "cloudy": { "all": "BG01_ROOM_CLOUDY" } },
+      "CH01_CHAIR": { "cloudy": { "all": "CH01_CHAIR_CLOUDY" } },
       "BG01_DESK_FG": { "cloudy": { "all": "BG01_DESK_FG_CLOUDY" } }
     },
     "petals": { "spring": "petal", "autumn": "leaf" },

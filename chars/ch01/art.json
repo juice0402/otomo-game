@@ -12,12 +12,13 @@
   "person": {
     "id": "CH01_READ_BASE",
     "src": "ch01-read-base2",
-    "halo": { "out": 10, "feather": 8, "holes": 1000, "glass": true, "detail": 3.0, "strand_below": 460, "cut": [[988, 146, 1045, 174], [1015, 236, 1072, 280]], "night": { "full": 40, "floor": 2.0, "floor_sigma": 6, "depth": 12, "inner": [5, 4], "hair_rows": [415, 435], "dec_min": 0.3, "alpha_smooth": 0.5, "norm": 0.8, "fade": 0.6, "fade_px": 8, "keep": 0.15, "lift": -6, "smooth": 0, "hue": 0.85 } },
+    "halo": { "out": 10, "feather": 8, "holes": 1000, "glass": true, "detail": 3.0, "strand_below": 460, "night": { "full": 40, "floor": 2.0, "floor_sigma": 6, "depth": 12, "inner": [5, 4], "hair_rows": [415, 435], "dec_min": 0.3, "alpha_smooth": 0.5, "norm": 0.8, "fade": 0.6, "fade_px": 8, "keep": 0.15, "lift": -6, "smooth": 0, "hue": 0.85 } },
     "light_add": { "width": 2.5, "amount": 70, "soft": [14, 18], "dir": [0.85, -0.5], "base": 0.25, "rows": [470, 560], "color": [255, 238, 210] },
     "rim_light": { "inner": 12, "full": 4, "fade": 8, "lift": 10, "smooth": 1.5 },
     "night": { "id": "CH01_READ_BASE_NIGHT", "tint": "person", "rim": { "inner": 12, "full": 6, "fade": 8, "lift": 4, "keep": [0.15, 0.35], "detail": 2.5, "hue": 0.85, "hue_span": 30, "hair_below": 440 } }
   },
-  "room": { "id": "BG01_ROOM_DAY", "src": "bg01-room-day", "night": { "id": "BG01_ROOM_NIGHT", "src": "bg01-room-night" } },
+  "room": { "id": "BG01_ROOM_DAY", "src": "bg01-room-day", "night": { "id": "BG01_ROOM_NIGHT", "src": "bg01-room-night" }, "bars": { "box": [884, 20, 1260, 420], "fade": 80 } },
+  "chair": { "id": "CH01_CHAIR", "night": "CH01_CHAIR_NIGHT", "cloudy": "CH01_CHAIR_CLOUDY", "box": [1120, 460, 1250, 800], "under": 8, "note": "12/7 原画の肩の右の椅子の背もたれ（部屋の絵の椅子は人のうしろ）。いるときだけ出す（scene の with_person）" },
   "window": { "id": "BG01_WINDOW_SPRING_DAY", "src": "bg01-window-spring-day", "night": { "id": "BG01_WINDOW_NIGHT", "src": "bg01-window-night" } },
   "world": {
     "about": "季節・天気の絵（src/world.js・12/3）。窓の外の昼（季節・くもり・雪）は春の昼と同じ色の合わせ方・夜はそのまま・部屋と机の手前のくもりは昼の部屋と同じ合わせ方（tools/art/make_layers.py）。まだ届いていない絵はとばす",

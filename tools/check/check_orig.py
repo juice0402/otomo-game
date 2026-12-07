@@ -6,7 +6,7 @@
 # くらべ方：明るさを引いた「形の似かた」（SSIM のコントラストと構造の項・σ1.5 の窓）。人の形とそのまわり 24 点（--pad）の中だけ・呼吸と動きは止めて撮る
 # 3)（--move・12/7 再発防止）動かしたとき：首のかたむきの両はし（＋・−）で止めて撮る。12/7 16:38「相変わらず切れてる」は、止まった絵では出ず、
 #    動いたときだけ毛先のすき間がすけて消えていた → ①動き⇔止まり：止まった昼の絵と形くらべ（頭が数点動くぶんは ±shift 点ずらして一番合う所）
-#    ②すき間：毛先のすき間（lib.hair_holes）の WebGL の絵のすけ具合の平均（1＝すけない）③抜け：人の中（ふちから 4 点内側）で半分よりすけた所の千分率
+#    ②すき間の消え：毛先のすき間（lib.hair_holes）が動くと消える分（止まった 2D の絵 − 動いた WebGL の絵のすけなさ・0＝消えない）③抜け：人の中（ふちから 4 点内側）で半分よりすけた所の千分率
 # 撮るとき：目線（gaze）と表情を止め、服がその服か・表情が出ていないかを毎回たしかめる（12/7：ときどき表情や服がちがう絵が撮れた）
 # 使い方: python3 tools/check/check_orig.py --out <dir> [--root <別の版のフォルダ>] [--chars ch01,ch02] [--wears -,winter] [--hours 12,17.5,21] [--move]
 #   出す：<dir>/score.txt（服×時間ごとの「ずれた所」の割合〔千分率〕と大きい順の場所）・<dir>/score.json（同じ数・関門 gate.py が読む）
@@ -60,10 +60,15 @@ MOVE = """(sgn) => {
   M.texKey = ""; M.last = null; M.step();
   const gl = M.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
   gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  const a = new Uint8Array(w * h); let s = "";
-  for (let i = 0; i < w * h; i++) a[i] = px[i * 4 + 3];
-  for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000));
-  return { w, h, deg: best * sgn * 180 / Math.PI, a: btoa(s), anchor: M.holder.anchor, shown: M.canvas.style.display !== "none" };
+  const pack = (src, n, step) => { const a = new Uint8Array(n); let s = ""; for (let i = 0; i < n; i++) a[i] = src[i * step + 3];
+    for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+  // 止まったときの絵（2D の服の canvas）のすけ具合も：動くと消えた分＝止まり − 動き
+  const cur = M.current(), el = cur.b.item.el, r = cur.rect, c2 = document.createElement("canvas");
+  c2.width = Math.round(r[2]); c2.height = Math.round(r[3]);
+  const g2 = c2.getContext("2d"); g2.drawImage(el, 0, 0, c2.width, c2.height);
+  const st = g2.getImageData(0, 0, c2.width, c2.height).data;
+  return { w, h, deg: best * sgn * 180 / Math.PI, a: pack(px, w * h, 4), anchor: M.holder.anchor, shown: M.canvas.style.display !== "none",
+           sw: c2.width, sh: c2.height, s: pack(st, c2.width * c2.height, 4), rect: r };
 }"""
 UNMOVE = "() => { const M = OT.debug.motion; if (M && M._step) { M.step = M._step; delete M._step; } OT.motionOff = true; if (M) { M.texKey = ''; M.last = null; M.step(0); } }"
 
@@ -113,7 +118,8 @@ def render(char, wears):
                             k = (w, "+" if sgn > 0 else "-")
                             if r and r["shown"]:
                                 a = np.frombuffer(base64.b64decode(r["a"]), np.uint8).reshape(r["h"], r["w"])[::-1].astype(np.float32) / 255  # 下から読むので上下を返す
-                                alphas[k] = {"a": a, "anchor": r["anchor"], "deg": r["deg"]}
+                                s2 = np.frombuffer(base64.b64decode(r["s"]), np.uint8).reshape(r["sh"], r["sw"]).astype(np.float32) / 255
+                                alphas[k] = {"a": a, "anchor": r["anchor"], "deg": r["deg"], "still": s2, "rect": r["rect"]}
                                 moved[k] = grab(pg)
                             else:
                                 print(f"  動きが出ない {char} {want}（WebGL・地図・焼き）", flush=True)
@@ -278,16 +284,18 @@ for char in args.chars.split(","):
             shape = pm > 0.5 if w == "-" else (pm > 0.5) & (matte(load(names[w]["src"])) > 0.5)
             if w != "-":  # 服で変わる行より下は服の形なので見ない
                 shape[max(0, names[w]["below"] - names[w].get("band", 30)):] = False
-            # ②すき間：毛先のすき間の平均のすけ具合（1＝すけない）。服で変わる行より下は入れない
-            hm = holes & inside & (shape | ~(pm > 0.5)) if w != "-" else holes & inside
-            if w != "-":
-                hm[max(0, names[w]["below"] - names[w].get("band", 30)):] = False
-            gap = float(full[hm].mean()) if hm.any() else 1.0
+            # ②すき間：毛先のすき間が、動くと消える分（止まった絵のすけなさ − 動いた絵のすけなさ の平均・0＝消えない）
+            #   12/7 16:38 の切れは「止まると原画の毛先がある・動くとすけて消える」。止まってもすけている所（服の絵の毛の形のまま＝unmix など）は数に入れない
+            sx, sy = hx + int(round(A["rect"][0])), hy + int(round(A["rect"][1]))
+            still = np.zeros(pm.shape, np.float32); s2 = A["still"]
+            still[sy:sy + s2.shape[0], sx:sx + s2.shape[1]] = s2[:max(0, 1024 - sy), :max(0, 1536 - sx)]
+            hm = holes & inside
+            gap = float(np.clip(still[hm] - full[hm], 0, 1).mean()) if hm.any() else 0.0
             # ③抜け：人の中（ふちから 4 点内側）で半分よりすけた所
             core = ndimage.binary_erosion(shape, iterations=4) & inside
             hole_px = (full < 0.5) & core
             nuke = 1000.0 * hole_px.sum() / max(core.sum(), 1)
-            lines.append(f"{nm} 動き{sg}⇔止まり {per:5.1f}‰  すき間 {gap:.2f}  抜け {nuke:.1f}‰（首 {A['deg']:+.2f}度）  " + where(cl))
+            lines.append(f"{nm} 動き{sg}⇔止まり {per:5.1f}‰  すき間の消え {gap:.2f}  抜け {nuke:.1f}‰（首 {A['deg']:+.2f}度）  " + where(cl))
             score[f"{nm} 動き{sg}"] = round(per, 2); score[f"{nm} すき間{sg}"] = round(gap, 3); score[f"{nm} 抜け{sg}"] = round(nuke, 2)
         for ln in lines[-(len(hours) + len(lines) - n0):]:
             print(ln, flush=True)

@@ -81,7 +81,7 @@ def judge(k, b, n):
         return ""
     kind = k.split(" ")[-1]
     if kind.startswith("すき間"):
-        return f"すき間のすけ具合 {b:.2f} → {n:.2f}" if n < b - 0.05 else ""
+        return f"動くと消える毛先のすき間 {b:.2f} → {n:.2f}" if n > b + 0.05 else ""
     if kind.startswith("抜け"):
         return f"人の中の抜け {b:.1f} → {n:.1f}‰" if n > b + 0.5 else ""
     if kind.startswith("動き"):
@@ -116,7 +116,7 @@ if bad:  # 止めた所のキャラと服だけ、両方もう一度撮る（た
         for k in list(bad):
             if not k.startswith(c + "_") or k not in n2:
                 continue
-            best = (lambda a, b_: max(a, b_)) if k.split(" ")[-1].startswith("すき間") else (lambda a, b_: min(a, b_))
+            best = lambda a, b_: min(a, b_)  # どれも小さいほど良い
             nv = best(S_new.get(k, n2[k]), n2[k]) if S_new.get(k) is not None else n2[k]
             bv = S_base.get(k)
             if bv is not None and k in b2:
@@ -132,8 +132,8 @@ for k, v in bad.items():
 # 前の版から悪くなっていなくても、目安をこえている所は「注意」（直すかは決める）
 for k, n in S_new.items():
     kind = k.split(" ")[-1]
-    if kind.startswith("すき間") and n < 0.9:
-        warns.append(f"{k} {n:.2f}（毛先のすき間が動くとすける・目安 0.9 以上）")
+    if kind.startswith("すき間") and n > 0.1:
+        warns.append(f"{k} {n:.2f}（毛先のすき間が動くと消える・目安 0.1 まで）")
     elif kind.startswith("抜け") and n > 1.0:
         warns.append(f"{k} {n:.1f}‰（動くと人の中がすける・目安 1‰ まで）")
 if wt.exists():

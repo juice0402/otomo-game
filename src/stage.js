@@ -56,6 +56,7 @@ OT.buildStage = (root, scene) => {
     const it = bake.add({ parent: box, src: L.src, rim: L.rim, anchor: L.anchor, fill: !!(L.breath || L.in), person: !!(L.breath || L.in || L.person), crop, glass: L.slot === "window", group, vars: L.vars, back: L.back, backN: L.backN, room: L.slot === "room" });
     lastDay.set(box, it);
     if (L.away) { it.el.classList.add("away-only"); it.el.style.display = "none"; } // 人がいないときだけ（src/presence.js・12/5 こはるのタブレットの上）
+    if (L.with_person) it.el.classList.add("with-person"); // 人がいるときだけ（src/presence.js・12/7 原画の椅子の背もたれ）
     if (L.day_alpha != null) dayAlpha.push({ el: it.el, a: L.day_alpha }); // 昼はうすく・夜はそのまま（マグの影 12/2）
   });
 

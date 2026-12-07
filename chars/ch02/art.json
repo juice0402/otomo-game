@@ -155,6 +155,7 @@
     },
     "extend_to": 810
   },
+  "chair": { "id": "CH02_CHAIR", "night": "CH02_CHAIR_NIGHT", "cloudy": "CH02_CHAIR_CLOUDY", "box": [1030, 460, 1140, 680], "under": 8, "note": "12/7 原画の肩の右の椅子の背もたれ（部屋の絵の椅子は人のうしろ）。いるときだけ出す（scene の with_person）" },
   "room": {
     "id": "BG02_ROOM_DAY",
     "src": "bg02-room-day",
