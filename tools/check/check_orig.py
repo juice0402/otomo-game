@@ -4,8 +4,13 @@
 # 1) 昼（春・晴れ・12時）の画面 ⇔ 原画：いつもの服は完成画面（KV）。ほかの服は、変わった所だけ服の絵（緑の背景）をいまの部屋にのせた絵
 # 2) 明け方・夕方・夜の画面 ⇔ 昼の画面：時間で色は変わってよいので、形だけ（ふち・毛先・線がずれたり消えたりしていないか）
 # くらべ方：明るさを引いた「形の似かた」（SSIM のコントラストと構造の項・σ1.5 の窓）。人の形とそのまわり 24 点（--pad）の中だけ・呼吸と動きは止めて撮る
-# 使い方: python3 tools/check/check_orig.py --out <dir> [--root <別の版のフォルダ>] [--chars ch01,ch02] [--wears -,winter] [--hours 12,17.5,21]
-#   出す：<dir>/score.txt（服×時間ごとの「ずれた所」の割合〔千分率〕と大きい順の場所）・<dir>/<キャラ>_<服>_<時間>.png（左：正解・右：ゲーム・赤：ずれ）
+# 3)（--move・12/7 再発防止）動かしたとき：首のかたむきの両はし（＋・−）で止めて撮る。12/7 16:38「相変わらず切れてる」は、止まった絵では出ず、
+#    動いたときだけ毛先のすき間がすけて消えていた → ①動き⇔止まり：止まった昼の絵と形くらべ（頭が数点動くぶんは ±shift 点ずらして一番合う所）
+#    ②すき間：毛先のすき間（lib.hair_holes）の WebGL の絵のすけ具合の平均（1＝すけない）③抜け：人の中（ふちから 4 点内側）で半分よりすけた所の千分率
+# 撮るとき：目線（gaze）と表情を止め、服がその服か・表情が出ていないかを毎回たしかめる（12/7：ときどき表情や服がちがう絵が撮れた）
+# 使い方: python3 tools/check/check_orig.py --out <dir> [--root <別の版のフォルダ>] [--chars ch01,ch02] [--wears -,winter] [--hours 12,17.5,21] [--move]
+#   出す：<dir>/score.txt（服×時間ごとの「ずれた所」の割合〔千分率〕と大きい順の場所）・<dir>/score.json（同じ数・関門 gate.py が読む）
+#         <dir>/<キャラ>_<服>_<時間>.png（左：正解・右：ゲーム・赤：ずれ）・動きは <キャラ>_<服>_m+.png（左：止まり・右：動き）
 import argparse, json, os, sys, threading, http.server, functools
 from pathlib import Path
 import numpy as np
@@ -14,7 +19,7 @@ from scipy import ndimage
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools/art"))
-from lib import despill, load, matte  # noqa: E402
+from lib import despill, hair_holes, load, matte  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--root", default=str(REPO))
@@ -25,6 +30,8 @@ ap.add_argument("--hours", default="12,6.5,17.5,21")
 ap.add_argument("--thresh", type=float, default=0.55)
 ap.add_argument("--pad", type=int, default=24)  # 人の形のまわり何点まで見るか
 ap.add_argument("--save", action="store_true")  # 正解（_ref.png）とゲーム（_<時間>_game.png）の絵も残す
+ap.add_argument("--move", action="store_true")  # 動かしたとき（首のかたむきの両はし）も撮る
+ap.add_argument("--shift", type=int, default=3)  # 動き⇔止まりで、ずらして合わせる点
 args = ap.parse_args()
 OUT = Path(args.out); OUT.mkdir(parents=True, exist_ok=True)
 hours = [float(h) for h in args.hours.split(",")]
@@ -32,36 +39,89 @@ if 12.0 not in hours:
     hours = [12.0] + hours
 
 
+QUIET = """() => { // 目線と表情を止める（開いてから delay 秒で顔を上げることがあった）・まばたきも止める（夕方の目がずれに出た）
+  const G = OT.debug.gaze, F = OT.debug.face, B = OT.debug.blink;
+  if (G) { G.pause && G.pause(); G.fire = () => {}; G.greet = () => {}; G.arm = () => {}; }
+  if (F && F.now) F.back();
+  if (F) F.clear();
+  if (B) B.stop();
+  document.querySelectorAll('canvas.fx').forEach((c) => (c.style.visibility = 'hidden')); // 花びら・空気の粒・陽だまりのゆれ・木のゆれ（WebGL）も止まった絵に（動く粒がずれに出た）
+}"""
+STATE = "() => ({ wear: OT.debug.wardrobe ? OT.debug.wardrobe.now : 'base', face: OT.debug.face ? OT.debug.face.now : null })"
+# 動かしたとき：首のかたむきの両はし（sgn ＝ 1・−1）で t を止めて描き、WebGL の絵のすけ具合を読む（描いたすぐあとなら読める）
+MOVE = """(sgn) => {
+  const M = OT.debug.motion;
+  if (!M || !M.ok || !M.gl) return null;
+  if (!M._step) { M._step = M.step.bind(M); M.still = { matches: false }; } // 呼吸は止めたまま（reduced_motion）、首だけ動かす
+  let best = -1, bt = 0;
+  for (let t = 0; t < 400; t += 0.05) { const a = M.angle(t) * sgn; if (a > best) { best = a; bt = t; } }
+  OT.motionOff = false;
+  M.step = () => { M.t = bt; M.acc = 1; M._step(0); };
+  M.texKey = ""; M.last = null; M.step();
+  const gl = M.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const a = new Uint8Array(w * h); let s = "";
+  for (let i = 0; i < w * h; i++) a[i] = px[i * 4 + 3];
+  for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000));
+  return { w, h, deg: best * sgn * 180 / Math.PI, a: btoa(s), anchor: M.holder.anchor, shown: M.canvas.style.display !== "none" };
+}"""
+UNMOVE = "() => { const M = OT.debug.motion; if (M && M._step) { M.step = M._step; delete M._step; } OT.motionOff = true; if (M) { M.texKey = ''; M.last = null; M.step(0); } }"
+
+
 def render(char, wears):
-    """その版の画面を撮る（動きは止める）。{(wear, hour): RGB}、{wear: 人をかくした部屋（昼）}"""
+    """その版の画面を撮る（動きは止める）。{(wear, hour): RGB}、{wear: 人をかくした部屋（昼）}、{(wear, ±): RGB}、{(wear, ±): すけ具合の情報}"""
+    import base64, io
     from playwright.sync_api import sync_playwright
     http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=args.root))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    shots, rooms = {}, {}
+    shots, rooms, moved, alphas = {}, {}, {}, {}
+    grab = lambda pg: np.asarray(Image.open(io.BytesIO(pg.screenshot()))).astype(np.float32)[..., :3]
     with sync_playwright() as p:
         b = p.chromium.launch()
         pg = b.new_page(viewport={"width": 1536, "height": 1024}, device_scale_factor=1, reduced_motion="reduce")  # 呼吸も止める（人の形が数点上下して、ぜんぶずれに見えた）
         pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/index.html?check&char={char}&season=spring&weather=clear")
+        pg.wait_for_function("() => window.OT && OT.debug && OT.debug.gaze", timeout=20000)
+        pg.evaluate(QUIET)
         pg.wait_for_timeout(3500)
-        pg.evaluate("() => OT.debug.blink && OT.debug.blink.stop()")  # まばたきも止める（夕方の目がずれに出た）
+        pg.evaluate(QUIET)
         pg.wait_for_timeout(400)
         settle = "() => new Promise(r => { const t0 = performance.now(); (function w() { const B = OT.debug.st.bake; if ((!B.busy && performance.now() - t0 > 400) || performance.now() - t0 > 6000) r(); else setTimeout(w, 100); })(); })"
         for w in wears:
-            if w != "-":
-                pg.evaluate(f"() => OT.wardrobe && OT.wardrobe.test('{w}')")
+            want = "base" if w == "-" else w
             for h in hours:
-                pg.evaluate(f"() => {{ OT.timeOverride={h}; OT.debug.daylight.apply(true); }}")
-                pg.wait_for_timeout(300); pg.evaluate(settle); pg.wait_for_timeout(200)
-                shots[(w, h)] = np.asarray(Image.open(__import__("io").BytesIO(pg.screenshot()))).astype(np.float32)[..., :3]
+                for tries in range(3):  # その服で・表情なしで撮れるまで（3回まで）
+                    if w != "-" or tries:
+                        pg.evaluate(f"() => OT.wardrobe && OT.wardrobe.test('{want}')")
+                    pg.evaluate(f"() => {{ OT.timeOverride={h}; OT.debug.daylight.apply(true); }}")
+                    pg.wait_for_timeout(300); pg.evaluate(settle); pg.wait_for_timeout(200)
+                    stt = pg.evaluate(STATE)
+                    if stt["wear"] == want and not stt["face"]:
+                        break
+                    print(f"  撮りなおし {char} {want} {h:g}時：服 {stt['wear']}・表情 {stt['face']}", flush=True)
+                    pg.evaluate(QUIET)
+                shots[(w, h)] = grab(pg)
                 if h == 12.0:
                     pg.evaluate("() => { const M = OT.debug.motion; M.holder.el.style.visibility = 'hidden'; if (M.canvas) M.canvas.style.visibility = 'hidden'; }")
                     pg.wait_for_timeout(150)
-                    rooms[w] = np.asarray(Image.open(__import__("io").BytesIO(pg.screenshot()))).astype(np.float32)[..., :3]
+                    rooms[w] = grab(pg)
                     pg.evaluate("() => { const M = OT.debug.motion; M.holder.el.style.visibility = ''; if (M.canvas) M.canvas.style.visibility = ''; }")
+                    if args.move:
+                        for sgn in (1, -1):
+                            r = pg.evaluate(MOVE, sgn)
+                            pg.wait_for_timeout(250)
+                            k = (w, "+" if sgn > 0 else "-")
+                            if r and r["shown"]:
+                                a = np.frombuffer(base64.b64decode(r["a"]), np.uint8).reshape(r["h"], r["w"])[::-1].astype(np.float32) / 255  # 下から読むので上下を返す
+                                alphas[k] = {"a": a, "anchor": r["anchor"], "deg": r["deg"]}
+                                moved[k] = grab(pg)
+                            else:
+                                print(f"  動きが出ない {char} {want}（WebGL・地図・焼き）", flush=True)
+                        pg.evaluate(UNMOVE)
+                        pg.wait_for_timeout(250)
         b.close()
     srv.shutdown()
-    return shots, rooms
+    return shots, rooms, moved, alphas
 
 
 def lum(a):
@@ -77,12 +137,31 @@ def cs_map(x, y, s=1.5):
     return (2 * cxy + C2) / (vx + vy + C2), np.sqrt(np.maximum(vx, 0)), np.sqrt(np.maximum(vy, 0))
 
 
-def compare(ref, img, region, name, note):
+def cs_shift(L1, L2, m, sh):
+    """動き⇔止まり：ゲームの絵を ±sh 点ずらして、点ごとにいちばん合う形の似かた（頭が数点動くのは正しい動き）。人のまわりの四角だけ計算"""
+    ys, xs = np.nonzero(m)
+    y0, y1, x0, x1 = max(0, ys.min() - 12), min(L1.shape[0], ys.max() + 13), max(0, xs.min() - 12), min(L1.shape[1], xs.max() + 13)
+    a, bb = L1[y0:y1, x0:x1], L2[y0:y1, x0:x1]
+    best, s1o, s2o = None, None, None
+    for dy in range(-sh, sh + 1):
+        for dx in range(-sh, sh + 1):
+            cs, s1, s2 = cs_map(a, np.roll(bb, (dy, dx), (0, 1)))
+            if best is None:
+                best, s1o, s2o = cs, s1, s2
+            else:
+                up = cs > best
+                best = np.where(up, cs, best); s2o = np.where(up, s2, s2o)
+    CS, S1, S2 = np.ones(L1.shape, np.float32), np.zeros(L1.shape, np.float32), np.zeros(L1.shape, np.float32)
+    CS[y0:y1, x0:x1], S1[y0:y1, x0:x1], S2[y0:y1, x0:x1] = best, s1o, s2o
+    return CS, S1, S2
+
+
+def compare(ref, img, region, name, note, shift=0):
     L1, L2 = lum(ref), lum(img)
     m = region > 0.5
     k = (L1[m].std() + 1e-3) / (L2[m].std() + 1e-3)  # 時間で下がったコントラストをそろえる
     L2 = (L2 - L2[m].mean()) * k + L1[m].mean()
-    cs, s1, s2 = cs_map(L1, L2)
+    cs, s1, s2 = cs_shift(L1, L2, m, shift) if shift else cs_map(L1, L2)
     bad = (cs < args.thresh) & ((s1 > 5) | (s2 > 5)) & m
     bad = ndimage.binary_opening(bad, iterations=1)
     per = 1000.0 * bad.sum() / max(m.sum(), 1)
@@ -121,15 +200,19 @@ def compare(ref, img, region, name, note):
     return per, cl
 
 
-lines = []
+lines, score = [], {}
 for char in args.chars.split(","):
     cfg = json.loads((REPO / f"chars/{char}/art.json").read_text(encoding="utf-8"))
     wears = args.wears.split(",")
     names = {o["id"].split("_")[-1].lower(): o for o in cfg.get("outfits", [])}
     wears = [w for w in wears if w == "-" or w in names]
-    shots, rooms = render(char, wears)
+    shots, rooms, moved, alphas = render(char, wears)
     kv = load(cfg["kv"])
     base = load(cfg["person"]["src"]); pm = matte(base)
+    Mo = cfg.get("motion", {})
+    cut_row = int(json.loads((REPO / f"chars/{char}/scene.json").read_text(encoding="utf-8")).get("motion", {}).get("cut", 1024))
+    HO =(cfg["person"].get("halo") or {}).get("holes")
+    holes = hair_holes(pm > 0.5, HO, Mo.get("hair_below", 450) + Mo.get("hair_tail", 0)) if HO else np.zeros(pm.shape, bool)
     for w in wears:
         # 正解：いつもの服は完成画面（KV）＝人の層の色のもと（人の層は KV を人の絵の形で切ったもの）。
         # ほかの服は、いつもの服の人の絵と同じ所は KV・ちがう所（服・フードがなくなった所）は服の絵（緑の背景）をいまの部屋にのせたもの
@@ -173,12 +256,40 @@ for char in args.chars.split(","):
             for h in hours:
                 Image.fromarray(np.clip(shots[(w, h)], 0, 255).astype(np.uint8)).save(OUT / f"{nm}_{h:g}_game.png")
         per, cl = compare(ref, day, region, f"{nm}_12", "原画 ⇔ 昼")
-        lines.append(f"{nm} 昼⇔原画 {per:5.1f}‰  " + "  ".join(f"({x},{y},{ww}x{hh}:{s})" for s, x, y, ww, hh in cl[:5]))
+        where = lambda cl: "  ".join(f"({x},{y},{ww}x{hh}:{s})" for s, x, y, ww, hh in cl[:5])
+        lines.append(f"{nm} 昼⇔原画 {per:5.1f}‰  " + where(cl)); score[f"{nm} 12"] = round(per, 2)
         for h in hours:
             if h == 12.0:
                 continue
             per, cl = compare(day, shots[(w, h)], region, f"{nm}_{h:g}", f"昼 ⇔ {h:g}時")
-            lines.append(f"{nm} {h:g}時⇔昼 {per:5.1f}‰  " + "  ".join(f"({x},{y},{ww}x{hh}:{s})" for s, x, y, ww, hh in cl[:5]))
-        print(lines[-len(hours)] if len(hours) else "", flush=True)
+            lines.append(f"{nm} {h:g}時⇔昼 {per:5.1f}‰  " + where(cl)); score[f"{nm} {h:g}"] = round(per, 2)
+        n0 = len(lines)
+        for sg in ("+", "-"):
+            if (w, sg) not in moved:
+                continue
+            if args.save:
+                Image.fromarray(np.clip(moved[(w, sg)], 0, 255).astype(np.uint8)).save(OUT / f"{nm}_m{sg}_game.png")
+            # ①動き⇔止まり：動くのは首から上（motion の cut より上）だけ
+            rg = region.copy(); rg[cut_row:] = 0
+            per, cl = compare(day, moved[(w, sg)], rg, f"{nm}_m{sg}", f"止まり ⇔ 動き{sg}", shift=args.shift)
+            A = alphas[(w, sg)]; a = A["a"]; hx, hy = int(round(A["anchor"][0])), int(round(A["anchor"][1]))
+            full = np.zeros(pm.shape, np.float32); full[hy:hy + a.shape[0], hx:hx + a.shape[1]] = a[:max(0, 1024 - hy), :max(0, 1536 - hx)]
+            inside = np.zeros(pm.shape, bool); inside[hy:hy + a.shape[0] - 2, hx:hx + a.shape[1]] = True  # WebGL の絵の中（いちばん下の 2 点は 2D の絵とかさなる）
+            shape = pm > 0.5 if w == "-" else (pm > 0.5) & (matte(load(names[w]["src"])) > 0.5)
+            if w != "-":  # 服で変わる行より下は服の形なので見ない
+                shape[max(0, names[w]["below"] - names[w].get("band", 30)):] = False
+            # ②すき間：毛先のすき間の平均のすけ具合（1＝すけない）。服で変わる行より下は入れない
+            hm = holes & inside & (shape | ~(pm > 0.5)) if w != "-" else holes & inside
+            if w != "-":
+                hm[max(0, names[w]["below"] - names[w].get("band", 30)):] = False
+            gap = float(full[hm].mean()) if hm.any() else 1.0
+            # ③抜け：人の中（ふちから 4 点内側）で半分よりすけた所
+            core = ndimage.binary_erosion(shape, iterations=4) & inside
+            hole_px = (full < 0.5) & core
+            nuke = 1000.0 * hole_px.sum() / max(core.sum(), 1)
+            lines.append(f"{nm} 動き{sg}⇔止まり {per:5.1f}‰  すき間 {gap:.2f}  抜け {nuke:.1f}‰（首 {A['deg']:+.2f}度）  " + where(cl))
+            score[f"{nm} 動き{sg}"] = round(per, 2); score[f"{nm} すき間{sg}"] = round(gap, 3); score[f"{nm} 抜け{sg}"] = round(nuke, 2)
+        for ln in lines[-(len(hours) + len(lines) - n0):]:
+            print(ln, flush=True)
 (OUT / "score.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-print("\n".join(lines))
+(OUT / "score.json").write_text(json.dumps(score, ensure_ascii=False, indent=0), encoding="utf-8")
