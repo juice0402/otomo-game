@@ -120,6 +120,12 @@ def apply(cfg, layers, base_id, person_src, pm, room, keep, keep_face):
     person = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(pm > 0.5, iterations=2).astype(np.float32), 1.0), 0, 1)[..., None]
     print(f"髪はいつもの服の層（hair_from_base）：髪 {int(H.sum())} 点・入れかえ {int(Z.sum())} 点")
     part = hair_part(P, person_src, layers, base_id, shape) if P.get("part") else None
+    if part is not None:  # 髪のパーツを使うのは KV の服（フード）のまわりだけ（耳やほほのふちまで服の絵の毛を消すと、すき間がすけた）
+        s0, L0, C0, h0 = hairness(person_src, P)
+        hood = big_only(ndimage.binary_opening((h0 < P.get("hue", 45.5)) & (C0 > 18) & (L0[..., 0] > 28) & (pm > 0.99), iterations=1), 500)
+        near = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(hood, iterations=P.get("part_reach", 20)).astype(np.float32), 2.0), 0, 1)[..., None]
+        for k in ("", "_NIGHT", "_RIM", "_BACK", "_BACKN", "a", "zone"):
+            part[k] = part[k] * near
     for O in cfg.get("outfits", []):
         if not O.get("hair_from_base", True) or O["id"] not in layers or base_id not in layers:
             continue
@@ -140,7 +146,7 @@ def apply(cfg, layers, base_id, person_src, pm, room, keep, keep_face):
         Zf = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(H, iterations=far).astype(np.float32), 2.0), 0, 1)[..., None] if far else 0
         if part is not None:  # 髪のパーツの毛束がある所のまわりは、Codex の服の絵の毛を使わない（毛のふちのうすい所も残さない＝ギザギザのふちになった）
             Zf = np.maximum(Zf, part["zone"])
-            hs = np.where(part["zone"] > 0.3, np.clip(ndimage.grey_dilation(hs[..., 0] * 3, size=5), 0, 1)[..., None], hs)
+            hs = np.where(part["zone"] > 0.3, np.clip(hs * 3, 0, 1), hs)  # 広げない（耳のりんかくまで消えて、耳のまわりがすけた）
         outs = {}
         for s in sufs:
             b = load_full(base_id + s, layers, shape)
