@@ -275,7 +275,8 @@ def whole_head(cfg, P, layers, base_id, person_src, pm, keep_face):
     if same.sum() > 500:
         hair_rgb = fit_color(hair_rgb, person_src, same, robust=True)
     Y = (0.3 * hair_rgb[..., 0] + 0.59 * hair_rgb[..., 1] + 0.11 * hair_rgb[..., 2])[..., None]
-    cont = np.clip((hair_rgb[..., 1] / np.maximum(hair_rgb[..., 0], 1) - P.get("part_gr", 0.8)) / 0.1, 0, 1)[..., None]
+    # 毛のふちの緑のにじみ（G/R が原画の髪の 97% より上＝0.75 から）は、明るさのまま髪の色に（左の毛のふちが緑がかって見えた）
+    cont = np.clip((hair_rgb[..., 1] / np.maximum(hair_rgb[..., 0], 1) - P.get("whole_gr", 0.74)) / 0.06, 0, 1)[..., None]
     ok = (HA > 0.95) & (cont[..., 0] == 0)
     ref = np.median(hair_rgb[ok], 0) if ok.sum() > 500 else np.array([150.0, 105.0, 80.0])
     hair_rgb = np.clip(hair_rgb * (1 - cont) + Y * (ref / (0.3 * ref[0] + 0.59 * ref[1] + 0.11 * ref[2])) * cont, 0, 255)
