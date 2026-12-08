@@ -107,10 +107,10 @@ def render(char, wears):
                     pg.evaluate(QUIET)
                 shots[(w, h)] = grab(pg)
                 if h == 12.0:
-                    pg.evaluate("() => { const M = OT.debug.motion; M.holder.el.style.visibility = 'hidden'; if (M.canvas) M.canvas.style.visibility = 'hidden'; }")
+                    pg.evaluate("() => { const M = OT.debug.motion, W = OT.debug.wardrobe, el = M ? M.holder.el : OT.debug.st.holders[W.cfg.on].el; el.style.visibility = 'hidden'; if (M && M.canvas) M.canvas.style.visibility = 'hidden'; }")  # 12/9 動きを止めたので motion がないときは人の入れ物
                     pg.wait_for_timeout(150)
                     rooms[w] = grab(pg)
-                    pg.evaluate("() => { const M = OT.debug.motion; M.holder.el.style.visibility = ''; if (M.canvas) M.canvas.style.visibility = ''; }")
+                    pg.evaluate("() => { const M = OT.debug.motion, W = OT.debug.wardrobe, el = M ? M.holder.el : OT.debug.st.holders[W.cfg.on].el; el.style.visibility = ''; if (M && M.canvas) M.canvas.style.visibility = ''; }")
                     if args.move:
                         for sgn in (1, -1):
                             r = pg.evaluate(MOVE, sgn)
@@ -228,6 +228,7 @@ for char in args.chars.split(","):
         elif names[w].get("single"):  # 12/9 服ごとに1枚の絵：正解はその絵（緑を抜いていまの部屋にのせたもの）
             img = load(names[w]["single"]); om = matte(img)
             ref = despill(img) * om[..., None] + rooms[w] * (1 - om[..., None])
+            pmask = om
         else:
             img = load(names[w]["src"]); om = matte(img)
             O = names[w]

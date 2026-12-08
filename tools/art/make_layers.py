@@ -526,8 +526,9 @@ def main(cfg_path):
             def skinish(A):  # 肌らしい（かげの首もふくむ）：赤みがあって明るい
                 return (A[..., 0] > 150) & (A[..., 0] - A[..., 1] > 30) & (A[..., 0] - A[..., 2] > 60) & ((0.3 * A[..., 0] + 0.59 * A[..., 1] + 0.11 * A[..., 2]) > 110)
             sk_o = skinish(o_fit) & (om > 0.9)
-            # 場所ごとの比は肌どうし（顔と首）だけで取る（12/9：髪の所もふくめると、原画と毛の位置がちがう所で比がまだらになり、毛先がまだらに暗くなった）
-            mq = (om > 0.99) & (pm > 0.99) & ~hidden & (np.abs(o_fit - person_rgb).mean(2) < O.get("local_diff", 60)) & sk_o & skinish(person_rgb)
+            # 場所ごとの比は頭の行と首の肌で取り、かけるのは肌だけ（12/9：髪にもかけると、原画と毛の位置がちがう所で毛先がまだらに暗くなった・
+            #   肌どうしだけで取ると、点がまばらで顔がまだらになった）
+            mq = (om > 0.99) & (pm > 0.99) & ~hidden & (np.abs(o_fit - person_rgb).mean(2) < O.get("local_diff", 60)) & ((yy < kfq) | (sk_o & skinish(person_rgb)))
             mq &= ndimage.gaussian_gradient_magnitude(0.3 * Pq[..., 0] + 0.59 * Pq[..., 1] + 0.11 * Pq[..., 2], 1.5) < 12  # 線・ふちは入れない
             lr = np.clip(np.log(np.maximum(person_rgb, 1) / np.maximum(o_fit, 1)), -0.5, 0.5) * mq[..., None]
             sg = O.get("local_sigma", 10)
@@ -544,12 +545,17 @@ def main(cfg_path):
             lr_h = np.median(np.log(np.maximum(person_rgb[hb], 1) / np.maximum(o_fit[hb], 1)), 0) if hb.sum() > 500 else np.zeros(3)
             head_w = np.clip((kfq + 10 - yy) / 20, 0, 1)[..., None] * np.ones((1, pm.shape[1], 1), np.float32)
             # 肌（顔と首）は場所ごとの比・髪は髪の比を一様に（頭の上も下も）。服はさわらない
+            #   頭の行（髪でない所＝顔・耳・ハイライトの明るい肌も）と、頭より下の肌は場所ごとの比。髪は髪の比を一様に（12/9：肌らしさだけで決めると、
+            #   顔の明るい所が肌とみなされず、まだらに白っぽく残った）
             skin_w = np.clip(ndimage.gaussian_filter(sk_o.astype(np.float32), 1.0), 0, 1)[..., None]
-            hair_w = np.clip(ndimage.gaussian_filter(hm_o.astype(np.float32), 0.8), 0, 1)[..., None] * (1 - skin_w)
-            o_fit = np.clip(o_fit * np.exp(field * skin_w + lr_h * hair_w), 0, 255)
+            hair0 = np.clip(ndimage.gaussian_filter(hm_o.astype(np.float32), 0.8), 0, 1)[..., None]
+            field_w = np.maximum(head_w * (1 - hair0), skin_w)
+            hair_w = hair0 * (1 - field_w)
+            o_fit = np.clip(o_fit * np.exp(field * field_w + lr_h * hair_w), 0, 255)
             # ふちの色：緑がまざっていない所（緑の強さが −4 より小さい・人の所）の色はそのまま。緑がまざった所だけ、いちばん近い「まざっていない所」の色に
             #   （12/9：edge_from_inside は内側〔すけない所から 2 点内〕の色をもってくるので、細い毛束には内側がなく、はなれた所の色がまだらに入り、夜にしみに見えた）
-            clean = (g_ex < O.get("clean_g", -4)) & keyed
+            edge_k = ndimage.binary_dilation(~keyed, iterations=O.get("clean_reach", 3))  # 緑のそば（3 点）だけ。中の色（灰色・青い服など）はそのまま
+            clean = keyed & ((g_ex < O.get("clean_g", -4)) | ~edge_k)
             _, idx_c = ndimage.distance_transform_edt(~clean, return_indices=True)
             o_rgb = np.where(clean[..., None], o_fit, o_fit[idx_c[0], idx_c[1]])
             ov = hair_base.face_overlays(layers, R["id"].rsplit("_READ_", 1)[0] + "_READ_", pm.shape)

@@ -668,7 +668,6 @@
       "id": "CH02_READ_HOLIDAY",
       "src": "ch02-read-holiday",
       "single": "ch02-read-holiday",
-      "hood_clean": true,
       "below": 440,
       "band": 55,
       "keep_face": 436
