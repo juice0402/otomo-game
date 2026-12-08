@@ -539,10 +539,9 @@ def main(cfg_path):
             zone_s = ndimage.binary_dilation(hood_kv, iterations=O.get("hood_pad", 6)) & (yy < kfq + 40)
             if zone_s.any():
                 Ri, Gi, Bi = img[..., 0], img[..., 1], img[..., 2]
-                sk_i = (Ri > 190) & (Ri - Bi > 25) & (Gi > 130) & (Ri - Gi > 8) & (Ri - Gi < 75) & (Gi - Bi > 5) & (om > 0.9)
-                lab_k, n_k = ndimage.label(sk_i)
-                skin_big = (lab_k == 1 + int(np.argmax(ndimage.sum(sk_i, lab_k, index=np.arange(1, n_k + 1))))) if n_k else sk_i
-                skin_big = ndimage.binary_fill_holes(skin_big)
+                # 肌は かげの首（赤みが強い・R−G 90 くらい）もふくめる：明るさ 140 より上の赤い所（髪は 140 より下）。500 点より大きいかたまりはぜんぶ（顔と首は りんかくの線で分かれる）
+                sk_i = (Ri > 175) & (Ri - Bi > 25) & (Gi > 105) & (Ri > Gi + 5) & (Gi > Bi) & (lum_s > 140) & (om > 0.9)
+                skin_big = ndimage.binary_fill_holes(hair_base.big_only(sk_i, O.get("skin_px", 500)))
                 outline = (lum_s < 120) & ndimage.binary_dilation(skin_big, iterations=3) & (om > 0.5)
                 clothes_i = ((Bi >= Ri - 12) | ((Ri - Bi) / np.maximum(Ri, 1) < 0.25)) & (lum_s > 40) & (om > 0.9) & ~((Gi >= Ri - 5) & (Gi > Bi + 15))
                 hair_i = (Ri - Gi > 15) & (lum_s < 175) & (om > 0.9) & ~((Gi >= Ri - 5) & (Gi > Bi + 15))
