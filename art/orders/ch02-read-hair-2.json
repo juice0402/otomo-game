@@ -1,0 +1,29 @@
+{
+  "name": "ch02-read-hair-2",
+  "kind": "outfit",
+  "char": "ch02",
+  "date": "2026-12-08",
+  "title": "こはる・描く：服と体だけ緑（顔・首・髪は残す・横の毛束は切れない・毛先はまとまった束）",
+  "from": "ch02-read-base",
+  "from_note": "承認済みの基準ポーズ（この絵の髪だけを残す）",
+  "refs": [],
+  "asset_id": "CH02_READ_HAIR",
+  "change": "服（パーカー・フード・ひも・Tシャツ）と肩・腕・手・本だけを緑にする。顔・目・表情・耳・首・髪はこのまま（色も同じ茶色）。フードの前にあった横の長い毛束は同じ所・同じ長さのまま緑の前にたれ、頭から毛先までとちゅうで切れない形に描きなおし、毛先はまとまった束でとがらせる",
+  "fields": {
+    "label": "服と体だけ緑（顔・首・髪は残す）",
+    "asset_type": "キャラクター（髪のパーツの元・ほかの服の毛束に使う）",
+    "identity": "first2",
+    "base_pose": "基準ポーズの髪のまま（位置と大きさ）",
+    "locked": "顔・目・表情・耳・首・前髪と頭の髪の形・位置・大きさ・髪の色",
+    "check": "顔・目・表情・耳・首・前髪と頭の髪は元の絵と同じ（位置・大きさ・色）／服・フード・ひも・Tシャツ・肩・腕・手・本は全部緑／横の長い毛束は頭から毛先までとちゅうで切れない・うすくならない／毛先はまとまった束でとがる・はみ出した細い1本毛やうすいもやがない／首と毛束のあいだ（フードがあった所）は緑／髪のふちに光るふちや緑のにじみがない",
+    "tail": "Keep her face, eyes, expression, ears, neck and the hair on her head exactly the same, in the same position and at the same size, with exactly the same hair colour. Keep the background and every removed area flat solid pure green (#00FF00), with no shadows, gradients or texture on the green. Same size 1536x1024, nothing moved.",
+    "avoid": "any clothing, hood, drawstrings, collar, shoulders, arms, hands or book left in the image; a changed face, eyes, expression or bangs; a more orange or red hair colour; longer, shorter or moved locks; thin stray single hairs; flyaway wisps; broken, interrupted, faded or semi-transparent locks; blurry or smudged hair edges; rim light or glowing edges on the hair; "
+  },
+  "english": "Edit this image. Remove only her clothing and her body below the neck: the terracotta hoodie with its hood and white drawstrings, the white T-shirt, her shoulders, arms, hands and the book all become flat solid pure green (#00FF00). Keep her face, eyes, expression, ears, neck, bangs and the hair on her head exactly as they are, in the same position and at the same size, with exactly the same warm medium brown hair colour (not more orange or red). Her neck simply ends at the green where the collar used to be. The long side locks that hang down beside her face and neck and onto her shoulders on both sides stay in the same place and at the same length, but now hang in front of the flat green instead of the hood. Redraw only these hanging locks so that each one is one continuous, solid shape from the head all the way down to its tip, with no gaps, breaks, missing pieces or faded parts along its length, and ends in a clean, softly tapered point made of a few gathered strands, with a crisp, smooth edge against the green. Between her neck and the locks, where the hood used to be, there is only flat green. No single thin stray hairs, no flyaway strands, no loose wisps floating away from the locks, and no blurry, smudged or semi-transparent hair edges.",
+  "avoid": "",
+  "memo": [
+    "12/8 1回目（ch02-read-hair・#585）は不合格：顔を消したので髪の位置の手がかりがなくなり、前髪が目までかぶった・横の毛が長くなった・色がオレンジ寄り（ふちはきれいだった）→ 顔と首は残して服と体だけ緑に",
+    "12/8 しょーくん「完璧に原画通りじゃなくても全然OK」「切れてたりギザギザを無くすことを優先」「Codexに頼んでしっかり直して」：いつもの服でない服で、原画ではフードの前にあった毛束が、あごの下と首の横で切れて見える（コードでは原画の毛とフードの色を分けられない）→ 髪だけのパーツを作り、ほかの服の上にのせる",
+    "合格なら、しおりも同じ頼み方で（ボブの毛先の下の灰色のすじ）"
+  ]
+}
