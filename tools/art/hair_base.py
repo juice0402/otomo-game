@@ -124,8 +124,9 @@ def apply(cfg, layers, base_id, person_src, pm, room, keep, keep_face):
         s0, L0, C0, h0 = hairness(person_src, P)
         hood = big_only(ndimage.binary_opening((h0 < P.get("hue", 45.5)) & (C0 > 18) & (L0[..., 0] > 28) & (pm > 0.99), iterations=1), 500)
         near = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(hood, iterations=P.get("part_reach", 20)).astype(np.float32), 2.0), 0, 1)[..., None]
-        for k in ("", "_NIGHT", "_RIM", "_BACK", "_BACKN", "a", "zone"):
+        for k in ("", "_NIGHT", "_RIM", "_BACK", "_BACKN", "a", "zone", "gap"):
             part[k] = part[k] * near
+        part["near"] = near
     for O in cfg.get("outfits", []):
         if not O.get("hair_from_base", True) or O["id"] not in layers or base_id not in layers:
             continue
@@ -144,9 +145,26 @@ def apply(cfg, layers, base_id, person_src, pm, room, keep, keep_face):
         # （いつもの服の毛は KV の服に近づくと細くうすく消える＝毛先）。far より遠い Codex の毛（原画より長い毛）はそのまま
         far = P.get("far", 0)
         Zf = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(H, iterations=far).astype(np.float32), 2.0), 0, 1)[..., None] if far else 0
+        gap_o, brown = 0, 0
         if part is not None:  # 髪のパーツの毛束がある所のまわりは、Codex の服の絵の毛を使わない（毛のふちのうすい所も残さない＝ギザギザのふちになった）
             Zf = np.maximum(Zf, part["zone"])
-            hs = np.where(part["zone"] > 0.3, np.clip(hs * 3, 0, 1), hs)  # 広げない（耳のりんかくまで消えて、耳のまわりがすけた）
+            # 毛束のまわり（KV のフードのそば）で服の絵から残すのは、服（青・灰・うす紫など＝B が R に近いか、色の少ない所）と明るい所（肌）だけ。
+            # 茶色で暗い所（Codex の毛先とかげ）は消す（夏：赤よりの暗い毛先が残った・冬：髪らしさで消すと灰色のニットのえりまで消えた）
+            lum_o = (0.3 * rgb_d[..., 0] + 0.59 * rgb_d[..., 1] + 0.11 * rgb_d[..., 2])
+            Rd, Bd = rgb_d[..., 0], rgb_d[..., 2]
+            keep_o = np.maximum.reduce([np.clip((Bd - Rd + 18) / 8, 0, 1), np.clip((30 - (Rd - Bd)) / 8, 0, 1), np.clip((lum_o - 150) / 15, 0, 1)])
+            zm = np.clip((part["zone"][..., 0] - 0.2) / 0.2, 0, 1)
+            hs = (hs[..., 0] * (1 - zm) + zm * (1 - keep_o))[..., None]  # 広げない（耳のりんかくまで消えて、耳のまわりがすけた）
+            # すき間の中は、服の絵の暗い所（毛とかげ）も消す（服は残す）
+            gap = part["gap"]
+            gap_o = gap * (np.clip((P.get("gap_lum", 150) - lum_o) / 20, 0, 1) * (1 - keep_o))[..., None]
+            # 毛束から離れた所に残る服の絵の毛先は、服ごとに四角で（art.json の outfits の erase_hair：[x0, y0, x1, y1]・服と肌は残す）
+            # （広い所でまとめて消すと、服まで消えたり形がくずれたりした）
+            for x0, y0, x1, y1 in O.get("erase_hair", []):
+                bx = np.zeros(shape, np.float32)
+                bx[y0:y1, x0:x1] = 1
+                bx = np.clip(ndimage.gaussian_filter(bx, 1.5), 0, 1)
+                brown = np.maximum(brown, (bx * (1 - keep_o))[..., None])
         outs = {}
         for s in sufs:
             b = load_full(base_id + s, layers, shape)
@@ -155,11 +173,16 @@ def apply(cfg, layers, base_id, person_src, pm, room, keep, keep_face):
             # いつもの服の層の、人の外のふちどりの帯（しおりは原画の窓や部屋の色ごと）は、服の上にはのせない（しおりの冬のえりの右上に窓が出た）
             b = b * (person + (1 - person) * (1 - under[..., 3:4]))
             over = b + under * (1 - b[..., 3:4])  # いつもの服の人の層を上に
-            fb = o * (1 - hs * Zf)
+            fb = o * (1 - hs * Zf) * (1 - brown)
+            ww = w
             if part is not None:  # KV の服の前の毛束は、髪のパーツ（Codex の「服と体だけ緑」の絵）の毛束を服の絵の上に
-                fb = part[s] + fb * (1 - part["a"])
-            outs[s] = over * w + fb * (1 - w)
+                fb = part[s] + fb * (1 - part["a"]) * (1 - gap_o)
+                ww = w * (1 - gap)  # すき間には、いつもの服の層（KV のかげ）ものせない
+            outs[s] = over * ww + fb * (1 - ww)
         keep = tidy_mask(outs[""][..., 3], P) if P.get("tidy", True) else None
+        for s in ("_BACK", "_BACKN"):  # 人のいない所にふちどりのうしろを残さない（夜に部屋の色の四角いかたまりが出た）
+            if s in outs:
+                outs[s] = outs[s] * (outs[""][..., 3:4] > 0.001)
         for s, out in outs.items():
             if keep is not None:
                 out = out * keep[..., None]
@@ -182,7 +205,12 @@ def hair_part(P, person_src, layers, base_id, shape):
     Lp = to_lab(rgb)[..., 0]
     lmax = P.get("lmax", 62)
     hm = big_only((a > 0.5) & ~face & (Lp < lmax + 4), P.get("part_min", 200))  # 明るい肌（首のかげのかけら）は毛でない
-    hm = ndimage.binary_dilation(hm, iterations=2) & (a > 0.02) & ~face & ~((Lp > lmax + 8) & (a > 0.9))  # ふち（半とうめい）まで
+    # 12/8 12:45 しょーくん「何も変わってない気がする」：ほほの下（KV でフードがあった所）は、Codex の絵でも緑がまざった暗いかげのかたまり（形がぐちゃっとしている）
+    # → そこは毛として使わず、その所の服の絵の毛も消して、すき間（うしろの部屋が見える）にする
+    olive = big_only((rgb[..., 1] > P.get("part_olive", 0.88) * rgb[..., 0]) & (a > 0.6), 150)
+    olive = ndimage.binary_dilation(olive, iterations=2)
+    hm = big_only(hm & ~olive, P.get("part_min", 200))
+    hm = ndimage.binary_dilation(hm, iterations=2) & (a > 0.02) & ~face & ~((Lp > lmax + 8) & (a > 0.9)) & ~olive  # ふち（半とうめい）まで
     # ほほの下のかげ（Codex の絵は緑がまざった暗いオリーブ色）と、ふちの緑のにじみは、緑を R より下にして茶色に（消すと切れ端が残った）
     rgb[..., 1] = np.minimum(rgb[..., 1], rgb[..., 0] - 4)
     ha = np.clip(ndimage.gaussian_filter(hm.astype(np.float32), 0.6), 0, 1) * a
@@ -206,7 +234,8 @@ def hair_part(P, person_src, layers, base_id, shape):
     print(f"髪のパーツ {P['part']}：毛 {int((ha > 0.5).sum())} 点・色合わせ {int(same.sum())} 点・夜の比 {np.round(ratio, 3).tolist()}")
     return {"": day, "_NIGHT": np.concatenate([np.clip(rgb / 255 * ratio, 0, 1) * A, A], -1),
             "_RIM": np.concatenate([np.zeros(shape + (3,), np.float32), A], -1), "_BACK": zero, "_BACKN": zero,
-            "a": A, "zone": np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(hm, iterations=6).astype(np.float32), 2.0), 0, 1)[..., None]}
+            "a": A, "zone": np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(hm | olive, iterations=6).astype(np.float32), 2.0), 0, 1)[..., None],
+            "gap": np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(olive, iterations=3).astype(np.float32), 1.5), 0, 1)[..., None]}
 
 
 def tidy_mask(a, P):

@@ -610,6 +610,7 @@
     },
     {
       "id": "CH02_READ_SUMMER",
+      "erase_hair": [[740, 380, 800, 435]],
       "src": "ch02-read-summer",
       "below": 440,
       "band": 55,
