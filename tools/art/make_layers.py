@@ -498,7 +498,10 @@ def main(cfg_path):
             # 比をとるのは頭（顔の行 head_rows より上）だけ（服は原画がフードなので入れない＝服が赤くなった）。かけるのも頭（ぼかして）と、下にたれた毛だけ
             kfq = O.get("head_rows", 436)
             yy = np.arange(pm.shape[0], dtype=np.float32)[:, None]
-            mq = (om > 0.99) & (pm > 0.99) & ~hidden & (np.abs(o_fit - person_rgb).mean(2) < O.get("local_diff", 60)) & (yy < kfq)
+            def skinish(A):  # 肌らしい（かげの首もふくむ）：赤みがあって明るい
+                return (A[..., 0] > 150) & (A[..., 0] - A[..., 1] > 30) & (A[..., 0] - A[..., 2] > 60) & ((0.3 * A[..., 0] + 0.59 * A[..., 1] + 0.11 * A[..., 2]) > 110)
+            sk_o = skinish(o_fit) & (om > 0.9)
+            mq = (om > 0.99) & (pm > 0.99) & ~hidden & (np.abs(o_fit - person_rgb).mean(2) < O.get("local_diff", 60)) & ((yy < kfq) | (sk_o & skinish(person_rgb)))
             mq &= ndimage.gaussian_gradient_magnitude(0.3 * Pq[..., 0] + 0.59 * Pq[..., 1] + 0.11 * Pq[..., 2], 1.5) < 12  # 線・ふちは入れない
             lr = np.clip(np.log(np.maximum(person_rgb, 1) / np.maximum(o_fit, 1)), -0.5, 0.5) * mq[..., None]
             sg = O.get("local_sigma", 10)
@@ -514,7 +517,9 @@ def main(cfg_path):
             lr_h = np.median(np.log(np.maximum(person_rgb[hb], 1) / np.maximum(o_fit[hb], 1)), 0) if hb.sum() > 500 else np.zeros(3)
             head_w = np.clip((kfq + 10 - yy) / 20, 0, 1)[..., None] * np.ones((1, pm.shape[1], 1), np.float32)
             hair_w = np.clip(ndimage.gaussian_filter(hm_o.astype(np.float32), 0.8), 0, 1)[..., None] * (1 - head_w)
-            o_fit = np.clip(o_fit * np.exp(field * head_w + lr_h * hair_w), 0, 255)
+            # 首の肌（頭より下）も、場所ごとの比で（あごの下の首のかげが灰緑に見えた＝12/8 点検）
+            neck_w = np.clip(ndimage.gaussian_filter(sk_o.astype(np.float32), 1.0), 0, 1)[..., None] * (1 - head_w)
+            o_fit = np.clip(o_fit * np.exp(field * (head_w + neck_w) + lr_h * hair_w * (1 - neck_w)), 0, 255)
             o_rgb = edge_from_inside(o_fit, om)
             ov = hair_base.face_overlays(layers, R["id"].rsplit("_READ_", 1)[0] + "_READ_", pm.shape)
             pad = O.get("face_pad", 4)
@@ -553,6 +558,12 @@ def main(cfg_path):
                 zw = np.clip(ndimage.gaussian_filter(zone_s.astype(np.float32), 2.0), 0, 1)
                 om_s = om_s * (1 - zw * (1 - kz))
                 print(f"  {O['id']}：フードがあった所で消した所 {int((zone_s & ~keep_z & (om > 0.1)).sum())} 点")
+            # Codex の絵に1つだけ残った小さなよごれ（冬：あごに向かう短い毛のかけら・夏：耳の下の丸いもの）は、服ごとの四角で消す（肌とあごの線は残す）
+            for x0e, y0e, x1e, y1e in O.get("erase", []):
+                sub = img[y0e:y1e, x0e:x1e]
+                sk_e = (sub[..., 0] > 175) & (sub[..., 0] - sub[..., 2] > 40) & (sub[..., 0] > sub[..., 1] + 25) & (om[y0e:y1e, x0e:x1e] > 0.9)
+                sk_e = ndimage.binary_dilation(sk_e, iterations=2)
+                om_s[y0e:y1e, x0e:x1e] = om_s[y0e:y1e, x0e:x1e] * ndimage.gaussian_filter(sk_e.astype(np.float32), 0.5)
             o_a = soften(om_s, grow=0, blur=0.8)
             ob = int(np.where((om > 0.5).any(1))[0].max())
             pb = int(np.where((pm > 0.5).any(1))[0].max())

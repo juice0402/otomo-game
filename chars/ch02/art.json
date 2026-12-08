@@ -612,6 +612,7 @@
     {
       "id": "CH02_READ_SUMMER",
       "single": "ch02-read-summer-hair",
+      "erase": [[736, 370, 758, 392]],
       "erase_hair": [[740, 380, 800, 435]],
       "src": "ch02-read-summer",
       "below": 440,
@@ -645,6 +646,7 @@
     {
       "id": "CH02_READ_WINTER",
       "single": "ch02-read-winter-hair",
+      "erase": [[726, 384, 764, 406]],
       "src": "ch02-read-winter",
       "below": 440,
       "band": 55,
