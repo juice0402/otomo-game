@@ -2804,7 +2804,7 @@ OT.Memory = class {
 // 服（12/2 しょーくん「全部おすすめで」：恋人になってからの毎日・季節の服や夜の服）
 // 席をはずしているあいだに着がえる（目の前では切りかえない）：戻ってくるとき（arrive＝まだ見えない）か、はじめに置くとき（set）だけ
 // 服の絵は、人の層と同じ呼吸する入れ物に重ねる1枚（昼と夜を1枚に焼く＝OT.part）。表情・瞬きの差分は顔だけなので、どの服にも重なる
-// when：after_bath＝お風呂のあとから朝の身じたくまで（夜の部屋着）。season＝その季節の昼の服（12/3〜 OT.world の季節。春はいつもの服）
+// when：after_bath＝お風呂のあとから朝の身じたくまで（夜の部屋着・12/9 からお風呂上がりの髪型）。holiday＝お休みの日の昼（12/9 休みの日の服と髪型）。season＝その季節の昼の服（12/3〜 OT.world の季節。春はいつもの服）
 // 好みの服：恋人になったら、お休みの日の昼に着てほしい服をえらべる（昼の服が2つ以上あるときだけ設定に出す・localStorage `otomo.wear.v1`）
 // 服のデータは scene の outfits（絵がまだない服はビルドがとばす）
 // 12/5 軽く：読むのは着ている服だけ（はじめは prepare で決めた服・あとは着がえる前に need）。着がえたら前の服の絵は捨てる
@@ -2859,6 +2859,9 @@ OT.Wardrobe = class {
     const holiday = OT.lifeSettings.off_days.includes(new Date().getDay());
     const lover = OT.bond && OT.bond.stage === "lover";
     if (holiday && lover && has(this.pref.holiday)) return this.pref.holiday; // 好みの服（恋人になってから）
+    // 12/9 しょーくん「休みの日だけの服を1着足す」：お休みの日の昼は、休みの日の服と髪型（when: holiday）
+    const off = holiday && this.list().find((o) => o.when === "holiday" && has(o.key));
+    if (off) return off.key;
     const season = OT.world ? OT.world.season : "spring"; // 季節（src/world.js・月で決まる）
     return this.list().find((o) => o.season && o.season === season && has(o.key))?.key || "base";
   }
@@ -4884,9 +4887,9 @@ OT.setup = (root, cfg, done) => {
 
 // ---- chars（キャラの一覧。データは assets/ の char-*.js）
 OT.CHARS = {
-"ch01": { name: "しおり", src: "assets/char-ch01.66a42eb597.js" },
-"ch02": { name: "こはる", src: "assets/char-ch02.38c7b127ad.js" },
-"ch03": { name: "あおい", src: "assets/char-ch03.6ee8fbbff8.js" }
+"ch01": { name: "しおり", src: "assets/char-ch01.a603d59ea7.js" },
+"ch02": { name: "こはる", src: "assets/char-ch02.0fde544bad.js" },
+"ch03": { name: "あおい", src: "assets/char-ch03.619d657bb0.js" }
 };
 OT.BGM_PARTS = {"bpm":72,"loopPad":0.5,"notes":{"piano":{"roots":[48,51,54,57,60,63,66,69,72,75,78,81,84,87],"db":[-20.4,-19.7,-20.4,-19.2,-23.1,-23.3,-19.1,-17.1,-23.1,-23.7,-19.9,-23.6,-28.3,-26.7],"files":["assets/n48.fa9b2ba932.mp3","assets/n51.eddd4e23aa.mp3","assets/n54.f4e2fde8d0.mp3","assets/n57.f2e1730534.mp3","assets/n60.13d9348687.mp3","assets/n63.1f07597083.mp3","assets/n66.06f04ac3a9.mp3","assets/n69.888b47e3ec.mp3","assets/n72.30452db0a2.mp3","assets/n75.23ff978a93.mp3","assets/n78.b63a6fc722.mp3","assets/n81.caa231caa9.mp3","assets/n84.af7d21d3aa.mp3","assets/n87.daa39659fd.mp3"]},"ep":{"roots":[48,51,54,57,60,63,66,69,72,75,78,81,84,87],"db":[-19.8,-18,-18.8,-18.7,-19.5,-19,-18.4,-16.8,-21,-21.9,-14.7,-17.6,-22.3,-17.8],"files":["assets/n48.2a61215174.mp3","assets/n51.723b8e9b62.mp3","assets/n54.1f13145fc1.mp3","assets/n57.c5fbda6add.mp3","assets/n60.934d863c79.mp3","assets/n63.969633339a.mp3","assets/n66.52ac441717.mp3","assets/n69.85d0db9791.mp3","assets/n72.14024b0a5c.mp3","assets/n75.38146c29be.mp3","assets/n78.2fb17af0ba.mp3","assets/n81.d298b83a29.mp3","assets/n84.8106608a51.mp3","assets/n87.7b81991039.mp3"]},"celesta":{"roots":[81,83,86,88,90,93],"db":[-18.9,-24.1,-21.1,-21.4,-20.4,-22.1],"files":["assets/n81.c607986183.mp3","assets/n83.d98714a5df.mp3","assets/n86.4f3d8a65ee.mp3","assets/n88.20d6bbf1a3.mp3","assets/n90.d2398d765f.mp3","assets/n93.be0c982587.mp3"]},"vibes":{"roots":[81,83,86,88,90,93],"db":[-20.7,-22.6,-21.3,-22.2,-20.4,-21.9],"files":["assets/n81.ad60a42376.mp3","assets/n83.d4e61100c3.mp3","assets/n86.78470533f6.mp3","assets/n88.419157728f.mp3","assets/n90.51821ea4e6.mp3","assets/n93.2c4da04b5e.mp3"]}},"loops":{"pad_day":{"file":"assets/pad_day.49f10ff50f.mp3","cycle":53.333333333333336},"pad_night":{"file":"assets/pad_night.4a3744caa0.mp3","cycle":53.333333333333336},"break":{"file":"assets/break.3ca90374bf.mp3","cycle":53.333333333333336},"rhythm":{"file":"assets/rhythm.26286bb0ac.mp3","cycle":80}}};
 // ---- src/main.js
@@ -4927,8 +4930,11 @@ OT.start = () => {
   // 服（夜の部屋着・季節の服・好みの服。src/wardrobe.js）。絵を読む前に重ねる
   const wardrobe = scene.outfits && Object.keys(scene.outfits.list).length ? new OT.Wardrobe(st, scene.outfits) : null;
   // 顔・髪・首の動き（src/motion.js）：服・顔の差分を重ねたあとに作る。点検（?check）では止める（同じ所で撮りくらべるため・OT.motionOff）
-  if (scene.motion) OT.pose = new OT.Pose(scene.motion.pose); // しぐさ（src/pose.js）：頭の動きが出ているときだけ
-  const motion = scene.motion ? new OT.Motion(st, scene.motion, wardrobe) : null;
+  // 12/9 しょーくん「髪の毛や輪郭は動かすのをあきらめて服別に1枚絵にしよ」：首のかたむき・髪のゆれ・しぐさ（頭の上下）は止める。
+  // 動くのは目と口（まばたき・目線・表情）と呼吸だけ。もどすときは HEAD_MOTION を true に
+  const HEAD_MOTION = false;
+  if (scene.motion && HEAD_MOTION) OT.pose = new OT.Pose(scene.motion.pose); // しぐさ（src/pose.js）：頭の動きが出ているときだけ
+  const motion = scene.motion && HEAD_MOTION ? new OT.Motion(st, scene.motion, wardrobe) : null;
   if (OT.CHECK) OT.motionOff = true;
 
   // 生活のしん：生活リズム → いる・いない → セリフ・音・ポモドーロ・タスク（中身はデータ OT.LIFE と OT.LINES）

@@ -1,0 +1,26 @@
+{
+  "name": "ch03-read-holiday",
+  "kind": "outfit",
+  "char": "ch03",
+  "date": "2026-12-09",
+  "title": "あおい・描く：休みの日の服（白いシャツ・高めのポニーテール）",
+  "from": "ch03-read-base-4bd",
+  "from_note": "承認済みの基準ポーズ（顔・手・本・ヘッドホンはこのまま）",
+  "refs": [],
+  "asset_id": "CH03_READ_HOLIDAY",
+  "change": "休みの日の服と髪型にする：服は白い大きめのボタンシャツ（長そで・無地・えりつき）。髪は高めのポニーテール。前髪・顔・手・本・首のヘッドホンはこのまま",
+  "check": "服は白い大きめのシャツ・前の上着がない／髪は高めのポニーテール／首のヘッドホンはそのまま",
+  "english": "Keep her exact identity: the same face, facial structure, eye shape, eye colour, eyebrows, nose, mouth, expression, skin tone, apparent age and body proportions, in the same position and at the same size.\n\nEdit this image. Change her clothing and her hairstyle for a relaxed day off. Replace her jacket and the top under it with a plain, slightly oversized white long-sleeved button-up shirt with a soft collar, buttoned to a natural, modest neckline, with the sleeves ending at the same place on her wrists. Keep the headphones around her neck exactly as they are. Change her hairstyle to a high ponytail tied at the back of her head with a plain dark hair tie; the ponytail is partly visible behind her head, and her bangs and a few soft gathered locks frame her face. Keep the same dark hair colour. Every lock is one continuous, solid shape from the head to its tip, ending in a softly tapered point made of a few gathered strands.",
+  "avoid": "a jacket; a low or open neckline; patterns or text on the shirt; ",
+  "memo": [
+    "12/9 しょーくん「髪の毛や輪郭は動かすのをあきらめて服別に1枚絵にしよ」「お風呂上がりは髪を下ろした特別な髪型とかを追加すれば、より作り込まれている感じ」→ 服ごとに1枚の絵（single）で使う"
+  ],
+  "fields": {
+    "label": "休みの日（高めのポニーテール）",
+    "identity": "none",
+    "locked": "顔・目・表情・体の形・位置・大きさ",
+    "tail": "Keep her face, eyes, expression, ears, neck, hands, fingers and the held book or objects exactly as they are in this image, in the same position and size. Keep the outline of the shoulders and arms the same. Keep the same soft, even lighting on the character, with no rim light or glowing edges. Keep the background flat solid pure green (#00FF00), with no shadows or smudges on the green, and keep the body ending along the same straight line at the bottom. Same size 1536x1024, nothing moved.",
+    "avoid": "changes to the face, eyes, eyebrows, mouth, expression or body shape; thin stray single hairs; flyaway wisps; broken, interrupted, faded or semi-transparent locks; blurry or smudged hair edges; shadows or dark patches on the green background next to the cheeks and neck; rim light or glowing edges; logos, letters or symbols; ",
+    "check": "顔・目・表情・体の形・位置・大きさは元の絵と同じ／髪の毛束は頭から毛先までとちゅうで切れない・まとまった束の毛先・はみ出した細い1本毛がない／背景はかげのない緑だけ（ほほと首のよこも）／文字・ロゴがない"
+  }
+}

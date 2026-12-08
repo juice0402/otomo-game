@@ -1,0 +1,26 @@
+{
+  "name": "ch03-read-roomwear-bath",
+  "kind": "outfit",
+  "char": "ch03",
+  "date": "2026-12-09",
+  "title": "あおい・描く：お風呂上がりの部屋着（ゆるい三つ編み）",
+  "from": "ch03-read-roomwear",
+  "from_note": "いまの部屋着の絵（服・顔・手・本はこのまま）",
+  "refs": [],
+  "asset_id": "CH03_READ_ROOMWEAR_BATH",
+  "change": "お風呂上がりなので、長い髪をゆるい三つ編み1本にまとめて、片方の肩の前にたらす（毛先はゴムの下でまとまった束）。前髪・顔・服・手・本はこのまま",
+  "check": "長い髪がゆるい三つ編み1本で、片方の肩の前にたれている／前髪はそのまま",
+  "english": "Keep her exact identity: the same face, facial structure, eye shape, eye colour, eyebrows, nose, mouth, expression, skin tone, apparent age and body proportions, in the same position and at the same size.\n\nEdit this image. Change only her hairstyle: she has just come out of the bath, so her long hair is gathered into one loose, soft braid that hangs forward over one shoulder in front of her loungewear, tied near the end with a small plain dark hair tie, with the end of the braid in a softly tapered, gathered tip. Keep her bangs and the hair framing her face the same, in the same colour, with a freshly washed, soft look. The braid is one continuous, solid shape with clear, even plaits.",
+  "avoid": "a bun, a ponytail or an updo; two braids; decorated hair ties; wet dripping hair; a towel; ",
+  "memo": [
+    "12/9 しょーくん「髪の毛や輪郭は動かすのをあきらめて服別に1枚絵にしよ」「お風呂上がりは髪を下ろした特別な髪型とかを追加すれば、より作り込まれている感じ」→ 服ごとに1枚の絵（single）で使う"
+  ],
+  "fields": {
+    "label": "お風呂上がり（ゆるい三つ編み）",
+    "identity": "none",
+    "locked": "顔・目・表情・体の形・位置・大きさ",
+    "tail": "Keep her face, eyes, expression, ears, neck, the pale loungewear, her hands and the book exactly as they are in this image. Keep the same soft, even lighting on the character, with no rim light or glowing edges. Keep the background flat solid pure green (#00FF00), with no shadows or smudges on the green, and keep the body ending along the same straight line at the bottom. Same size 1536x1024, nothing moved.",
+    "avoid": "changes to the face, eyes, eyebrows, mouth, expression or body shape; thin stray single hairs; flyaway wisps; broken, interrupted, faded or semi-transparent locks; blurry or smudged hair edges; shadows or dark patches on the green background next to the cheeks and neck; rim light or glowing edges; logos, letters or symbols; ",
+    "check": "顔・目・表情・体の形・位置・大きさは元の絵と同じ／髪の毛束は頭から毛先までとちゅうで切れない・まとまった束の毛先・はみ出した細い1本毛がない／背景はかげのない緑だけ（ほほと首のよこも）／文字・ロゴがない"
+  }
+}

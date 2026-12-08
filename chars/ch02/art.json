@@ -595,7 +595,8 @@
   "outfits": [
     {
       "id": "CH02_READ_ROOMWEAR",
-      "single": "ch02-read-roomwear-hair",
+      "single": "ch02-read-roomwear-bath",
+      "hood_clean": true,
       "src": "ch02-read-roomwear",
       "below": 440,
       "band": 55,
@@ -612,6 +613,7 @@
     {
       "id": "CH02_READ_SUMMER",
       "single": "ch02-read-summer-hair",
+      "hood_clean": true,
       "erase": [[736, 370, 758, 392]],
       "erase_hair": [[740, 380, 800, 435]],
       "src": "ch02-read-summer",
@@ -630,6 +632,7 @@
     {
       "id": "CH02_READ_AUTUMN",
       "single": "ch02-read-autumn-hair",
+      "hood_clean": true,
       "src": "ch02-read-autumn",
       "below": 440,
       "band": 55,
@@ -646,6 +649,7 @@
     {
       "id": "CH02_READ_WINTER",
       "single": "ch02-read-winter-hair",
+      "hood_clean": true,
       "erase": [[726, 384, 764, 406]],
       "src": "ch02-read-winter",
       "below": 440,
@@ -659,6 +663,15 @@
         ],
         "neckline": false
       }
+    },
+    {
+      "id": "CH02_READ_HOLIDAY",
+      "src": "ch02-read-holiday",
+      "single": "ch02-read-holiday",
+      "hood_clean": true,
+      "below": 440,
+      "band": 55,
+      "keep_face": 436
     }
   ],
   "motion": {

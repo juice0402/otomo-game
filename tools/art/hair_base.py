@@ -386,6 +386,30 @@ def whole_head(cfg, P, layers, base_id, person_src, pm, keep_face):
             save(O["id"] + s, rgb, a, layers, box=box)
 
 
+def kv_face_mask(person_rgb, pm, grow=3, seeds=None):
+    """原画（人の層）の顔の中（12/9 表情の差分は顔の外をぬらない）：口と目の点をふくむ肌のかたまり（かげの肌もふくむ）・中の穴（目・眉・口）をうめて、りんかく grow 点まで。
+    seeds＝art.json の face の目と口の点（なければ、いちばん大きい肌のかたまり）"""
+    r, g, b = person_rgb[..., 0], person_rgb[..., 1], person_rgb[..., 2]
+    lum = 0.3 * r + 0.59 * g + 0.11 * b
+    sk = (r > 150) & (r > g + 12) & (g > b) & (r - b > 35) & (lum > 115) & (pm > 0.9)
+    sk = ndimage.binary_opening(sk, iterations=1)
+    lab, n = ndimage.label(sk)
+    if not n:
+        return np.zeros(pm.shape, bool)
+    ids = set()
+    for x, y in (seeds or []):
+        x, y = int(x), int(y)
+        win = lab[max(0, y - 6):y + 7, max(0, x - 6):x + 7]
+        vals = win[win > 0]
+        if vals.size:
+            ids.add(int(np.bincount(vals).argmax()))
+    if not ids:
+        ids = {1 + int(np.argmax(ndimage.sum(sk, lab, index=np.arange(1, n + 1))))}
+    face = np.isin(lab, list(ids))
+    face = ndimage.binary_fill_holes(ndimage.binary_closing(face, iterations=4))
+    return ndimage.binary_dilation(face, iterations=grow)
+
+
 def face_overlays(layers, char_prefix, shape):
     """表情・まばたきの差分がぬる所（どの差分でも）。ここは いつもの服の層（原画）のままにする（表情が出たときに色や毛が変わらない）"""
     m = np.zeros(shape, bool)

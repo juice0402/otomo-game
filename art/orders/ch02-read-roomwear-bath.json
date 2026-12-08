@@ -1,0 +1,26 @@
+{
+  "name": "ch02-read-roomwear-bath",
+  "kind": "outfit",
+  "char": "ch02",
+  "date": "2026-12-09",
+  "title": "こはる・描く：お風呂上がりの部屋着（まとめ髪を下ろす）",
+  "from": "ch02-read-roomwear-hair",
+  "from_note": "いまの部屋着の1枚の絵（服・顔・手・本はこのまま）",
+  "refs": [],
+  "asset_id": "CH02_READ_ROOMWEAR_BATH",
+  "change": "お風呂上がりなので、まとめ髪をほどいて下ろす（肩の少し下まで・まとまった毛束・洗いたてのやわらかい感じ）。前髪・顔・服・手・本はこのまま",
+  "check": "髪は下ろしていて、まとめ髪・おだんご・ゴムがない／肩の少し下までのまとまった毛束",
+  "english": "Keep her exact identity: the same face, facial structure, eye shape, eye colour, eyebrows, nose, mouth, expression, skin tone, apparent age and body proportions, in the same position and at the same size.\n\nEdit this image. Change only her hairstyle: she has just come out of the bath, so her hair is untied and let down. Remove the bun and any hair tie completely. Her hair now falls loosely and softly to a little below her shoulders on both sides and at the back, in soft, gathered locks with a freshly washed, slightly damp look, in the same warm medium-brown colour. Her bangs stay the same. The locks that fall in front of her shoulders hang naturally in front of the loungewear. Every lock is one continuous, solid shape from the head to its tip, ending in a softly tapered point made of a few gathered strands.",
+  "avoid": "a bun, a ponytail, an updo or a hair tie; wet dripping hair; a towel; ",
+  "memo": [
+    "12/9 しょーくん「髪の毛や輪郭は動かすのをあきらめて服別に1枚絵にしよ」「お風呂上がりは髪を下ろした特別な髪型とかを追加すれば、より作り込まれている感じ」→ 服ごとに1枚の絵（single）で使う"
+  ],
+  "fields": {
+    "label": "お風呂上がり（髪を下ろす）",
+    "identity": "none",
+    "locked": "顔・目・表情・体の形・位置・大きさ",
+    "tail": "Keep her face, eyes, expression, ears, neck, the pale loungewear, her hands and the book exactly as they are in this image. Keep the same soft, even lighting on the character, with no rim light or glowing edges. Keep the background flat solid pure green (#00FF00), with no shadows or smudges on the green, and keep the body ending along the same straight line at the bottom. Same size 1536x1024, nothing moved.",
+    "avoid": "changes to the face, eyes, eyebrows, mouth, expression or body shape; thin stray single hairs; flyaway wisps; broken, interrupted, faded or semi-transparent locks; blurry or smudged hair edges; shadows or dark patches on the green background next to the cheeks and neck; rim light or glowing edges; logos, letters or symbols; ",
+    "check": "顔・目・表情・体の形・位置・大きさは元の絵と同じ／髪の毛束は頭から毛先までとちゅうで切れない・まとまった束の毛先・はみ出した細い1本毛がない／背景はかげのない緑だけ（ほほと首のよこも）／文字・ロゴがない"
+  }
+}

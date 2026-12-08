@@ -35,8 +35,11 @@ OT.start = () => {
   // 服（夜の部屋着・季節の服・好みの服。src/wardrobe.js）。絵を読む前に重ねる
   const wardrobe = scene.outfits && Object.keys(scene.outfits.list).length ? new OT.Wardrobe(st, scene.outfits) : null;
   // 顔・髪・首の動き（src/motion.js）：服・顔の差分を重ねたあとに作る。点検（?check）では止める（同じ所で撮りくらべるため・OT.motionOff）
-  if (scene.motion) OT.pose = new OT.Pose(scene.motion.pose); // しぐさ（src/pose.js）：頭の動きが出ているときだけ
-  const motion = scene.motion ? new OT.Motion(st, scene.motion, wardrobe) : null;
+  // 12/9 しょーくん「髪の毛や輪郭は動かすのをあきらめて服別に1枚絵にしよ」：首のかたむき・髪のゆれ・しぐさ（頭の上下）は止める。
+  // 動くのは目と口（まばたき・目線・表情）と呼吸だけ。もどすときは HEAD_MOTION を true に
+  const HEAD_MOTION = false;
+  if (scene.motion && HEAD_MOTION) OT.pose = new OT.Pose(scene.motion.pose); // しぐさ（src/pose.js）：頭の動きが出ているときだけ
+  const motion = scene.motion && HEAD_MOTION ? new OT.Motion(st, scene.motion, wardrobe) : null;
   if (OT.CHECK) OT.motionOff = true;
 
   // 生活のしん：生活リズム → いる・いない → セリフ・音・ポモドーロ・タスク（中身はデータ OT.LIFE と OT.LINES）

@@ -496,7 +496,7 @@ def main(cfg_path):
             # 色は場所ごとにも合わせる（顔の肌は Codex の絵のほうが白っぽく、髪は赤より＝全体の合わせ方だけでは顔に原画の所の色のちがいが出た）：
             # 同じ所の 原画÷絵 の比（log・ぼかした平均）をかける。比のない所（形が変わった毛先）は近い所の比
             # 比をとるのは頭（顔の行 head_rows より上）だけ（服は原画がフードなので入れない＝服が赤くなった）。かけるのも頭（ぼかして）と、下にたれた毛だけ
-            kfq = O.get("head_rows", 436)
+            kfq = O.get("head_rows", O.get("keep_face", O.get("below", 436)))  # 頭の行（キャラごと）
             yy = np.arange(pm.shape[0], dtype=np.float32)[:, None]
             def skinish(A):  # 肌らしい（かげの首もふくむ）：赤みがあって明るい
                 return (A[..., 0] > 150) & (A[..., 0] - A[..., 1] > 30) & (A[..., 0] - A[..., 2] > 60) & ((0.3 * A[..., 0] + 0.59 * A[..., 1] + 0.11 * A[..., 2]) > 110)
@@ -526,6 +526,9 @@ def main(cfg_path):
             pad = O.get("face_pad", 4)
             FMq = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(ov, iterations=pad + 3).astype(np.float32), 2.0), 0, 1)
             FMq = np.maximum(FMq, ndimage.binary_dilation(ov, iterations=pad).astype(np.float32)) * (pm > 0.99) * (om > 0.99)
+            Fc = cfg.get("face") or {}
+            seeds = (Fc.get("eyes", {}).get("left", []) + Fc.get("eyes", {}).get("right", []) + Fc.get("mouth", [])) if Fc else None
+            FMq = FMq * np.clip(ndimage.gaussian_filter((hair_base.kv_face_mask(person_rgb, pm, seeds=seeds) | ndimage.binary_dilation(ov, iterations=1) & (om > 0.99)).astype(np.float32), 1.0), 0, 1)  # 顔の中だけ（12/9）
             o_rgb = person_rgb * FMq[..., None] + o_rgb * (1 - FMq[..., None])
             # ほほの下（フードがあった所）に Codex が描いた、緑がすけた暗いかげ（オリーブ色）は背景にする（白いもやに見えた）。毛（赤茶）は残す
             lum_s = 0.3 * img[..., 0] + 0.59 * img[..., 1] + 0.11 * img[..., 2]
@@ -543,7 +546,7 @@ def main(cfg_path):
             s_kv, L_kv, C_kv, h_kv = hair_base.hairness(person_rgb, cfg.get("hair_from_base") or {})
             hood_kv = hair_base.big_only(ndimage.binary_opening((h_kv < (cfg.get("hair_from_base") or {}).get("hue", 45.5)) & (C_kv > 18) & (L_kv[..., 0] > 28) & (pm > 0.99), iterations=1), 500)
             zone_s = ndimage.binary_dilation(hood_kv, iterations=O.get("hood_pad", 6)) & (yy < kfq + 40)
-            if zone_s.any():
+            if zone_s.any() and O.get("hood_clean", False):  # こはるだけ（フードのある いつもの服）。ほかのキャラは服を消さないように off
                 Ri, Gi, Bi = img[..., 0], img[..., 1], img[..., 2]
                 # 肌は かげの首（赤みが強い・R−G 90 くらい）もふくめる：明るさ 140 より上の赤い所（髪は 140 より下）。500 点より大きいかたまりはぜんぶ（顔と首は りんかくの線で分かれる）
                 sk_i = (Ri > 175) & (Ri - Bi > 25) & (Gi > 105) & (Ri > Gi + 5) & (Gi > Bi) & (lum_s > 140) & (om > 0.9)
@@ -953,6 +956,27 @@ def main(cfg_path):
             feature_patch(kv, layers, part["src"], part["id"], regions, M, t, keep_hair=hair, specks=part.get("specks", ()), night=night,
                           tint_regions=tints, eye_core=core, sharp=R.get("sharp"),
                           fit_skip=kv_eyes if part.get("fit") == "around" else None)
+
+        # 12/9 しょーくん「背景をぶつぎってない？」：目のまわりの差分が顔の外（ほほの横＝原画ではフードや髪・ほかの服では部屋）までぬっていて、
+        # ほかの服の上で四角く切れて見えた → 差分（昼と夜）は原画の顔の中（肌のかたまり＋りんかく 2 点）だけにする
+        import hair_base
+        from PIL import Image as _Im
+        fm = hair_base.kv_face_mask(person_rgb, pm, seeds=eyes[0] + eyes[1] + F["mouth"])
+        # 目と口の形（頬の赤みの形はのぞく）は、肌のかたまりからはみ出しても入れる（目じりが顔のふちにかかるキャラ＝こはるの左目）
+        own = [n for part in F["parts"] for n in (part["shape"] if isinstance(part["shape"], list) else [part["shape"]]) if not F["shapes"][n].get("tint")]
+        if own:
+            fm |= np.maximum.reduce(shapes(sorted(set(own)))) > 0.3
+        fm_s = np.clip(ndimage.gaussian_filter(fm.astype(np.float32), 0.8), 0, 1)
+        for part in F["parts"]:
+            for k in (part["id"], part["id"] + "_NIGHT"):
+                if k not in layers:
+                    continue
+                x0, y0, w0, h0 = layers[k]["anchor"]
+                fpath = OUT / layers[k]["file"]
+                arr = np.asarray(_Im.open(fpath).convert("RGBA")).astype(np.float32)
+                arr[..., 3] *= fm_s[y0:y0 + h0, x0:x0 + w0]
+                _Im.fromarray(np.clip(arr + 0.5, 0, 255).astype(np.uint8), "RGBA").save(fpath)
+        print(f"顔の差分は顔の中だけ（{int(fm.sum())} 点）")
 
     # 12/8 ほかの服の髪は、いつもの服の人の層（原画）のまま（tools/art/hair_base.py・art.json の hair_from_base）
     if cfg.get("hair_from_base"):
