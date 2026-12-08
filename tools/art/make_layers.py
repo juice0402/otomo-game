@@ -513,6 +513,7 @@ def main(cfg_path):
             field = lr_s * tq + lr_b * (1 - tq)
             # 髪の比（頭の髪どうしの log 比のまん中）：下にたれた毛にかける
             hm_o = (o_fit[..., 0] - o_fit[..., 1] > 20) & (o_fit[..., 0] - o_fit[..., 1] < 90) & ((0.3 * o_fit[..., 0] + 0.59 * o_fit[..., 1] + 0.11 * o_fit[..., 2]) < 170) & (om > 0.5)
+            hm_o &= (o_fit[..., 0] - o_fit[..., 2]) > 0.38 * o_fit[..., 0]  # 灰色のニットの暗い所（R−B が小さい）は髪にしない（冬のセーターに橙のしみが出た）
             hb = mq & hm_o & hq
             lr_h = np.median(np.log(np.maximum(person_rgb[hb], 1) / np.maximum(o_fit[hb], 1)), 0) if hb.sum() > 500 else np.zeros(3)
             head_w = np.clip((kfq + 10 - yy) / 20, 0, 1)[..., None] * np.ones((1, pm.shape[1], 1), np.float32)
