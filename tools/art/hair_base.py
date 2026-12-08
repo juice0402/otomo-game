@@ -132,6 +132,12 @@ def apply(cfg, layers, base_id, person_src, pm, room, keep, keep_face):
         grow = (od[..., 3] < 0.9) | (hs > 0.1)
         hs = np.maximum(hs, ndimage.grey_dilation(hs, size=3) * grow)
         hs = np.clip(ndimage.gaussian_filter(hs, 0.5), 0, 1)[..., None]
+        # 12/8 10:10 しょーくん「完璧に原画通りじゃなくてOK・切れやギザギザを無くすことを優先」：
+        # KV の服のまわり（w が 0 へ）で Codex の毛にもどすと、形のちがう毛がまざって切れ端になった → 髪のまわり（far 点）では Codex の毛を使わない
+        # （いつもの服の毛は KV の服に近づくと細くうすく消える＝毛先）。far より遠い Codex の毛（原画より長い毛）はそのまま
+        far = P.get("far", 0)
+        Zf = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(H, iterations=far).astype(np.float32), 2.0), 0, 1)[..., None] if far else 0
+        outs = {}
         for s in sufs:
             b = load_full(base_id + s, layers, shape)
             o = od if s == "" else load_full(O["id"] + s, layers, shape)
@@ -139,7 +145,28 @@ def apply(cfg, layers, base_id, person_src, pm, room, keep, keep_face):
             # いつもの服の層の、人の外のふちどりの帯（しおりは原画の窓や部屋の色ごと）は、服の上にはのせない（しおりの冬のえりの右上に窓が出た）
             b = b * (person + (1 - person) * (1 - under[..., 3:4]))
             over = b + under * (1 - b[..., 3:4])  # いつもの服の人の層を上に
-            out = over * w + o * (1 - w)
+            outs[s] = over * w + o * (1 - hs * Zf) * (1 - w)
+        keep = tidy_mask(outs[""][..., 3], P) if P.get("tidy", True) else None
+        for s, out in outs.items():
+            if keep is not None:
+                out = out * keep[..., None]
             a = out[..., 3]
             rgb = out[..., :3] / np.maximum(a, 1e-4)[..., None] * 255
             save(O["id"] + s, rgb, a, layers, box=box)
+
+
+def tidy_mask(a, P):
+    """切れ端ともやを消す（12/8 しょーくん「切れてたり、ギザギザを無くすことを優先」）：
+    こい所（0.3 より上）で人とつながらない小さなかけら（frag 点より小さい）と、こい所から near 点より遠いうすい毛（すき間の中のりんかくの残りなど）は消す。
+    ふちは少しぼかして切り口にしない。どの版（_RIM・_BACK・_NIGHT・_BACKN）にも同じ重みをかける"""
+    strong = a > P.get("tidy_a", 0.3)
+    lab, k = ndimage.label(strong, structure=np.ones((3, 3)))
+    if not k:
+        return np.ones_like(a)
+    sz = np.bincount(lab.ravel())
+    sz[0] = 0
+    body = np.isin(lab, np.nonzero(sz >= P.get("frag", 2000))[0])
+    near = ndimage.binary_dilation(body, iterations=P.get("near", 2))
+    keep = np.clip(ndimage.gaussian_filter(near.astype(np.float32), 0.7) * 1.25, 0, 1)
+    keep[ndimage.binary_dilation(body, iterations=1)] = 1
+    return keep
