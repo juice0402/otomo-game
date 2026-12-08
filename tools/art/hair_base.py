@@ -120,7 +120,7 @@ def apply(cfg, layers, base_id, person_src, pm, room, keep, keep_face):
     person = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(pm > 0.5, iterations=2).astype(np.float32), 1.0), 0, 1)[..., None]
     print(f"髪はいつもの服の層（hair_from_base）：髪 {int(H.sum())} 点・入れかえ {int(Z.sum())} 点")
     if P.get("whole"):  # 12/8 15:07 しょーくん「完全に直る形だったらなんでもいいから作り直して」→ つぎはぎをやめて、髪は1枚の絵
-        return whole_head(cfg, P, layers, base_id, person_src, pm, keep_face)
+        return whole_head(cfg, dict(P, _keep=keep, _room=room), layers, base_id, person_src, pm, keep_face)
     part = hair_part(P, person_src, layers, base_id, shape) if P.get("part") else None
     if part is not None:  # 髪のパーツを使うのは KV の服（フード）のまわりだけ（耳やほほのふちまで服の絵の毛を消すと、すき間がすけた）
         s0, L0, C0, h0 = hairness(person_src, P)
@@ -285,11 +285,13 @@ def whole_head(cfg, P, layers, base_id, person_src, pm, keep_face):
     Ys = (0.3 * skin_rgb[..., 0] + 0.59 * skin_rgb[..., 1] + 0.11 * skin_rgb[..., 2])[..., None]
     cs = np.clip((skin_rgb[..., 1] / np.maximum(skin_rgb[..., 0], 1) - 0.82) / 0.08, 0, 1)[..., None]
     skin_rgb = np.clip(skin_rgb * (1 - cs) + Ys * (ref / (0.3 * ref[0] + 0.59 * ref[1] + 0.11 * ref[2])) * cs, 0, 255)
+    H_kv = masks(person_src, pm, P["_room"], P["_keep"], keep_face, P)[0]
     # 2) 顔と耳（原画）：KV の肌のかたまり（耳も）の中（目・口をふくむ）・keep_face より上
     r1, g1, b1 = person_src[..., 0], person_src[..., 1], person_src[..., 2]
     skin1 = big_only(ndimage.binary_opening((r1 > 190) & (r1 - b1 > 25) & (g1 > 130) & (r1 - g1 > 8) & (r1 - g1 < 75) & (g1 - b1 > 5) & (pm > 0.99), iterations=1), 300)
     # りんかく（あごの線）も原画から：肌のかたまりから 2 点まで（すき間うめの線とつぐと、あごの線がとぎれた）
-    FM = np.clip(ndimage.gaussian_filter((ndimage.binary_dilation(ndimage.binary_fill_holes(skin1), iterations=2) & (yy < keep_face)).astype(np.float32), 0.6), 0, 1)
+    FM = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(ndimage.binary_fill_holes(skin1), iterations=2).astype(np.float32), 0.6), 0, 1)
+    FM = FM * np.clip((keep_face - yy) / P.get("face_ramp", 20), 0, 1)  # 首は服の層へなめらかに（keep_face で横の段が出た）
     # 夜・光のふち
     bd, bn, br = (load_full(base_id + s, layers, shape) for s in ("", "_NIGHT", "_RIM"))
     def ratio(m):
@@ -313,9 +315,19 @@ def whole_head(cfg, P, layers, base_id, person_src, pm, keep_face):
         lum = 0.3 * rgb_d[..., 0] + 0.59 * rgb_d[..., 1] + 0.11 * rgb_d[..., 2]
         Rd, Bd = rgb_d[..., 0], rgb_d[..., 2]
         # 色の少なさは R に対する割合で（冬のニットの灰色は R−B が 28 でも割合 0.24・髪は暗くても 0.45 くらい）
-        keep_o = np.maximum.reduce([np.clip((Bd - Rd + 18) / 8, 0, 1), np.clip((0.40 - (Rd - Bd) / np.maximum(Rd, 1)) / 0.08, 0, 1), np.clip((lum - 150) / 15, 0, 1)])
+        # 肌は かげでも R が高い（首のかげ R 186〜215・髪は R 150 くらい）：明るさだけで見ると首のかげが消えて、首にすき間が出た
+        keep_o = np.maximum.reduce([np.clip((Bd - Rd + 18) / 8, 0, 1), np.clip((0.40 - (Rd - Bd) / np.maximum(Rd, 1)) / 0.08, 0, 1),
+                                    np.clip((lum - 150) / 15, 0, 1), np.clip((Rd - P.get("skin_r", 180)) / 8, 0, 1)])
         hs = hairness(rgb_d, P)[0]
-        keep_o = keep_o * (1 - np.clip(hs * 2, 0, 1) * (yy < keep_face + P.get("whole_hs_rows", 10)))  # 頭のまわりは髪らしい明るい毛も消す
+        skin_r = np.clip((Rd - P.get("skin_r", 180)) / 8, 0, 1)
+        keep_o = keep_o * (1 - np.clip(hs * 2, 0, 1) * (1 - skin_r) * (yy < keep_face + P.get("whole_hs_rows", 10)))  # 頭のまわりは髪らしい明るい毛も消す（肌の R のかげは残す）
+        # 消すのは毛のそば（原画の毛・whole の毛・服の絵の毛から 4 点）だけ。あごの下の首のかげ（茶色で暗い肌）は残す（消すとえりのそばが白くぬけた）
+        near_hair = ndimage.binary_dilation(H_kv | hm | ((hs > 0.3) & (od[..., 3] > 0.05)), iterations=P.get("whole_near", 4))
+        keep_o = 1 - (1 - keep_o) * np.clip(ndimage.gaussian_filter(near_hair.astype(np.float32), 1.0), 0, 1)
+        # 服の中のすき間と、服のりんかく（服のそばの暗い線）は残す（えりのふちが点々になり、デニムに白い点が出た）
+        clothes = ((Bd >= Rd - 12) | ((Rd - Bd) / np.maximum(Rd, 1) < 0.25)) & (od[..., 3] > 0.5) & (lum > 40)
+        clothes = big_only(ndimage.binary_closing(clothes, iterations=2), 300)
+        keep_o = np.maximum(keep_o, (clothes | ((lum < 120) & ndimage.binary_dilation(clothes, iterations=2) & (yy > keep_face - 10))).astype(np.float32))
         for x0, y0, x1, y1 in O.get("erase_hair", []):
             keep_o[y0:y1, x0:x1] = np.minimum(keep_o[y0:y1, x0:x1], np.clip((Bd - Rd + 18) / 8, 0, 1)[y0:y1, x0:x1] + np.clip((lum - 150) / 15, 0, 1)[y0:y1, x0:x1])
         K = np.clip(ndimage.gaussian_filter(keep_o, 0.5), 0, 1)[..., None]
@@ -331,6 +343,35 @@ def whole_head(cfg, P, layers, base_id, person_src, pm, keep_face):
             low = clo_s + fill_s * (1 - clo_s[..., 3:4])
             mid = face_s + low * (1 - face_s[..., 3:4])
             outs[s] = hair_s + mid * (1 - hair_s[..., 3:4])
+        # 人の中の細いすき間（服の絵の えりと首のあいだ・原画ではフードがうめていた）は、まわりの色でうめる（首のよこに白い線が出た）
+        da = outs[""][..., 3]
+        # 囲まれたすき間と、外に口のある細い切れこみ（えりと首のあいだ：幅 6 点まで）の両方
+        closed = ndimage.grey_closing(da, size=(P.get("notch", 7),) * 2)
+        holes = ((ndimage.binary_fill_holes(da > 0.5) & (da < 0.5)) | (closed - da > 0.3)) & (yy > keep_face - P.get("hole_rows", 60))
+        hair_near = ndimage.binary_dilation(HA > 0.3, iterations=2)  # 毛にふれるすき間（毛と毛・毛と首のあいだ＝うしろの部屋が見える所）は、まるごとうめない（耳のよこに黒い線が出た）
+        lab, k = ndimage.label(holes)
+        thin = np.zeros_like(holes)
+        if k:
+            sz = np.bincount(lab.ravel())
+            wide = ndimage.binary_opening(holes, iterations=P.get("hole_w", 5))
+            # うめるのは、服の絵（Codex）でも人がかいてある所（肌・服）だけ。服の絵で緑の所（毛と毛のすき間・あごと えりのあいだ）はうしろの部屋のまま
+            src_on = matte(load(O["src"])) > 0.5
+            thin = holes & ~ndimage.binary_dilation(wide, iterations=1) & src_on & ~ndimage.binary_dilation(HA > 0.05, iterations=3)  # 毛のそばはうめない（毛のふちが黒くギザギザになった）
+        if thin.any():
+            import cv2
+            hm8 = ndimage.binary_dilation(thin, iterations=1).astype(np.uint8)
+            for s in list(outs):
+                o4 = outs[s]
+                if s in ("_BACK", "_BACKN", "_RIM"):  # うしろと光のふちは、うめた所にはのせない（光のふち＝色 0・すけない）
+                    a_new = np.where(hm8[..., None] > 0, 1.0 if s == "_RIM" else 0.0, o4[..., 3:4])
+                    outs[s] = np.concatenate([o4[..., :3] * (1 - hm8[..., None]), a_new], -1)
+                    continue
+                aa = np.maximum(o4[..., 3:4], 1e-4)
+                col = np.clip(o4[..., :3] / aa * 255, 0, 255).astype(np.uint8)
+                col = cv2.inpaint(col, hm8, 3, cv2.INPAINT_TELEA).astype(np.float32) / 255
+                a_new = np.where(hm8[..., None] > 0, 1.0, o4[..., 3:4])
+                outs[s] = np.concatenate([col * a_new, a_new], -1)
+            print(f"  {O['id']}：人の中の細いすき間 {int(thin.sum())} 点をうめた")
         for s in ("_BACK", "_BACKN"):
             if s in outs:
                 outs[s] = outs[s] * (outs[""][..., 3:4] > 0.001)
