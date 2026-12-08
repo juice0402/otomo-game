@@ -484,8 +484,23 @@ def main(cfg_path):
             import hair_base
             img = load(O["single"])
             om = matte(img)
+            # 12/9 点検「毛先がちぎれて破片・夜は点々」：Codex の絵の毛束のあいだ・毛先には、緑がまざった暗い色（緑のかげ）が残っていて、
+            # ふつうの抜き方（緑が 30 より強い所から）では人として残り、茶色にぬると黒い点になった → 緑のそば（4 点）だけ、緑が 3 より強い所からすかす
+            g_ex = img[..., 1] - np.maximum(img[..., 0], img[..., 2])
+            k0, k1 = O.get("key", [3, 40])
+            a_k = 1.0 - np.clip((g_ex - k0) / (k1 - k0), 0, 1)
+            near_bg = ndimage.binary_dilation(om < 0.5, iterations=O.get("key_reach", 4))
+            om = np.where(near_bg, np.minimum(om, a_k), om)
+            om = np.where(om < 0.08, 0, om)
             same = (om > 0.99) & (pm > 0.99) & (np.abs(img - base_src).mean(2) < 14) & ~hidden
-            o_fit = fit_color(despill(img), person_rgb, same)
+            # 色：原画（KV の絵）→ 人の層 の色の合わせ方を、そのまま服の絵にかける（12/9 しおりのお風呂上がりの青いパジャマがベージュになった：
+            #   新しい絵と原画で同じ所＝顔だけで合わせると、肌の色の合わせ方が服にまで広がった）。顔と髪の色のちがいは下の場所ごとの比で
+            kv_m = (pm > 0.99) & ~hidden
+            o_fit = despill(img).copy()
+            for ch in range(3):
+                a_c, b_c = fit_ab(base_src[..., ch][kv_m], person_rgb[..., ch][kv_m], robust=True)
+                o_fit[..., ch] = a_c * o_fit[..., ch] + b_c
+            o_fit = np.clip(o_fit, 0, 255)
             # 緑がかった所（毛のかげ・毛のふち）は、明るさのまま髪の色に（灰色・青の服はさわらない）
             Yq = (0.3 * o_fit[..., 0] + 0.59 * o_fit[..., 1] + 0.11 * o_fit[..., 2])[..., None]
             gq = np.clip((o_fit[..., 1] - (o_fit[..., 0] + o_fit[..., 2]) / 2 + 2) / 8, 0, 1) * (Yq[..., 0] < 170) * (o_fit[..., 1] > o_fit[..., 2] + 6)
@@ -580,6 +595,16 @@ def main(cfg_path):
                     o_a[r] = np.maximum(o_a[r], pm[r])
             o_rgb = mirror_bottom(o_rgb, o_a, o_rgb, rows=5)
             print(f"  {O['id']}：1枚の絵 {O['single']}（色合わせ {int(same.sum())} 点・緑がかった所 {int((gq > 0.5).sum())} 点・原画のままの顔 {int((FMq > 0.5).sum())} 点）")
+            # 浮いた毛のかけら（人とつながらない小さなこい所・Codex の絵の毛先のちぎれ）は消す（関門の 1b と同じ見方）
+            lab_f, n_f = ndimage.label(o_a > 0.3, structure=np.ones((3, 3)))
+            if n_f:
+                sz_f = np.bincount(lab_f.ravel()); sz_f[0] = 0
+                body_f = ndimage.binary_dilation(np.isin(lab_f, np.nonzero(sz_f >= 2000)[0]), iterations=2)
+                frag_f = (lab_f > 0) & ~body_f
+                frag_f = ndimage.binary_dilation(frag_f, iterations=1) & ~body_f
+                if frag_f.any():
+                    o_a = o_a * (1 - frag_f)
+                    print(f"  {O['id']}：浮いた毛のかけらを消した {int(frag_f.sum())} 点")
             finish(O["id"], o_rgb, o_a, rows=-1000)
             continue
         if not has(O["src"]):
