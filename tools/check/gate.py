@@ -95,7 +95,9 @@ if base and not same:
 
 
 def orig(root, out, cs, wears=None):
-    cmd = [sys.executable, "tools/check/check_orig.py", "--out", str(out), "--root", str(root), "--chars", ",".join(cs), "--move"]
+    # 12/9 髪と輪郭は動かさない（src/main.js の HEAD_MOTION）＝動きは撮らない
+    moving = "HEAD_MOTION = true" in (REPO / "src/main.js").read_text(encoding="utf-8")
+    cmd = [sys.executable, "tools/check/check_orig.py", "--out", str(out), "--root", str(root), "--chars", ",".join(cs)] + (["--move"] if moving else [])
     if wears:
         cmd += ["--wears=" + ",".join(wears)]
     return subprocess.Popen(cmd, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

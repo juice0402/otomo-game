@@ -225,6 +225,9 @@ for char in args.chars.split(","):
         # ほかの服は、いつもの服の人の絵と同じ所は KV・ちがう所（服・フードがなくなった所）は服の絵（緑の背景）をいまの部屋にのせたもの
         if w == "-":
             ref, pmask = kv, pm
+        elif names[w].get("single"):  # 12/9 服ごとに1枚の絵：正解はその絵（緑を抜いていまの部屋にのせたもの）
+            img = load(names[w]["single"]); om = matte(img)
+            ref = despill(img) * om[..., None] + rooms[w] * (1 - om[..., None])
         else:
             img = load(names[w]["src"]); om = matte(img)
             O = names[w]
@@ -291,7 +294,7 @@ for char in args.chars.split(","):
             A = alphas[(w, sg)]; a = A["a"]; hx, hy = int(round(A["anchor"][0])), int(round(A["anchor"][1]))
             full = np.zeros(pm.shape, np.float32); full[hy:hy + a.shape[0], hx:hx + a.shape[1]] = a[:max(0, 1024 - hy), :max(0, 1536 - hx)]
             inside = np.zeros(pm.shape, bool); inside[hy:hy + a.shape[0] - 2, hx:hx + a.shape[1]] = True  # WebGL の絵の中（いちばん下の 2 点は 2D の絵とかさなる）
-            shape = pm > 0.5 if w == "-" else (pm > 0.5) & (matte(load(names[w]["src"])) > 0.5)
+            shape = pm > 0.5 if w == "-" else (matte(load(names[w]["single"])) > 0.5) if names[w].get("single") else (pm > 0.5) & (matte(load(names[w]["src"])) > 0.5)
             if w != "-":  # 服で変わる行より下は服の形なので見ない
                 shape[max(0, names[w]["below"] - names[w].get("band", 30)):] = False
             # ②すき間：毛先のすき間が、動くと消える分（止まった絵のすけなさ − 動いた絵のすけなさ の平均・0＝消えない）
