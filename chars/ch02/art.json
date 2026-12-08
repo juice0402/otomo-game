@@ -595,6 +595,7 @@
   "outfits": [
     {
       "id": "CH02_READ_ROOMWEAR",
+      "single": "ch02-read-roomwear-hair",
       "src": "ch02-read-roomwear",
       "below": 440,
       "band": 55,
@@ -610,6 +611,7 @@
     },
     {
       "id": "CH02_READ_SUMMER",
+      "single": "ch02-read-summer-hair",
       "erase_hair": [[740, 380, 800, 435]],
       "src": "ch02-read-summer",
       "below": 440,
@@ -626,6 +628,7 @@
     },
     {
       "id": "CH02_READ_AUTUMN",
+      "single": "ch02-read-autumn-hair",
       "src": "ch02-read-autumn",
       "below": 440,
       "band": 55,
@@ -641,6 +644,7 @@
     },
     {
       "id": "CH02_READ_WINTER",
+      "single": "ch02-read-winter-hair",
       "src": "ch02-read-winter",
       "below": 440,
       "band": 55,

@@ -1,0 +1,24 @@
+{
+  "name": "ch02-read-winter-hair",
+  "kind": "outfit",
+  "char": "ch02",
+  "date": "2026-12-08",
+  "title": "こはる・描く：冬の服の髪だけ描きなおし（毛束は切れない・ほほの下は緑だけ）",
+  "from": "ch02-read-winter",
+  "from_note": "承認済みの冬の服（服・顔・手・本はこのまま）",
+  "refs": [
+    [
+      "ch02-read-hair-2",
+      "髪だけの見本（この髪の形・位置・色にそろえる。服は見ない）"
+    ]
+  ],
+  "asset_id": "CH02_READ_WINTER",
+  "change": "髪だけを、見本の髪（ch02-read-hair-2）と同じ形・位置・色に描きなおす。毛束は頭から毛先までとちゅうで切れない。ほほ・あご・首と横の毛束のあいだ（もとはフードがあった所）は、かげのない緑だけ。顔・表情・服・手・本はこのまま",
+  "check": "髪は見本と同じ形・位置・色（前髪・横の毛束・頭の上）／毛束は頭から毛先までとちゅうで切れない・うすくならない・まとまった束の毛先／ほほ・あご・首と横の毛束のあいだは緑だけ（かげ・よごれ・毛のかけらがない）／顔・目・口・表情・耳・首・服・手・本は元の絵と同じ／はみ出した細い1本毛がない",
+  "english": "Edit this image. Redraw only her hair so that it matches the hair in the hair reference image: the same bangs, the same hair on top and at the back of her head, and the same long side locks hanging down beside her face and neck on both sides, in the same position, length and the same warm medium-brown colour. Each lock is one continuous, solid shape from the head all the way down to its tip, with no gaps, breaks, missing pieces or faded parts, and ends in a clean, softly tapered point made of a few gathered strands. Where the long side locks fall in front of the grey Nordic knit sweater, they hang naturally in front of it. The space between her cheek, jaw and neck and the hanging side locks, where a hood used to be, is only the plain flat green (#00FF00) background: no shadows, smudges, dark patches or leftover bits of hair there. Keep her face, eyes, eyebrows, nose, mouth, expression, ears, neck, clothing, hands and the book exactly as they are in this image.",
+  "avoid": "changes to the face, eyes, eyebrows, mouth, expression, ears, neck, clothing, hands or book; a hood; shadows, smudges or dark patches on the green next to her cheek and neck; thin stray single hairs; flyaway wisps; broken, interrupted, faded or semi-transparent locks; blurry or smudged hair edges; rim light or glowing edges on the hair; ",
+  "memo": [
+    "12/8 17:05 しょーくん「なんで作り直してるのに まだ髪の毛が途切れてたり、別の色が残ってたりするの？」：原画の顔・Codex の髪・服の絵をつぎはぎすると、つぎ目が出る → 服ごとに1枚の絵（髪も服もいっしょに描く）にする",
+    "元の服の絵では、ほほの下（フードがあった所）に緑のまざった暗いかげが残っていた"
+  ]
+}

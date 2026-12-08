@@ -476,6 +476,98 @@ def main(cfg_path):
     # 首から上（below より上）は人の層のまま＝服を変えても顔は同じ（表情・瞬きの差分がそのまま重なる）。下は服の絵（手・本も。着がえは席をはずしたときだけなので見えない）
     base_src = load(R["src"])
     for O in cfg.get("outfits", []):
+        if O.get("single") and has(O["single"]):
+            # 12/8 17:05 しょーくん「なんで作り直してるのに まだ髪の毛が途切れてたり、別の色が残ってたりするの？」：
+            # 原画の顔・髪と服の絵をつぎはぎすると、つぎ目（あごの下・首のよこ・毛先）に色と形のずれが出た
+            # → 服ごとに1枚の絵（Codex が髪も服もいっしょに描いた絵）をそのまま使う。原画のままにするのは表情・まばたきの差分がぬる所とそのまわりだけ
+            #    （差分が出ても色が変わらない・ぼかして入れる）。ふちどり（原画の帯・毛先のすき間）はしない＝rows を絵の上より上に
+            import hair_base
+            img = load(O["single"])
+            om = matte(img)
+            same = (om > 0.99) & (pm > 0.99) & (np.abs(img - base_src).mean(2) < 14) & ~hidden
+            o_fit = fit_color(despill(img), person_rgb, same)
+            # 緑がかった所（毛のかげ・毛のふち）は、明るさのまま髪の色に（灰色・青の服はさわらない）
+            Yq = (0.3 * o_fit[..., 0] + 0.59 * o_fit[..., 1] + 0.11 * o_fit[..., 2])[..., None]
+            gq = np.clip((o_fit[..., 1] - (o_fit[..., 0] + o_fit[..., 2]) / 2 + 2) / 8, 0, 1) * (Yq[..., 0] < 170) * (o_fit[..., 1] > o_fit[..., 2] + 6)
+            Pq = person_rgb
+            hq = (pm > 0.9) & (0.3 * Pq[..., 0] + 0.59 * Pq[..., 1] + 0.11 * Pq[..., 2] < 140) & (Pq[..., 0] - Pq[..., 1] > 20) & (Pq[..., 0] - Pq[..., 1] < 72)
+            refq = np.median(Pq[hq], 0) if hq.sum() > 500 else np.array([150.0, 105.0, 80.0])
+            o_fit = np.clip(o_fit * (1 - gq[..., None]) + Yq * (refq / (0.3 * refq[0] + 0.59 * refq[1] + 0.11 * refq[2])) * gq[..., None], 0, 255)
+            # 色は場所ごとにも合わせる（顔の肌は Codex の絵のほうが白っぽく、髪は赤より＝全体の合わせ方だけでは顔に原画の所の色のちがいが出た）：
+            # 同じ所の 原画÷絵 の比（log・ぼかした平均）をかける。比のない所（形が変わった毛先）は近い所の比
+            # 比をとるのは頭（顔の行 head_rows より上）だけ（服は原画がフードなので入れない＝服が赤くなった）。かけるのも頭（ぼかして）と、下にたれた毛だけ
+            kfq = O.get("head_rows", 436)
+            yy = np.arange(pm.shape[0], dtype=np.float32)[:, None]
+            mq = (om > 0.99) & (pm > 0.99) & ~hidden & (np.abs(o_fit - person_rgb).mean(2) < O.get("local_diff", 60)) & (yy < kfq)
+            mq &= ndimage.gaussian_gradient_magnitude(0.3 * Pq[..., 0] + 0.59 * Pq[..., 1] + 0.11 * Pq[..., 2], 1.5) < 12  # 線・ふちは入れない
+            lr = np.clip(np.log(np.maximum(person_rgb, 1) / np.maximum(o_fit, 1)), -0.5, 0.5) * mq[..., None]
+            sg = O.get("local_sigma", 10)
+            wsum = ndimage.gaussian_filter(mq.astype(np.float32), sg)
+            lr_s = np.stack([ndimage.gaussian_filter(lr[..., c], sg) for c in range(3)], -1) / np.maximum(wsum, 1e-4)[..., None]
+            wbig = ndimage.gaussian_filter(mq.astype(np.float32), sg * 4)
+            lr_b = np.stack([ndimage.gaussian_filter(lr[..., c], sg * 4) for c in range(3)], -1) / np.maximum(wbig, 1e-4)[..., None]
+            tq = np.clip(wsum / 0.15, 0, 1)[..., None]
+            field = lr_s * tq + lr_b * (1 - tq)
+            # 髪の比（頭の髪どうしの log 比のまん中）：下にたれた毛にかける
+            hm_o = (o_fit[..., 0] - o_fit[..., 1] > 20) & (o_fit[..., 0] - o_fit[..., 1] < 90) & ((0.3 * o_fit[..., 0] + 0.59 * o_fit[..., 1] + 0.11 * o_fit[..., 2]) < 170) & (om > 0.5)
+            hb = mq & hm_o & hq
+            lr_h = np.median(np.log(np.maximum(person_rgb[hb], 1) / np.maximum(o_fit[hb], 1)), 0) if hb.sum() > 500 else np.zeros(3)
+            head_w = np.clip((kfq + 10 - yy) / 20, 0, 1)[..., None] * np.ones((1, pm.shape[1], 1), np.float32)
+            hair_w = np.clip(ndimage.gaussian_filter(hm_o.astype(np.float32), 0.8), 0, 1)[..., None] * (1 - head_w)
+            o_fit = np.clip(o_fit * np.exp(field * head_w + lr_h * hair_w), 0, 255)
+            o_rgb = edge_from_inside(o_fit, om)
+            ov = hair_base.face_overlays(layers, R["id"].rsplit("_READ_", 1)[0] + "_READ_", pm.shape)
+            pad = O.get("face_pad", 4)
+            FMq = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(ov, iterations=pad + 3).astype(np.float32), 2.0), 0, 1)
+            FMq = np.maximum(FMq, ndimage.binary_dilation(ov, iterations=pad).astype(np.float32)) * (pm > 0.99) * (om > 0.99)
+            o_rgb = person_rgb * FMq[..., None] + o_rgb * (1 - FMq[..., None])
+            # ほほの下（フードがあった所）に Codex が描いた、緑がすけた暗いかげ（オリーブ色）は背景にする（白いもやに見えた）。毛（赤茶）は残す
+            lum_s = 0.3 * img[..., 0] + 0.59 * img[..., 1] + 0.11 * img[..., 2]
+            ol_s = (om > 0.03) & (img[..., 1] >= img[..., 0] - 5) & (img[..., 1] > img[..., 2] + 20) & (lum_s < 170) & (yy < kfq + 40)
+            lab_s, n_s = ndimage.label(ndimage.binary_opening(ol_s, iterations=1))
+            om_s = om
+            if n_s:
+                sz_s = np.bincount(lab_s.ravel()); sz_s[0] = 0
+                patch_s = ndimage.binary_fill_holes(ndimage.binary_dilation(np.isin(lab_s, np.nonzero(sz_s >= O.get("shade_px", 60))[0]), iterations=2))
+                patch_s &= ~((img[..., 0] - img[..., 1] > 20) & (lum_s < 150))
+                om_s = om * (1 - np.clip(ndimage.gaussian_filter(patch_s.astype(np.float32), 0.7) * 1.4, 0, 1))
+                print(f"  {O['id']}：ほほの下のかげを背景に {int(patch_s.sum())} 点")
+            # フードがあった所（KV のフード＋まわり）では、Codex の絵に「あごのうしろの髪のかげ」がすけた形で描かれていて、
+            # 毛のかけら・白っぽいもやになった → ここで残すのは、顔と首の肌（いちばん大きいかたまり）とそのりんかく・服・大きい毛束（頭とつながった太い毛）だけ
+            s_kv, L_kv, C_kv, h_kv = hair_base.hairness(person_rgb, cfg.get("hair_from_base") or {})
+            hood_kv = hair_base.big_only(ndimage.binary_opening((h_kv < (cfg.get("hair_from_base") or {}).get("hue", 45.5)) & (C_kv > 18) & (L_kv[..., 0] > 28) & (pm > 0.99), iterations=1), 500)
+            zone_s = ndimage.binary_dilation(hood_kv, iterations=O.get("hood_pad", 6)) & (yy < kfq + 40)
+            if zone_s.any():
+                Ri, Gi, Bi = img[..., 0], img[..., 1], img[..., 2]
+                sk_i = (Ri > 190) & (Ri - Bi > 25) & (Gi > 130) & (Ri - Gi > 8) & (Ri - Gi < 75) & (Gi - Bi > 5) & (om > 0.9)
+                lab_k, n_k = ndimage.label(sk_i)
+                skin_big = (lab_k == 1 + int(np.argmax(ndimage.sum(sk_i, lab_k, index=np.arange(1, n_k + 1))))) if n_k else sk_i
+                skin_big = ndimage.binary_fill_holes(skin_big)
+                outline = (lum_s < 120) & ndimage.binary_dilation(skin_big, iterations=3) & (om > 0.5)
+                clothes_i = ((Bi >= Ri - 12) | ((Ri - Bi) / np.maximum(Ri, 1) < 0.25)) & (lum_s > 40) & (om > 0.9) & ~((Gi >= Ri - 5) & (Gi > Bi + 15))
+                hair_i = (Ri - Gi > 15) & (lum_s < 175) & (om > 0.9) & ~((Gi >= Ri - 5) & (Gi > Bi + 15))
+                lab_h, n_h = ndimage.label(ndimage.binary_opening(hair_i, iterations=1))
+                big_h = np.isin(lab_h, np.nonzero(np.bincount(lab_h.ravel()) >= O.get("lock_px", 3000))[0][1:]) if n_h else hair_i
+                big_h = ndimage.binary_dilation(big_h, iterations=1) & (om > 0.3)  # 毛束のふち（半すけ）まで
+                keep_z = skin_big | outline | clothes_i | big_h
+                kz = np.clip(ndimage.gaussian_filter(keep_z.astype(np.float32), 0.6) * 1.3, 0, 1)
+                zw = np.clip(ndimage.gaussian_filter(zone_s.astype(np.float32), 2.0), 0, 1)
+                om_s = om_s * (1 - zw * (1 - kz))
+                print(f"  {O['id']}：フードがあった所で消した所 {int((zone_s & ~keep_z & (om > 0.1)).sum())} 点")
+            o_a = soften(om_s, grow=0, blur=0.8)
+            ob = int(np.where((om > 0.5).any(1))[0].max())
+            pb = int(np.where((pm > 0.5).any(1))[0].max())
+            if pb > ob + 1:  # 絵の下のはしが人の層より短いときは、下の行を鏡うつしで机のふちまで
+                a0 = ob - 2
+                for r in range(a0 + 1, pb + 1):
+                    src_r = 2 * a0 - r
+                    fill = (pm[r] > 0.02) & (o_a[r] < 0.98)
+                    o_rgb[r][fill] = o_rgb[src_r][fill]
+                    o_a[r] = np.maximum(o_a[r], pm[r])
+            o_rgb = mirror_bottom(o_rgb, o_a, o_rgb, rows=5)
+            print(f"  {O['id']}：1枚の絵 {O['single']}（色合わせ {int(same.sum())} 点・緑がかった所 {int((gq > 0.5).sum())} 点・原画のままの顔 {int((FMq > 0.5).sum())} 点）")
+            finish(O["id"], o_rgb, o_a, rows=-1000)
+            continue
         if not has(O["src"]):
             continue
         img = load(O["src"])

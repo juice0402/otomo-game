@@ -119,6 +119,7 @@ def apply(cfg, layers, base_id, person_src, pm, room, keep, keep_face):
     w = w[..., None]
     person = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(pm > 0.5, iterations=2).astype(np.float32), 1.0), 0, 1)[..., None]
     print(f"髪はいつもの服の層（hair_from_base）：髪 {int(H.sum())} 点・入れかえ {int(Z.sum())} 点")
+    cfg = dict(cfg, outfits=[O for O in cfg.get("outfits", []) if not O.get("single")])  # 1枚の絵の服（make_layers が作る）はさわらない
     if P.get("whole"):  # 12/8 15:07 しょーくん「完全に直る形だったらなんでもいいから作り直して」→ つぎはぎをやめて、髪は1枚の絵
         return whole_head(cfg, dict(P, _keep=keep, _room=room), layers, base_id, person_src, pm, keep_face)
     part = hair_part(P, person_src, layers, base_id, shape) if P.get("part") else None
@@ -383,6 +384,86 @@ def whole_head(cfg, P, layers, base_id, person_src, pm, keep_face):
             a = out[..., 3]
             rgb = out[..., :3] / np.maximum(a, 1e-4)[..., None] * 255
             save(O["id"] + s, rgb, a, layers, box=box)
+
+
+def face_overlays(layers, char_prefix, shape):
+    """表情・まばたきの差分がぬる所（どの差分でも）。ここは いつもの服の層（原画）のままにする（表情が出たときに色や毛が変わらない）"""
+    m = np.zeros(shape, bool)
+    disk = json.loads((OUT / "layers.json").read_text(encoding="utf-8"))["layers"]  # 表情の層は make_layers のあとのほうで作るので、前に作ったものを読む
+    for k, v in {**disk, **layers}.items():
+        if k.startswith(char_prefix) and any(s in k for s in ("_EYES", "_MOUTH", "_BLINK")) and not k.endswith("_NIGHT"):
+            x, y, w, h = v["anchor"]
+            a = np.asarray(Image.open(OUT / v["file"]).convert("RGBA"))[..., 3] > 8
+            m[y:y + h, x:x + w] |= a
+    return m
+
+
+def single_outfits(cfg, P, layers, base_id, pm):
+    """ほかの服は、その服の1枚の絵（12/8 17:05 しょーくん「なんで作り直してるのに まだ髪の毛が途切れてたり、別の色が残ってたりするの？」）。
+    原画の顔・Codex の髪・服の絵をつぎはぎすると、つぎ目（あごの下・首のよこ・毛先）に色と形のずれが出た
+    → art.json の outfits の "single"＝Codex が髪も服もいっしょに描いた1枚の絵（art/source の名前）。緑をぬいて、色をいつもの服の層にそろえるだけ。
+    原画のままにするのは、表情・まばたきの差分がぬる所とそのまわり（face_pad 点・ぼかして入れる）だけ（表情が出ても色が変わらない）。
+    夜はいつもの服の層の昼⇔夜の比（場所ごと・ぼかす）、光のふちはいつもの服の層の光、うしろ（_BACK）は 0（部屋を焼きこんでいない）。
+    机のふち（絵の下のはし）は make_layers が作った服の層のまま"""
+    shape = pm.shape
+    yy = np.arange(shape[0])[:, None]
+    bd, bn, br = (load_full(base_id + s, layers, shape) for s in ("", "_NIGHT", "_RIM"))
+    base_rgb = bd[..., :3] / np.maximum(bd[..., 3:4], 1e-3) * 255
+    # 夜の比（場所ごと）：いつもの服の層のすけない所の 夜÷昼 を、ぼかして、ない所は近い所から
+    on = bd[..., 3] > 0.9
+    ratio = np.where(on[..., None], bn[..., :3] / np.maximum(bd[..., :3], 1e-3), 0)
+    idx = ndimage.distance_transform_edt(~on, return_distances=False, return_indices=True)
+    ratio = ratio[idx[0], idx[1]]
+    ratio = np.stack([ndimage.gaussian_filter(ratio[..., c], 3) for c in range(3)], -1)
+    rim_rgb = np.where(on[..., None], br[..., :3] / np.maximum(br[..., 3:4], 1e-3), 0)[idx[0], idx[1]]
+    # 原画のままの所：表情の差分がぬる所＋まわり face_pad 点（ぼかして入れる）
+    ov = face_overlays(layers, base_id.rsplit("_READ_", 1)[0] + "_READ_", shape)
+    pad = P.get("face_pad", 4)
+    FM = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(ov, iterations=pad + 3).astype(np.float32), 2.0), 0, 1)
+    FM = np.maximum(FM, ndimage.binary_dilation(ov, iterations=pad).astype(np.float32))
+    print(f"服ごとに1枚の絵（single）：原画のままの所（表情の差分＋{pad} 点） {int((FM > 0.5).sum())} 点")
+    for O in cfg.get("outfits", []):
+        if not O.get("single") or O["id"] not in layers:
+            continue
+        img = load(O["single"])
+        a = np.clip(ndimage.gaussian_filter(matte(img), P.get("single_blur", 0.7)), 0, 1)
+        rgb = despill(img)
+        # 毛のふちの緑のにじみ・ほほの下の緑がまざったかげは、明るさのまま髪の色に
+        same = (a > 0.99) & on & (np.abs(rgb - base_rgb).mean(2) < 14)
+        rgb = fit_color(rgb, base_rgb, same, robust=True) if same.sum() > 2000 else rgb
+        gr = rgb[..., 1] / np.maximum(rgb[..., 0], 1)
+        s_b = hairness(base_rgb, P)[0] * on
+        ref = np.median(base_rgb[s_b > 0.5], 0) if (s_b > 0.5).sum() > 500 else np.array([150.0, 105.0, 80.0])
+        Y = (0.3 * rgb[..., 0] + 0.59 * rgb[..., 1] + 0.11 * rgb[..., 2])[..., None]
+        # 緑がかった所だけ（G が R と B のまん中より大きい・暗め）：灰色のニット（G が R と B のまん中より小さい）・青い服はさわらない
+        cont = (np.clip((rgb[..., 1] - (rgb[..., 0] + rgb[..., 2]) / 2 + 2) / 8, 0, 1) * (Y[..., 0] < 170) * (rgb[..., 1] > rgb[..., 2] + 6))[..., None]
+        rgb = np.clip(rgb * (1 - cont) + Y * (ref / (0.3 * ref[0] + 0.59 * ref[1] + 0.11 * ref[2])) * cont, 0, 255)
+        A = a[..., None]
+        F = FM[..., None] * on[..., None]
+        day = np.concatenate([rgb / 255 * A, A], -1)
+        day = bd * F + day * (1 - F)
+        night = np.concatenate([np.clip(rgb / 255 * ratio, 0, 1) * A, A], -1)
+        night = bn * F + night * (1 - F)
+        rim = np.concatenate([rim_rgb * A, A], -1)
+        rim = br * F + rim * (1 - F)
+        zero = np.zeros(shape + (4,), np.float32)
+        outs = {"": day, "_NIGHT": night, "_RIM": rim, "_BACK": zero, "_BACKN": zero}
+        # 机のふち：絵の下のはしより下は make_layers の服の層のまま
+        ob = int(np.where((a > 0.5).any(1))[0].max())
+        sufs = [s for s in SUFFIXES if O["id"] + s in layers]
+        old = {s: load_full(O["id"] + s, layers, shape) for s in sufs}
+        low = np.clip((yy - (ob - 6)) / 6, 0, 1)[..., None] * np.ones((1, shape[1], 1), np.float32)
+        for s in sufs:
+            if s in outs:
+                o2 = outs[s] * (1 - low) + old[s] * low
+                outs[s] = o2 if s not in ("_BACK", "_BACKN") else old[s] * low
+        keep = tidy_mask(outs[""][..., 3], P) if P.get("tidy", True) else None
+        box = union_box([layers[O["id"] + s]["anchor"] for s in sufs] + [layers[base_id + s]["anchor"] for s in sufs if base_id + s in layers])
+        for s in sufs:
+            out = outs[s] * (keep[..., None] if keep is not None else 1)
+            aa = out[..., 3]
+            save(O["id"] + s, out[..., :3] / np.maximum(aa, 1e-4)[..., None] * 255, aa, layers, box=box)
+        print(f"  {O['id']}：{O['single']}・色合わせ {int(same.sum())} 点・緑のにじみ {int((cont[..., 0] > 0.5).sum())} 点")
 
 
 def tidy_mask(a, P):
