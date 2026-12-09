@@ -485,27 +485,49 @@ def main(cfg_path):
             #    （差分が出ても色が変わらない・ぼかして入れる）。ふちどり（原画の帯・毛先のすき間）はしない＝rows を絵の上より上に
             import hair_base
             img = load(O["single"])
-            om = matte(img)
-            # 12/9 点検「毛先がちぎれて破片・夜は点々」：Codex の絵の毛のふちには、緑がまざった半すけの色（緑のかげ）が残り、
-            # 半すけのまま使うと、茶色にぬっても黒い点・ちぎれた毛先・もやになった → ふちは「人か緑か」をはっきり分けてから、うすく（0.6 点）ぼかす。
-            #   人＝緑の強さ（G − max(R, B)）が key より小さい所。人とつながらない小さなかけら（frag_px より小さい）と、人の中の小さな穴（hole_px）はうめる・消す
-            g_ex = img[..., 1] - np.maximum(img[..., 0], img[..., 2])
-            keyed = g_ex < O.get("key", 12)
-            lab_k, n_k = ndimage.label(keyed, structure=np.ones((3, 3)))
-            if n_k:
-                sz_k = np.bincount(lab_k.ravel()); sz_k[0] = 0
-                keyed = np.isin(lab_k, np.nonzero(sz_k >= O.get("frag_px", 2000))[0])
-            holes_k = ndimage.binary_fill_holes(keyed) & ~keyed
-            lab_h, n_h = ndimage.label(holes_k)
-            if n_h:
-                sz_h = np.bincount(lab_h.ravel()); sz_h[0] = 0
-                keyed |= np.isin(lab_h, np.nonzero((sz_h > 0) & (sz_h < O.get("hole_px", 12)))[0])
-            # 12/9 点検 8回目「こはるの髪のふちが点線・二重」：人か緑かで切ると、まざった所がオリーブ色の点や点線になった
-            #   → ふちは「人の色 × すけ具合 ＋ 緑」に分ける（green_unmix.py）。ふちは人の色のままなめらかにすけ、細い毛もとぎれない
-            from green_unmix import unmix
-            img, om = unmix(img, keyed, **O.get("green_unmix", {}))
-            g_ex = img[..., 1] - np.maximum(img[..., 0], img[..., 2])
-            keyed = om > 0.5
+            if O.get("alpha"):
+                # 12/9 10:50 しょーくん「最初から背景透過されたキャラクター素材」：Codex が本当に透明（RGBA）で描いた絵は、緑を抜かない・切り抜かない。すけ具合は絵のまま
+                from PIL import Image as _ImA
+                rgba = np.asarray(_ImA.open(SRC / f"{O['single']}.png").convert("RGBA")).astype(np.float32)
+                if rgba.shape[:2] != pm.shape:
+                    raise SystemExit(f"{O['single']}.png の大きさ {rgba.shape[1]}×{rgba.shape[0]} が原画とちがう（取りこむときに原画の位置にそろえる）")
+                img = rgba[..., :3].copy()
+                a8 = rgba[..., 3]
+                full = np.median(a8[a8 > 128]) if (a8 > 128).any() else 255.0  # Codex の絵は人の所が 253 くらい（255 でない）→ そこを 1 に
+                om = np.clip(a8 / full, 0, 1)
+                om[om < 0.02] = 0  # ほとんど見えないうすい点（すけ具合 2% まで・絵ぜんたいに散っていた）は消す
+                lab_a, n_a = ndimage.label(om > 0, structure=np.ones((3, 3)))
+                if n_a > 1:  # 人とつながらない小さな点（数点）も消す
+                    sz_a = np.bincount(lab_a.ravel()); sz_a[0] = 0
+                    om[np.isin(lab_a, np.nonzero((sz_a > 0) & (sz_a < O.get("alpha_frag_px", 60)))[0])] = 0
+                have_a = om > 0
+                if have_a.any():  # すっかりすけた所の色（黒・白など）は使わない：近くの人の色に（ぼかし・色合わせでにじまない）
+                    _, idx_a = ndimage.distance_transform_edt(~have_a, return_indices=True)
+                    img = np.where(have_a[..., None], img, img[idx_a[0], idx_a[1]])
+                g_ex = img[..., 1] - np.maximum(img[..., 0], img[..., 2])
+                keyed = om > 0.5
+            else:
+                om = matte(img)
+                # 12/9 点検「毛先がちぎれて破片・夜は点々」：Codex の絵の毛のふちには、緑がまざった半すけの色（緑のかげ）が残り、
+                # 半すけのまま使うと、茶色にぬっても黒い点・ちぎれた毛先・もやになった → ふちは「人か緑か」をはっきり分けてから、うすく（0.6 点）ぼかす。
+                #   人＝緑の強さ（G − max(R, B)）が key より小さい所。人とつながらない小さなかけら（frag_px より小さい）と、人の中の小さな穴（hole_px）はうめる・消す
+                g_ex = img[..., 1] - np.maximum(img[..., 0], img[..., 2])
+                keyed = g_ex < O.get("key", 12)
+                lab_k, n_k = ndimage.label(keyed, structure=np.ones((3, 3)))
+                if n_k:
+                    sz_k = np.bincount(lab_k.ravel()); sz_k[0] = 0
+                    keyed = np.isin(lab_k, np.nonzero(sz_k >= O.get("frag_px", 2000))[0])
+                holes_k = ndimage.binary_fill_holes(keyed) & ~keyed
+                lab_h, n_h = ndimage.label(holes_k)
+                if n_h:
+                    sz_h = np.bincount(lab_h.ravel()); sz_h[0] = 0
+                    keyed |= np.isin(lab_h, np.nonzero((sz_h > 0) & (sz_h < O.get("hole_px", 12)))[0])
+                # 12/9 点検 8回目「こはるの髪のふちが点線・二重」：人か緑かで切ると、まざった所がオリーブ色の点や点線になった
+                #   → ふちは「人の色 × すけ具合 ＋ 緑」に分ける（green_unmix.py）。ふちは人の色のままなめらかにすけ、細い毛もとぎれない
+                from green_unmix import unmix
+                img, om = unmix(img, keyed, **O.get("green_unmix", {}))
+                g_ex = img[..., 1] - np.maximum(img[..., 0], img[..., 2])
+                keyed = om > 0.5
             same = (om > 0.99) & (pm > 0.99) & (np.abs(img - base_src).mean(2) < 14) & ~hidden
             # 色：原画（KV の絵）→ 人の層 の色の合わせ方を、そのまま服の絵にかける（12/9 しおりのお風呂上がりの青いパジャマがベージュになった：
             #   新しい絵と原画で同じ所＝顔だけで合わせると、肌の色の合わせ方が服にまで広がった）。顔と髪の色のちがいは下の場所ごとの比で
@@ -651,7 +673,7 @@ def main(cfg_path):
                 sk_e = (sub[..., 0] > 175) & (sub[..., 0] - sub[..., 2] > 40) & (sub[..., 0] > sub[..., 1] + 25) & (om[y0e:y1e, x0e:x1e] > 0.9)
                 sk_e = ndimage.binary_dilation(sk_e, iterations=2)
                 om_s[y0e:y1e, x0e:x1e] = om_s[y0e:y1e, x0e:x1e] * ndimage.gaussian_filter(sk_e.astype(np.float32), 0.5)
-            o_a = soften(om_s, grow=0, blur=0.8)
+            o_a = om_s if O.get("alpha") else soften(om_s, grow=0, blur=0.8)  # 透明で描いた絵のふちはそのまま（ぼかさない）
             ob = int(np.where((om > 0.5).any(1))[0].max())
             pb = int(np.where((pm > 0.5).any(1))[0].max())
             if pb > ob + 1:  # 絵の下のはしが人の層より短いときは、下の行を鏡うつしで机のふちまで
@@ -1077,6 +1099,25 @@ def main(cfg_path):
         look = json.loads((Path(cfg_path).parent / "look.json").read_text(encoding="utf-8"))
         kf = next((O["keep_face"] for O in cfg.get("outfits", []) if O.get("keep_face")), look["keep"][3])
         hair_base.apply(cfg, layers, R["id"], person_src, pm, load_room(cfg["room"]["src"]), look["keep"], kf)
+    # 12/9 しょーくん「呼吸のときにペンタブとかも胎動してしまうくない？」：手と持ち物の行（art.json の breath_line より下）は、
+    #   呼吸しない層 <ID>_LOW に分ける（夜・光のふち・うしろも同じ名前の _LOW_<…>）。呼吸する入れ物はその行を中心にのび、その行で切る（src/wardrobe.js）
+    line = cfg.get("breath_line")
+    if line:
+        from PIL import Image as _ImL
+        for id_ in [R["id"]] + [O["id"] for O in cfg.get("outfits", [])]:
+            for suf in ("", "_NIGHT", "_RIM", "_BACK", "_BACKN"):
+                k = id_ + suf
+                if k not in layers:
+                    continue
+                x0, y0, w0, h0 = layers[k]["anchor"]
+                r = int(line) - y0 - 1  # 1 行重ねる
+                if r <= 0 or r >= h0:
+                    continue
+                arr = np.asarray(_ImL.open(OUT / layers[k]["file"]).convert("RGBA"))
+                kk = id_ + "_LOW" + suf
+                _ImL.fromarray(np.ascontiguousarray(arr[r:]), "RGBA").save(OUT / f"{kk}.png", optimize=True)
+                layers[kk] = {"file": f"{kk}.png", "anchor": [int(x0), int(y0 + r), int(w0), int(h0 - r)]}
+        print(f"手と持ち物の行（{line} 行より下）は呼吸しない層 _LOW に")
     G = glass_box(*glass_alphas)
     for id_, rgb in win_saves:  # 窓の外（春・季節・くもり・雪・夜）：ガラスの外わくだけ
         save(id_, rgb.astype(np.float32), np.ones(ra.shape, np.float32), layers, box=G)

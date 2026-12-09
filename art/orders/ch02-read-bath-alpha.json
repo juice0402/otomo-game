@@ -1,0 +1,29 @@
+{
+  "name": "ch02-read-bath-alpha",
+  "kind": "outfit",
+  "char": "ch02",
+  "date": "2026-12-09",
+  "title": "こはる・ためし：お風呂上がりを、背景が本当に透明な PNG で（アルファチャンネル）",
+  "from": "ch02-read-roomwear-bath",
+  "from_note": "いまのお風呂上がりの1枚の絵（髪を下ろす・顔・服・手・ペンタブはこのまま）",
+  "refs": [],
+  "asset_id": "CH02_READ_BATH_ALPHA",
+  "change": "絵はこのまま、背景の緑だけをなくして、本当に透明な PNG（RGBA・アルファ 0）で出す。市松模様・白・灰・緑などの色をぬらない。人（髪・顔・服・腕・手・ペンタブとペン）は分けずに1枚。机・椅子・床・人の外に落ちるかげは描かない",
+  "check": "PNG にアルファチャンネルがあり、人の外はアルファ 0（市松模様・白・緑の色がない）／髪のふちと毛先がきれいで、緑や白のふち・もやがない／顔・髪型・ペンタブ・位置・大きさは元の絵と同じ",
+  "english": "Keep her exact identity: the same face, facial structure, eye shape, eye colour, eyebrows, nose, mouth, expression, skin tone, apparent age and body proportions, in the same position and at the same size.\n\nEdit this image. Output it as a PNG file with a real alpha channel (RGBA): every pixel that is not part of the character is fully transparent (alpha 0). Do not paint any background colour, white, grey, green or a checkerboard pattern; the transparency must be real transparency in the file. Remove the flat green background completely.\n\nKeep the character as one single, complete illustration: her hair, face, clothes, arms, hands, and the pen tablet and pen she is holding, exactly as they are in this image, with the same hairstyle, pose, position and size. Do not draw a desk, a chair, a floor, a room or any shadow falling outside the character. Keep the hair outline and every lock tip clean and beautiful, softly anti-aliased against the transparency, with no green or white fringe, no halo and no leftover background pixels around the edges.",
+  "avoid": "",
+  "memo": [
+    "12/9 10:50 しょーくん「完成イラストから人物を切り抜く従来の方式を廃止し、Codexの画像生成機能を使用して、最初から背景透過されたキャラクター素材を制作してください」→ 10:57「全部おすすめの方法で一枚試してみて」。この依頼だけ AGENTS.md の「背景は無地の緑」の例外（しょーくんの指示のためし）",
+    "透明にできなかったとき（市松模様や色の背景になったとき）は、そのまま PR にして、作業の報告に1行（Claude が確かめる）"
+  ],
+  "fields": {
+    "label": "お風呂上がり（透明のためし）",
+    "background": "本当の透明（PNG の RGBA・人の外はアルファ 0）。この依頼だけ AGENTS.md の緑の例外。市松模様・白・緑をぬらない",
+    "transparency": "あり：本当のアルファチャンネル（RGBA の PNG）。色で描いた背景・市松模様はだめ",
+    "identity": "none",
+    "locked": "顔・目・表情・髪型・体の形・手・ペンタブとペン・位置・大きさ",
+    "tail": "Keep the same soft, even lighting on the character, with no rim light or glowing edges. Keep the body ending along the same straight line at the bottom, where the desk will cover it. Keep the same canvas size, 1536x1024, with nothing moved, so the character lines up exactly with the original image.",
+    "avoid": "a checkerboard pattern; a white, grey, green or any painted background; green or white fringes or a halo around the hair; a desk, a chair, a floor or a room; a drop shadow; changes to the face, eyes, eyebrows, mouth, expression, hairstyle, hands, the pen tablet or the body shape; thin stray single hairs; broken, interrupted, faded or semi-transparent locks; logos, letters or symbols; ",
+    "check": "顔・目・表情・髪型・手・ペンタブ・位置・大きさは元の絵と同じ／髪の毛束は頭から毛先までとちゅうで切れない／文字・ロゴがない"
+  }
+}

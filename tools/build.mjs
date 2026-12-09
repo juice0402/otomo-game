@@ -103,7 +103,11 @@ const scenes = SCENES.map((f) => {
       const r = part(o.id);
       if (r) s.outfits.list[k] = { ...o, ...r };
       else delete s.outfits.list[k];
+      const low = r && part(`${o.id}_LOW`); // 手と持ち物の行（呼吸しない層・make_layers の breath_line）
+      if (low) s.outfits.list[k].low = low;
     }
+    const baseLow = part(`${s.outfits.on}_LOW`);
+    if (baseLow) s.outfits.low = baseLow;
   }
   return s;
 });

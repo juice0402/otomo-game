@@ -107,10 +107,10 @@ def render(char, wears):
                     pg.evaluate(QUIET)
                 shots[(w, h)] = grab(pg)
                 if h == 12.0:
-                    pg.evaluate("() => { const M = OT.debug.motion, W = OT.debug.wardrobe, el = M ? M.holder.el : OT.debug.st.holders[W.cfg.on].el; el.style.visibility = 'hidden'; if (M && M.canvas) M.canvas.style.visibility = 'hidden'; }")  # 12/9 動きを止めたので motion がないときは人の入れ物
+                    pg.evaluate("() => { const M = OT.debug.motion, W = OT.debug.wardrobe, el = M ? M.holder.el : OT.debug.st.holders[W.cfg.on].el; el.style.visibility = 'hidden'; const S0 = OT.debug.st.holders[W.cfg.on].still; if (S0) S0.style.visibility = 'hidden'; if (M && M.canvas) M.canvas.style.visibility = 'hidden'; }")  # 12/9 動きを止めたので motion がないときは人の入れ物
                     pg.wait_for_timeout(150)
                     rooms[w] = grab(pg)
-                    pg.evaluate("() => { const M = OT.debug.motion, W = OT.debug.wardrobe, el = M ? M.holder.el : OT.debug.st.holders[W.cfg.on].el; el.style.visibility = ''; if (M && M.canvas) M.canvas.style.visibility = ''; }")
+                    pg.evaluate("() => { const M = OT.debug.motion, W = OT.debug.wardrobe, el = M ? M.holder.el : OT.debug.st.holders[W.cfg.on].el; el.style.visibility = ''; const S1 = OT.debug.st.holders[W.cfg.on].still; if (S1) S1.style.visibility = ''; if (M && M.canvas) M.canvas.style.visibility = ''; }")
                     if args.move:
                         for sgn in (1, -1):
                             r = pg.evaluate(MOVE, sgn)

@@ -55,7 +55,8 @@
       "breath": {
         "period": 4.6,
         "scaleX": 1.002,
-        "scaleY": 1.006
+        "scaleY": 1.006,
+        "line": 515
       }
     },
     {

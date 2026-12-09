@@ -592,11 +592,12 @@
     ]
   },
   "hair_from_base": {"hue": 45.5, "lmax": 62, "hmax": 60, "room": true, "reach": 24, "body_gap": 4, "ramp": 8, "part": "ch02-read-hair-2", "whole": "ch02-read-hair-2"},
+  "breath_line": 515,
   "outfits": [
     {
       "id": "CH02_READ_ROOMWEAR",
-      "single": "ch02-read-roomwear-bath",
-      "hood_clean": true,
+      "single": "ch02-read-bath-alpha",
+      "alpha": true,
       "src": "ch02-read-roomwear",
       "below": 440,
       "band": 55,

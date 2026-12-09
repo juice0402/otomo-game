@@ -89,7 +89,8 @@ OT.buildStage = (root, scene) => {
       h.phase = (h.phase + dt / (b.period * (OT.settings.calm ? 1.35 : 1))) % 2;
       const k = still.matches ? 0 : (1 - Math.cos(Math.PI * h.phase)) / 2;
       const j = OT.pose ? OT.pose.body() : 0; // 笑うと肩が小さくはずむ（src/pose.js）
-      h.el.style.transform = `scale(${(1 + (b.scaleX - 1) * k + j * 0.25).toFixed(5)},${(1 + (b.scaleY - 1) * k + j).toFixed(5)})`;
+      const sx = b.line ? 1 : 1 + (b.scaleX - 1) * k + j * 0.25; // 手と持ち物の行で切るときは横にのばさない（切れ目で横にずれない）
+      h.el.style.transform = `scale(${sx.toFixed(5)},${(1 + (b.scaleY - 1) * k + j).toFixed(5)})`;
     }
   };
 
