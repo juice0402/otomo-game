@@ -679,6 +679,63 @@ def main(cfg_path):
                 sk_e = ndimage.binary_dilation(sk_e, iterations=2)
                 om_s[y0e:y1e, x0e:x1e] = om_s[y0e:y1e, x0e:x1e] * ndimage.gaussian_filter(sk_e.astype(np.float32), 0.5)
             o_a = om_s if O.get("alpha") else soften(om_s, grow=0, blur=0.8)  # 透明で描いた絵のふちはそのまま（ぼかさない）
+            w_t = None
+            if O.get("alpha") and O.get("prop_poly", True):
+                # 机に残る持ち物（ペンタブ）は、どの服でも原画の形と色（12/9 しょーくん「タブレットから突出してるこの黒い部分は何？」
+                #   「タブレットの下のほうの縁取りの黒い線がないかも」：Codex はペンタブにふちの線を足して少しずらして描き、原画のペンタブ〔机の手前の層・席をはずしたとき〕とつながらなかった）
+                #   → 原画の人の層の暗い灰色のいちばん大きいかたまり＝ペンタブの左右のふちに直線をあて、角の丸い台形（4 倍で数えたなめらかなふち）を作り、中は原画の色。上にのる指は Codex の絵のまま
+                Yk = 0.3 * person_rgb[..., 0] + 0.59 * person_rgb[..., 1] + 0.11 * person_rgb[..., 2]
+                tab_k = ndimage.binary_opening((Yk < 95) & (person_rgb.max(-1) - person_rgb.min(-1) < 30) & (pm > 0.5), iterations=2)
+                lab_t, n_t = ndimage.label(tab_k)
+                pb0 = int(np.where((pm > 0.5).any(1))[0].max())
+                if n_t:
+                    sz_t = np.bincount(lab_t.ravel()); sz_t[0] = 0
+                    tm = lab_t == sz_t.argmax()
+                    ys_t = np.nonzero(tm.any(1))[0]
+                    tops = [np.nonzero(tm[:, x])[0].min() for x in range(tm.shape[1]) if tm[:, x].any()]
+                    y_t = float(np.percentile(tops, 30))
+                    yr = np.arange(int(y_t) + 12, min(pb0, ys_t.max()) - 1)
+                    xl = np.array([np.nonzero(tm[y])[0].min() for y in yr], float); xr = np.array([np.nonzero(tm[y])[0].max() for y in yr], float)
+                    aL, bL = np.polyfit(yr, xl, 1); aR, bR = np.polyfit(yr, xr + 1, 1)
+                    rad = O.get("prop_radius", 11.0)
+                    x0p, x1p = int(min(bL + aL * y_t, bL + aL * pb0)) - 3, int(max(bR + aR * y_t, bR + aR * pb0)) + 4
+                    y0p, y1p = int(y_t) - 2, pb0 + 1
+                    ss = 4
+                    gy, gx = np.mgrid[y0p * ss:(y1p + 1) * ss, x0p * ss:(x1p + 1) * ss].astype(np.float32)
+                    gy = (gy + 0.5) / ss; gx = (gx + 0.5) / ss
+                    inset = 0.5
+                    XL = aL * gy + bL + inset; XR = aR * gy + bR - inset
+                    ins = (gy >= y_t + inset) & (gx >= XL) & (gx <= XR)
+                    cy = y_t + rad
+                    cxl = aL * cy + bL + inset + rad; cxr = aR * cy + bR - inset - rad
+                    ins &= ~((gy < cy) & (gx < cxl) & ((gx - cxl) ** 2 + (gy - cy) ** 2 > rad ** 2))
+                    ins &= ~((gy < cy) & (gx > cxr) & ((gx - cxr) ** 2 + (gy - cy) ** 2 > rad ** 2))
+                    cov = ins.reshape(y1p - y0p + 1, ss, x1p - x0p + 1, ss).mean((1, 3))
+                    w_t = np.zeros(pm.shape, np.float32); w_t[y0p:y1p + 1, x0p:x1p + 1] = cov
+                    skin_c = (img[..., 0] > 150) & (img[..., 0] - img[..., 2] > 45) & (img[..., 0] > img[..., 1] + 15)
+                    w_t *= 1 - np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(skin_c, iterations=1).astype(np.float32), 0.7) * 1.5, 0, 1)
+                    # 中の色：原画のペンタブの、ふちから 2.5 点より中の色（ふちの原画の服とのまざりを使わない）
+                    deep = ndimage.binary_erosion(cov > 0.99, iterations=3)
+                    deep_f = np.zeros(pm.shape, bool); deep_f[y0p:y1p + 1, x0p:x1p + 1] = deep
+                    deep_f &= tm
+                    _, idx_t = ndimage.distance_transform_edt(~deep_f, return_indices=True)
+                    T_rgb = person_rgb[idx_t[0], idx_t[1]]
+                    T_rgb = np.where(deep_f[..., None], person_rgb, T_rgb)
+                    # 外の 5 点以内に残った Codex のふちの線（暗い所）は、となりの服の色に
+                    polyf = np.zeros(pm.shape, bool); polyf[y0p:y1p + 1, x0p:x1p + 1] = cov > 0.02
+                    d_out = ndimage.distance_transform_edt(~polyf)
+                    lum_o = 0.3 * o_rgb[..., 0] + 0.59 * o_rgb[..., 1] + 0.11 * o_rgb[..., 2]
+                    ring_t = (d_out > 0) & (d_out <= 6) & (lum_o < 140) & ~skin_c & (o_a > 0.3) & (yy >= y_t - 3)
+                    good_t = (o_a > 0.5) & ~ring_t & (d_out > 1) & ((lum_o >= 140) | (d_out > 6))
+                    if ring_t.any() and good_t.any():  # まわりの服の色をぼかしてうめる（いちばん近い1点だと のこぎりの歯になった）
+                        gw = ndimage.gaussian_filter(good_t.astype(np.float32), 2.5)
+                        fillc = np.stack([ndimage.gaussian_filter(o_rgb[..., c] * good_t, 2.5) for c in range(3)], -1) / np.maximum(gw, 1e-4)[..., None]
+                        _, idx_g = ndimage.distance_transform_edt(~good_t, return_indices=True)
+                        fillc = np.where((gw > 0.02)[..., None], fillc, o_rgb[idx_g[0], idx_g[1]])
+                        o_rgb = np.where(ring_t[..., None], fillc, o_rgb)
+                    o_rgb = T_rgb * w_t[..., None] + o_rgb * (1 - w_t[..., None])
+                    o_a = np.maximum(o_a, w_t)
+                    print(f"  {O['id']}：ペンタブは原画の形と色（上 {y_t:.1f} 行・左 {aL:.3f}y+{bL:.1f}・右 {aR:.3f}y+{bR:.1f}・ふちの線 {int(ring_t.sum())} 点）")
             ob = int(np.where((om > 0.5).any(1))[0].max())
             pb = int(np.where((pm > 0.5).any(1))[0].max())
             if pb > ob + 1 and O.get("alpha"):  # 透明で描いた絵の下のはし（12/9 しょーくん「縁取り線が途中で消えてる・結合部分に黒い線」）：
@@ -686,15 +743,23 @@ def main(cfg_path):
                 # → 下のふちの暗い行（3 行）は使わない。すけ具合はその上の行をまっすぐのばし（たての線がまっすぐつづく）、色はその上の行の鏡うつし（布の目がのびない）
                 #   持ち物（ペンタブなど暗い灰色の所）は原画の人の層のまま（原画の持ち物は机の手前の層へまっすぐつづく。鏡うつしだと ふちが「く」の字に折れた）
                 a0 = ob - 3
-                Yk = 0.3 * person_rgb[..., 0] + 0.59 * person_rgb[..., 1] + 0.11 * person_rgb[..., 2]
-                tab = (Yk < 95) & (person_rgb.max(-1) - person_rgb.min(-1) < 30) & (pm > 0.5)
-                tab = ndimage.binary_opening(tab, iterations=2)
-                m0 = o_a[a0] > 0.5  # その行の人のふち（外から 4 点）は、色もまっすぐのばす（そでのふちの線がつづく）
-                edge0 = (m0 & ~ndimage.binary_erosion(m0, structure=np.ones(9, bool))) | ((o_a[a0] > 0.03) & ~m0)
+                wt0 = w_t[a0] if w_t is not None else np.zeros(pm.shape[1], np.float32)
+                m0 = (o_a[a0] > 0.5) & (wt0 < 0.5)  # その行の人のふち（外から 4 点）は、色もまっすぐのばす（そでのふちの線がつづく）
+                edge0 = (m0 & ~ndimage.binary_erosion(m0, structure=np.ones(9, bool))) | ((o_a[a0] > 0.03) & (o_a[a0] <= 0.5))
+                tcol = wt0 > 0.02
+                if tcol.any():  # ペンタブだった列の「服の色」：となりの服の色を横にのばす（台形が下で細くなる所に、ペンタブの暗い色や すき間が出ないように）
+                    _, ix_c = ndimage.distance_transform_edt(tcol, return_indices=True)
                 for r in range(a0 + 1, pb + 1):
                     row = np.where(edge0[:, None], o_rgb[a0], o_rgb[max(2 * a0 - r, 0)])
-                    o_rgb[r] = np.where(tab[r][:, None], person_rgb[r], row)
-                    o_a[r] = np.where(tab[r], pm[r], o_a[a0])
+                    ar = o_a[a0].copy()
+                    if tcol.any():
+                        row = np.where(tcol[:, None], row[ix_c[0]], row)
+                        ar = np.where(tcol, ar[ix_c[0]], ar)
+                    if w_t is not None:
+                        row = T_rgb[r] * w_t[r][:, None] + row * (1 - w_t[r][:, None])
+                        ar = np.maximum(ar, w_t[r])
+                    o_rgb[r] = row
+                    o_a[r] = ar
             elif pb > ob + 1:  # 絵の下のはしが人の層より短いときは、下の行を鏡うつしで机のふちまで
                 a0 = ob - 2
                 for r in range(a0 + 1, pb + 1):
