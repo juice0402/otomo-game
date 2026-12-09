@@ -639,6 +639,34 @@ def main(cfg_path):
             if ov_eye.any():
                 ring = ndimage.binary_dilation(ov_eye, iterations=O.get("eye_pad", 5)) & (pm > 0.99) & (om > 0.99)
                 FMq = np.maximum(FMq, np.clip(ndimage.gaussian_filter(ring.astype(np.float32), 1.2) * 1.4, 0, 1) * (pm > 0.99) * (om > 0.99))
+            if O.get("alpha"):
+                # 12/9 点検（作っていないエージェント）「髪に横の色の段」「夏のブラウスにピンクのまだら」：原画（KV）への色合わせ
+                #   （全体・髪・頭より下の肌・緑がかった所）が、透明で描いた絵の色をよごしていた
+                #   → 透明の絵は Codex の色のまま。原画の目と口（表情の差分）がのる所のまわり（face_zone 点）だけ、色を原画に寄せる（ぼかしてなじませる）
+                mq0 = mq & (np.abs(img - person_rgb).mean(2) < O.get("local_diff", 60)) & skinish(img) & skinish(person_rgb)  # 比は肌どうしだけ（髪と肌の組で顔が緑がかった）
+                lr0 = np.clip(np.log(np.maximum(person_rgb, 1) / np.maximum(img, 1)), -0.5, 0.5) * mq0[..., None]
+                w0 = ndimage.gaussian_filter(mq0.astype(np.float32), sg)
+                w0b = ndimage.gaussian_filter(mq0.astype(np.float32), sg * 4)
+                f_s = np.stack([ndimage.gaussian_filter(lr0[..., c], sg) for c in range(3)], -1) / np.maximum(w0, 1e-4)[..., None]
+                f_b = np.stack([ndimage.gaussian_filter(lr0[..., c], sg * 4) for c in range(3)], -1) / np.maximum(w0b, 1e-4)[..., None]
+                t0 = np.clip(w0 / 0.15, 0, 1)[..., None]
+                # 色を寄せるのは顔（頭の行の、髪でない所＝肌・ハイライト・耳）だけ。首で少しずつ Codex の色に戻す（face_fade 行）
+                #   （12/9 点検：目と口のまわりの肌だけ寄せると、寄せない所〔おでこ・鼻のハイライト〕が白い点や筋に見え、
+                #    前髪にもかけると一束だけ灰緑になった）。比は大きくぼかした1つの場（まだらにしない）
+                lum_c = 0.3 * img[..., 0] + 0.59 * img[..., 1] + 0.11 * img[..., 2]
+                hairy = lambda c, l: (l >= 55) & (l < 150) & (c[..., 0] - c[..., 1] > 12) & (c[..., 2] < c[..., 1] + 10)
+                kvf = ndimage.binary_dilation(hair_base.kv_face_mask(person_rgb, pm, seeds=seeds), iterations=10)  # 原画の顔のまわりだけ（明るい茶色の髪〔こはる〕を肌とみなさない）
+                face_m = ndimage.binary_fill_holes(ndimage.binary_closing(skinish(img) & (om > 0.5) & kvf, iterations=3)) & ~hairy(img, lum_c)  # 肌とそれにかこまれた所（目・鼻のハイライト）。服はさわらない
+                rows_w = np.clip((kfq + O.get("face_fade", 50) - yy) / O.get("face_fade", 50), 0, 1)
+                zw = (np.clip(ndimage.gaussian_filter(face_m.astype(np.float32), 1.0), 0, 1) * rows_w)[..., None]
+                o_rgb = np.clip(img * np.exp(f_b * zw), 0, 255)
+                # 原画の顔をのせる所でも、原画が肌で Codex の絵が髪（またはその逆）の所はのせない（12/9 点検「しおりのお風呂上がりの
+                #   右の眉の上にクリーム色の筋」：ピンでとめた前髪の上に原画のおでこがのっていた）。差分がぬる所そのもの（ov）はのせる
+                lum_k = 0.3 * person_rgb[..., 0] + 0.59 * person_rgb[..., 1] + 0.11 * person_rgb[..., 2]
+                skinny = lambda c, l: (l >= 165) & (c[..., 0] > c[..., 2] + 25)
+                clash = (hairy(img, lum_c) & skinny(person_rgb, lum_k)) | (skinny(img, lum_c) & hairy(person_rgb, lum_k))
+                clash = ndimage.binary_dilation(clash, iterations=1) & ~ndimage.binary_dilation(ov, iterations=1)
+                FMq = FMq * np.clip(1 - ndimage.gaussian_filter(clash.astype(np.float32), 1.0) * 1.5, 0, 1)
             o_rgb = person_rgb * FMq[..., None] + o_rgb * (1 - FMq[..., None])
             # ほほの下（フードがあった所）に Codex が描いた、緑がすけた暗いかげ（オリーブ色）は背景にする（白いもやに見えた）。毛（赤茶）は残す
             lum_s = 0.3 * img[..., 0] + 0.59 * img[..., 1] + 0.11 * img[..., 2]
@@ -771,7 +799,7 @@ def main(cfg_path):
             print(f"  {O['id']}：1枚の絵 {O['single']}（色合わせ {int(same.sum())} 点・緑がかった所 {int((gq > 0.5).sum())} 点・原画のままの顔 {int((FMq > 0.5).sum())} 点）")
             # 浮いた毛のかけら（人とつながらない小さなこい所・Codex の絵の毛先のちぎれ）は消す（関門の 1b と同じ見方）
             lab_f, n_f = ndimage.label(o_a > 0.3, structure=np.ones((3, 3)))
-            if n_f:
+            if n_f and not O.get("alpha"):  # 透明の絵は取りこむときに小さな点だけ消した（ここで消すと、うすい所でつながる毛先が欠けてギザギザになった・12/9 点検）
                 sz_f = np.bincount(lab_f.ravel()); sz_f[0] = 0
                 body_f = ndimage.binary_dilation(np.isin(lab_f, np.nonzero(sz_f >= 2000)[0]), iterations=2)
                 frag_f = (lab_f > 0) & ~body_f

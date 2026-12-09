@@ -11,6 +11,8 @@
     "light_add.dir：部屋がちがって窓が左にあれば向きを変える（同じ部屋ならそのまま）"
   ],
   "kv": "ch03-spring-kv-b7",
+  "breath_line": 630,
+  "breath_line_about": "12/9 しょーくん「ペンタブとかも胎動してしまう」：ノートパソコンより下（手とうで）は呼吸しない（_LOW 層）",
   "props": [
     {
       "id": "BG03_PROP_LAPTOP",
@@ -471,11 +473,12 @@
     ]
   },
   "outfits": [
-    {"id": "CH03_READ_SUMMER", "src": "ch03-read-summer", "single": "ch03-read-summer", "below": 392, "keep_face": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9},
-    {"id": "CH03_READ_AUTUMN", "src": "ch03-read-autumn", "single": "ch03-read-autumn", "below": 392, "keep_face": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9},
-    {"id": "CH03_READ_WINTER", "src": "ch03-read-winter", "single": "ch03-read-winter", "below": 392, "keep_face": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9},
-    {"id": "CH03_READ_ROOMWEAR", "src": "ch03-read-roomwear", "single": "ch03-read-roomwear-bath", "below": 392, "keep_face": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9},
-    { "id": "CH03_READ_HOLIDAY", "src": "ch03-read-holiday", "single": "ch03-read-holiday", "below": 392, "band": 14, "keep_face": 392 }
+    {"id": "CH03_READ_SPRING", "src": "ch03-read-base-4bd", "single": "ch03-read-spring-alpha", "below": 392, "keep_face": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9, "alpha": true},
+    {"id": "CH03_READ_SUMMER", "src": "ch03-read-summer", "single": "ch03-read-summer-alpha", "below": 392, "keep_face": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9, "alpha": true},
+    {"id": "CH03_READ_AUTUMN", "src": "ch03-read-autumn", "single": "ch03-read-autumn-alpha", "below": 392, "keep_face": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9, "alpha": true},
+    {"id": "CH03_READ_WINTER", "src": "ch03-read-winter", "single": "ch03-read-winter-alpha", "below": 392, "keep_face": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9, "alpha": true},
+    {"id": "CH03_READ_ROOMWEAR", "src": "ch03-read-roomwear", "single": "ch03-read-bath-alpha", "below": 392, "keep_face": 392, "band": 14, "strands": true, "hair_gb": -14, "loose_rg": 8, "tips_rg": 15, "tips_gb": 0, "strands_lo": 130, "tips_near": 9, "alpha": true},
+    {"id": "CH03_READ_HOLIDAY", "src": "ch03-read-holiday", "single": "ch03-read-holiday-alpha", "below": 392, "band": 14, "keep_face": 392, "alpha": true}
   ],
   "motion": {
     "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）",

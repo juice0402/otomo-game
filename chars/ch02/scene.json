@@ -579,6 +579,11 @@
     "_note": "服（src/wardrobe.js）。base＝いつもの服（人の層そのまま）。ほかは人の層と同じ入れ物に重ねる1枚（夜の版は <ID>_NIGHT）。when＝着る時間（after_bath＝お風呂のあとから朝の身じたくまで）・season＝その季節の昼の服（季節の絵ができたら）。絵がまだない服はビルドがとばす",
     "on": "CH02_READ_BASE",
     "list": {
+      "spring": {
+        "id": "CH02_READ_SPRING",
+        "label": "いつもの服（透明の絵）",
+        "season": "spring"
+      },
       "holiday": {
         "id": "CH02_READ_HOLIDAY",
         "label": "休みの日の服（ポニーテール）",

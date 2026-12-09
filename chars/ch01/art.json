@@ -1,6 +1,8 @@
 {
   "about": "しおり・春の午後の絵の作り方（tools/art/make_layers.py が読む）。座標はすべて KV（1536×1024）の上。書き方と測り方は docs/art-pipeline.md",
   "kv": "ch01-spring-kv3a",
+  "breath_line": 545,
+  "breath_line_about": "12/9 しょーくん「ペンタブとかも胎動してしまう」：本より下（本と手）は呼吸しない（_LOW 層）",
   "props": [
     {
       "id": "BG01_PROP_MUG",
@@ -69,11 +71,12 @@
   },
   "hair_from_base": {"hue": 45.5, "lmax": 52, "hmax": 62, "cmax": 21, "room": false, "reach": 24, "body_gap": 4, "ramp": 8},
   "outfits": [
-    { "id": "CH01_READ_ROOMWEAR", "src": "ch01-read-roomwear2", "single": "ch01-read-roomwear-bath", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8 },
-    { "id": "CH01_READ_SUMMER", "src": "ch01-read-summer2", "single": "ch01-read-summer2", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8 },
-    { "id": "CH01_READ_AUTUMN", "src": "ch01-read-autumn2", "single": "ch01-read-autumn2", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8 },
-    { "id": "CH01_READ_WINTER", "src": "ch01-read-winter2", "single": "ch01-read-winter2", "below": 404, "keep_face": 421, "band": 34, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8 },
-    { "id": "CH01_READ_HOLIDAY", "src": "ch01-read-holiday", "single": "ch01-read-holiday", "below": 400, "keep_face": 421 }
+    {"id": "CH01_READ_SPRING", "src": "ch01-read-base2", "single": "ch01-read-spring-alpha", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},
+    {"id": "CH01_READ_ROOMWEAR", "src": "ch01-read-roomwear2", "single": "ch01-read-bath-alpha", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},
+    {"id": "CH01_READ_SUMMER", "src": "ch01-read-summer2", "single": "ch01-read-summer-alpha", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},
+    {"id": "CH01_READ_AUTUMN", "src": "ch01-read-autumn2", "single": "ch01-read-autumn-alpha", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},
+    {"id": "CH01_READ_WINTER", "src": "ch01-read-winter2", "single": "ch01-read-winter-alpha", "below": 404, "keep_face": 421, "band": 34, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},
+    {"id": "CH01_READ_HOLIDAY", "src": "ch01-read-holiday", "single": "ch01-read-holiday-alpha", "below": 400, "keep_face": 421, "alpha": true}
   ],
   "motion": { "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）", "hair_below": 452, "hair_tail": 20, "hair_lum": 150, "chin": 412, "neck": [400, 455], "spill": 4, "soft": 3.0, "sway_rows": [240, 448], "still": [[780, 262, 975, 410]] },
   "web": { "quality": 86, "alpha_quality": 90, "lossless": ["_SHADOW"], "hq": ["CH01_"], "hq_quality": 96, "lo": ["BG01_WINDOW_"], "lo_scale": 0.75, "lo_quality": 75 },

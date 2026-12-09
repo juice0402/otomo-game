@@ -596,6 +596,7 @@
   "hair_from_base": {"hue": 45.5, "lmax": 62, "hmax": 60, "room": true, "reach": 24, "body_gap": 4, "ramp": 8, "part": "ch02-read-hair-2", "whole": "ch02-read-hair-2"},
   "breath_line": 515,
   "outfits": [
+    {"id": "CH02_READ_SPRING", "single": "ch02-read-spring-alpha", "src": "ch02-read-base", "below": 440, "band": 55, "keep_face": 436, "strands": true, "unmix": {"boxes": [{"rows": [330, 520], "x": [600, 800]}, {"rows": [385, 452], "x": [866, 942]}], "neckline": false}, "alpha": true},
     {
       "id": "CH02_READ_ROOMWEAR",
       "single": "ch02-read-bath-alpha-3",
@@ -613,68 +614,10 @@
         "neckline": false
       }
     },
-    {
-      "id": "CH02_READ_SUMMER",
-      "single": "ch02-read-summer-hair",
-      "hood_clean": true,
-      "erase": [[736, 370, 758, 392]],
-      "erase_hair": [[740, 380, 800, 435]],
-      "src": "ch02-read-summer",
-      "below": 440,
-      "band": 55,
-      "keep_face": 436,
-      "strands": true,
-      "unmix": {
-        "boxes": [
-          {"rows": [330, 520], "x": [600, 800]},
-          {"rows": [385, 452], "x": [866, 942]}
-        ],
-        "neckline": false
-      }
-    },
-    {
-      "id": "CH02_READ_AUTUMN",
-      "single": "ch02-read-autumn-hair",
-      "hood_clean": true,
-      "src": "ch02-read-autumn",
-      "below": 440,
-      "band": 55,
-      "keep_face": 436,
-      "strands": true,
-      "unmix": {
-        "boxes": [
-          {"rows": [330, 520], "x": [600, 800]},
-          {"rows": [385, 452], "x": [866, 942]}
-        ],
-        "neckline": false
-      }
-    },
-    {
-      "id": "CH02_READ_WINTER",
-      "single": "ch02-read-winter-hair",
-      "hood_clean": true,
-      "erase": [[726, 384, 764, 406]],
-      "src": "ch02-read-winter",
-      "below": 440,
-      "band": 55,
-      "keep_face": 436,
-      "strands": true,
-      "unmix": {
-        "boxes": [
-          {"rows": [330, 520], "x": [600, 800]},
-          {"rows": [385, 452], "x": [866, 942]}
-        ],
-        "neckline": false
-      }
-    },
-    {
-      "id": "CH02_READ_HOLIDAY",
-      "src": "ch02-read-holiday",
-      "single": "ch02-read-holiday",
-      "below": 440,
-      "band": 55,
-      "keep_face": 436
-    }
+    {"id": "CH02_READ_SUMMER", "single": "ch02-read-summer-alpha", "src": "ch02-read-summer", "below": 440, "band": 55, "keep_face": 436, "strands": true, "unmix": {"boxes": [{"rows": [330, 520], "x": [600, 800]}, {"rows": [385, 452], "x": [866, 942]}], "neckline": false}, "alpha": true},
+    {"id": "CH02_READ_AUTUMN", "single": "ch02-read-autumn-alpha", "src": "ch02-read-autumn", "below": 440, "band": 55, "keep_face": 436, "strands": true, "unmix": {"boxes": [{"rows": [330, 520], "x": [600, 800]}, {"rows": [385, 452], "x": [866, 942]}], "neckline": false}, "alpha": true},
+    {"id": "CH02_READ_WINTER", "single": "ch02-read-winter-alpha", "src": "ch02-read-winter", "below": 440, "band": 55, "keep_face": 436, "strands": true, "unmix": {"boxes": [{"rows": [330, 520], "x": [600, 800]}, {"rows": [385, 452], "x": [866, 942]}], "neckline": false}, "alpha": true},
+    {"id": "CH02_READ_HOLIDAY", "src": "ch02-read-holiday", "single": "ch02-read-holiday-alpha", "below": 440, "band": 55, "keep_face": 436, "alpha": true}
   ],
   "motion": {
     "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）",
