@@ -514,8 +514,9 @@
       },
       {
         "id": "CH02_READ_SHY_EYES",
+        "keep_hair": false,
         "fit": "around",
-        "src": "ch02-read-shy",
+        "src": "ch02-read-shy-2",
         "shape": [
           "open",
           "cheeks"
@@ -546,7 +547,7 @@
       },
       {
         "id": "CH02_READ_SHY_MOUTH",
-        "src": "ch02-read-shy",
+        "src": "ch02-read-shy-2",
         "shape": "mouth",
         "shift": [
           1.5,
