@@ -316,7 +316,11 @@
         336
       ]
     ],
+    "eye_zone": "eye_zone",
+    "ink_refs": ["CH03_READ_BLINK_03", "CH03_READ_LAUGH_EYES"],
+    "eye_zone_about": "12/9 20:17 しょーくん「髪の毛の部分に残ってることない？」：原画の目の線（上のまつげ・二重の線・目じりのはね）をさがす所。ink_refs（閉じた目の絵）で明るく原画で暗い所を、どの表情でも元の絵でぬりかえる",
     "shapes": {
+      "eye_zone": {"on": "eyes", "pad": 26, "up": 34, "down": 26},
       "eyes_inside": {
         "on": "eyes",
         "pad": 4,
@@ -349,7 +353,7 @@
       },
       "open_wide": {
         "on": "eyes",
-        "pad": 14,
+        "pad": [24, 14],
         "up": [
           20,
           22
@@ -359,6 +363,13 @@
           18
         ],
         "about": "12/9 17:24 しょーくん「あおいも、表情が変わった時に目尻だけ残留してる」：原画の目じりのはね（髪の束のそば）までおおう"
+      },
+      "closed_wide": {
+        "on": "eyes",
+        "pad": [24, 14],
+        "up": [20, 22],
+        "down": [22, 25],
+        "about": "12/9 20:17 しょーくん「髪の毛の部分に残ってることない？」：左目は原画の目じりのまつげが髪のすきままでのびている → 左だけ広く"
       },
       "mouth": {
         "on": "mouth",
@@ -460,9 +471,9 @@
         "id": "CH03_READ_SHY_EYES",
         "keep_hair": false,
         "src": "ch03-read-shy",
-        "shape": ["closed", "cheeks"],
+        "shape": ["closed_wide", "cheeks"],
         "no_hair_in": "closed",
-        "eye_core": "open_wide",
+        "eye_core": "closed_wide",
         "eyes_in_src": {"left": [[774.2, 285.25], [808.2, 282.25]], "right": [[858.7, 260.4], [908.7, 253.4]]}
       },
       {

@@ -1170,6 +1170,30 @@ def main(cfg_path):
                     for i, c in enumerate(eyes)]
 
         kv_eyes = np.maximum.reduce(shapes("eyes_inside"))  # KV の目の中（ここは髪の束として残さない）
+        # 12/9 20:17 しょーくん「髪の毛の部分に残ってることない？」：原画の開いた目の線（上のまつげ・二重の線・目じりのはね）が、
+        #   形の外や髪のすきまに残っていた → 原画で暗く、閉じた目の絵（ink_refs）ではどれも明るい所＝原画の目の線（kv_ink）として、
+        #   どの表情でも元の絵でぬりかえる。さがすのは face.eye_zone の中だけ
+        kv_ink = kv_ink_soft = None
+        if F.get("eye_zone"):
+            from lib import load as _load, warp as _warp
+            zone = np.maximum.reduce(shapes(F["eye_zone"])) > 0.05
+            Lk = kv.mean(2)
+            skin_l = np.median(Lk[zone & (Lk > 175)])
+            ink = zone & (Lk < skin_l - 35)
+            for part in F["parts"]:
+                if part["id"] not in F.get("ink_refs", []):
+                    continue
+                Mr, tr = np.eye(2), part.get("shift", (0.0, 0.0))
+                if "eyes_in_src" in part:
+                    Mr, tr = similarity(part["eyes_in_src"]["left"] + part["eyes_in_src"]["right"], eyes[0] + eyes[1])
+                ink &= _warp(_load(part["src"]), Mr, np.asarray(tr, float)).mean(2) > skin_l - 25
+            lab_i, n_i = ndimage.label(ink, structure=np.ones((3, 3)))
+            if n_i:
+                sz = ndimage.sum(ink, lab_i, range(1, n_i + 1))
+                ink = np.isin(lab_i, 1 + np.nonzero(sz >= 4)[0])
+            kv_ink = ndimage.binary_dilation(ink, iterations=2)
+            kv_ink_soft = np.clip(ndimage.gaussian_filter(kv_ink.astype(np.float32), 0.8) * 1.5, 0, 1)
+            print(f"原画の目の線 {int(ink.sum())} 点")
         night = tint(R["night"]["tint"]) if R.get("night") else None  # 差分の夜の版にも人と同じ色
         for part in F["parts"]:
             if not has(part["src"]):
@@ -1186,9 +1210,15 @@ def main(cfg_path):
             inside = np.maximum.reduce(shapes(part["no_hair_in"])) if "no_hair_in" in part else kv_eyes
             hair = hair_near(kv, np.maximum.reduce(regions) > 0.001, inside) if on_eyes and part.get("keep_hair", True) else None
             core = np.maximum.reduce(shapes(part["eye_core"])) if "eye_core" in part else None  # 目とまつげの所（この外の元の絵の前髪は使わない）
+            force = None
+            if on_eyes and kv_ink is not None:  # 原画の目の線（ink）は、どの表情でも元の絵でぬりかえる（髪の束として残さない）
+                regions = list(regions) + [kv_ink_soft]
+                force = kv_ink_soft
+                if hair is not None:
+                    hair = hair_near(kv, np.maximum.reduce(regions) > 0.001, np.maximum(inside, kv_ink_soft))
             feature_patch(kv, layers, part["src"], part["id"], regions, M, t, keep_hair=hair, specks=part.get("specks", ()), night=night,
                           tint_regions=tints, eye_core=core, sharp=R.get("sharp"),
-                          fit_skip=kv_eyes if part.get("fit") == "around" else None)
+                          fit_skip=kv_eyes if part.get("fit") == "around" else None, force=force)
 
         # 12/9 しょーくん「背景をぶつぎってない？」：目のまわりの差分が顔の外（ほほの横＝原画ではフードや髪・ほかの服では部屋）までぬっていて、
         # ほかの服の上で四角く切れて見えた → 差分（昼と夜）は原画の顔の中（肌のかたまり＋りんかく 2 点）だけにする
@@ -1197,6 +1227,8 @@ def main(cfg_path):
         fm = hair_base.kv_face_mask(person_rgb, pm, seeds=eyes[0] + eyes[1] + F["mouth"])
         # 目と口の形（頬の赤みの形はのぞく）は、肌のかたまりからはみ出しても入れる（目じりが顔のふちにかかるキャラ＝こはるの左目）
         own = [n for part in F["parts"] for n in (part["shape"] if isinstance(part["shape"], list) else [part["shape"]]) if not F["shapes"][n].get("tint")]
+        if F.get("eye_zone"):
+            own.append(F["eye_zone"])
         if own:
             fm |= np.maximum.reduce(shapes(sorted(set(own)))) > 0.3
         fm_s = np.clip(ndimage.gaussian_filter(fm.astype(np.float32), 0.8), 0, 1)

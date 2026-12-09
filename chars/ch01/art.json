@@ -45,7 +45,11 @@
   "face": {
     "eyes": { "left": [[798, 318], [846, 321]], "right": [[897, 300], [950, 287.5]] },
     "mouth": [[874.5, 383], [918, 374]],
+    "eye_zone": "eye_zone",
+    "ink_refs": ["CH01_READ_BLINK_03", "CH01_READ_LAUGH_EYES"],
+    "eye_zone_about": "12/9 20:17 しょーくん「髪の毛の部分に残ってることない？」：原画の目の線（上のまつげ・二重の線・目じりのはね）をさがす所。ink_refs（閉じた目の絵）で明るく原画で暗い所を、どの表情でも元の絵でぬりかえる",
     "shapes": {
+      "eye_zone": {"on": "eyes", "pad": 26, "up": 34, "down": 26},
       "eyes_inside": { "on": "eyes", "pad": 3, "up": 9, "down": [13, 17] },
       "blink": { "on": "eyes", "pad": 5, "up": 12, "down": [15, 19] },
       "open": { "on": "eyes", "pad": 5, "up": [16, 20], "down": [14, 18] },
@@ -66,7 +70,7 @@
       { "id": "CH01_READ_SHY_EYES", "src": "ch01-read-shy", "shape": ["open", "cheeks"], "eye_core": "lashes", "eyes_in_src": { "left": [[797.75, 322.5], [845.75, 325.5]], "right": [[898.5, 306.25], [951.5, 293.75]] } },
       { "id": "CH01_READ_SHY_MOUTH", "src": "ch01-read-shy", "shape": "mouth", "shift": [0.0, -3.0] },
       { "id": "CH01_READ_LAUGH_EYES",
-        "specks": [[916, 296, 924, 303]], "src": "ch01-read-laugh", "shape": ["blink_big", "cheeks"], "eye_core": "blink_big", "no_hair_in": "blink_big", "eyes_in_src": { "left": [[798.25, 319.5], [846.25, 322.5]], "right": [[899.5, 300.25], [952.5, 287.75]] } },
+        "specks": [[918, 298, 923, 302], [825, 322, 830, 326]], "src": "ch01-read-laugh", "shape": ["blink_big", "cheeks"], "eye_core": "blink_big", "no_hair_in": "blink_big", "eyes_in_src": { "left": [[798.25, 319.5], [846.25, 322.5]], "right": [[899.5, 300.25], [952.5, 287.75]] } },
       { "id": "CH01_READ_LAUGH_MOUTH", "src": "ch01-read-laugh", "shape": "mouth_open" }
     ]
   },

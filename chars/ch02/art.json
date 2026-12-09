@@ -331,7 +331,11 @@
         388
       ]
     ],
+    "eye_zone": "eye_zone",
+    "ink_refs": ["CH02_READ_BLINK_03", "CH02_READ_LAUGH_EYES"],
+    "eye_zone_about": "12/9 20:17 しょーくん「髪の毛の部分に残ってることない？」：原画の目の線（上のまつげ・二重の線・目じりのはね）をさがす所。ink_refs（閉じた目の絵）で明るく原画で暗い所を、どの表情でも元の絵でぬりかえる",
     "shapes": {
+      "eye_zone": {"on": "eyes", "pad": 26, "up": 34, "down": 26},
       "eyes_inside": {
         "on": "eyes",
         "pad": 3,

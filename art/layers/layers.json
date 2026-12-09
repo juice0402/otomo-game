@@ -366,36 +366,36 @@
       "file": "CH01_READ_BLINK_02.png",
       "anchor": [
         794,
-        280,
+        279,
         162,
-        55
+        56
       ]
     },
     "CH01_READ_BLINK_02_NIGHT": {
       "file": "CH01_READ_BLINK_02_NIGHT.png",
       "anchor": [
         794,
-        280,
+        279,
         162,
-        55
+        56
       ]
     },
     "CH01_READ_BLINK_03": {
       "file": "CH01_READ_BLINK_03.png",
       "anchor": [
         794,
-        280,
+        279,
         162,
-        55
+        56
       ]
     },
     "CH01_READ_BLINK_03_NIGHT": {
       "file": "CH01_READ_BLINK_03_NIGHT.png",
       "anchor": [
         794,
-        280,
+        279,
         162,
-        55
+        56
       ]
     },
     "CH01_READ_LOOK_EYES": {
@@ -404,7 +404,7 @@
         794,
         273,
         162,
-        61
+        62
       ]
     },
     "CH01_READ_LOOK_EYES_NIGHT": {
@@ -413,7 +413,7 @@
         794,
         273,
         162,
-        61
+        62
       ]
     },
     "CH01_READ_LOOK_MOUTH": {
@@ -834,36 +834,36 @@
       "file": "CH02_READ_BLINK_02.png",
       "anchor": [
         724,
-        294,
+        270,
         168,
-        57
+        81
       ]
     },
     "CH02_READ_BLINK_02_NIGHT": {
       "file": "CH02_READ_BLINK_02_NIGHT.png",
       "anchor": [
         724,
-        294,
+        270,
         168,
-        57
+        81
       ]
     },
     "CH02_READ_BLINK_03": {
       "file": "CH02_READ_BLINK_03.png",
       "anchor": [
         724,
-        294,
+        270,
         168,
-        57
+        81
       ]
     },
     "CH02_READ_BLINK_03_NIGHT": {
       "file": "CH02_READ_BLINK_03_NIGHT.png",
       "anchor": [
         724,
-        294,
+        270,
         168,
-        57
+        81
       ]
     },
     "BG02_WINDOW_NIGHT": {
@@ -897,18 +897,18 @@
       "file": "CH02_READ_LOOK_EYES.png",
       "anchor": [
         724,
-        288,
+        270,
         168,
-        62
+        80
       ]
     },
     "CH02_READ_LOOK_EYES_NIGHT": {
       "file": "CH02_READ_LOOK_EYES_NIGHT.png",
       "anchor": [
         724,
-        288,
+        270,
         168,
-        62
+        80
       ]
     },
     "CH02_READ_LOOK_MOUTH": {
@@ -960,18 +960,18 @@
       "file": "CH02_READ_SOFT_EYES.png",
       "anchor": [
         724,
-        288,
+        270,
         168,
-        97
+        115
       ]
     },
     "CH02_READ_SOFT_EYES_NIGHT": {
       "file": "CH02_READ_SOFT_EYES_NIGHT.png",
       "anchor": [
         724,
-        288,
+        270,
         168,
-        97
+        115
       ]
     },
     "CH02_READ_SOFT_MOUTH": {
@@ -996,18 +996,18 @@
       "file": "CH02_READ_SHY_EYES.png",
       "anchor": [
         723,
-        279,
+        270,
         169,
-        106
+        115
       ]
     },
     "CH02_READ_SHY_EYES_NIGHT": {
       "file": "CH02_READ_SHY_EYES_NIGHT.png",
       "anchor": [
         723,
-        279,
+        270,
         169,
-        106
+        115
       ]
     },
     "CH02_READ_SHY_MOUTH": {
@@ -1032,18 +1032,18 @@
       "file": "CH02_READ_LAUGH_EYES.png",
       "anchor": [
         724,
-        287,
+        270,
         168,
-        98
+        115
       ]
     },
     "CH02_READ_LAUGH_EYES_NIGHT": {
       "file": "CH02_READ_LAUGH_EYES_NIGHT.png",
       "anchor": [
         724,
-        287,
+        270,
         168,
-        98
+        115
       ]
     },
     "CH02_READ_LAUGH_MOUTH": {
@@ -1518,54 +1518,54 @@
       "file": "CH03_READ_BLINK_02.png",
       "anchor": [
         763,
-        233,
-        161,
-        71
+        226,
+        162,
+        78
       ]
     },
     "CH03_READ_BLINK_02_NIGHT": {
       "file": "CH03_READ_BLINK_02_NIGHT.png",
       "anchor": [
         763,
-        233,
-        161,
-        71
+        226,
+        162,
+        78
       ]
     },
     "CH03_READ_BLINK_03": {
       "file": "CH03_READ_BLINK_03.png",
       "anchor": [
         763,
-        233,
-        161,
-        71
+        226,
+        162,
+        78
       ]
     },
     "CH03_READ_BLINK_03_NIGHT": {
       "file": "CH03_READ_BLINK_03_NIGHT.png",
       "anchor": [
         763,
-        233,
-        161,
-        71
+        226,
+        162,
+        78
       ]
     },
     "CH03_READ_LOOK_EYES": {
       "file": "CH03_READ_LOOK_EYES.png",
       "anchor": [
-        766,
-        233,
-        155,
-        63
+        757,
+        226,
+        168,
+        73
       ]
     },
     "CH03_READ_LOOK_EYES_NIGHT": {
       "file": "CH03_READ_LOOK_EYES_NIGHT.png",
       "anchor": [
-        766,
-        233,
-        155,
-        63
+        757,
+        226,
+        168,
+        73
       ]
     },
     "CH03_READ_LOOK_MOUTH": {
@@ -1607,19 +1607,19 @@
     "CH03_READ_SOFT_EYES": {
       "file": "CH03_READ_SOFT_EYES.png",
       "anchor": [
-        766,
-        233,
-        158,
-        99
+        757,
+        226,
+        168,
+        106
       ]
     },
     "CH03_READ_SOFT_EYES_NIGHT": {
       "file": "CH03_READ_SOFT_EYES_NIGHT.png",
       "anchor": [
-        766,
-        233,
-        158,
-        99
+        757,
+        226,
+        168,
+        106
       ]
     },
     "CH03_READ_SOFT_MOUTH": {
@@ -1643,19 +1643,19 @@
     "CH03_READ_SHY_EYES": {
       "file": "CH03_READ_SHY_EYES.png",
       "anchor": [
-        766,
-        233,
-        158,
-        99
+        757,
+        226,
+        168,
+        106
       ]
     },
     "CH03_READ_SHY_EYES_NIGHT": {
       "file": "CH03_READ_SHY_EYES_NIGHT.png",
       "anchor": [
-        766,
-        233,
-        158,
-        99
+        757,
+        226,
+        168,
+        106
       ]
     },
     "CH03_READ_SHY_MOUTH": {
@@ -1680,18 +1680,18 @@
       "file": "CH03_READ_LAUGH_EYES.png",
       "anchor": [
         766,
-        233,
-        158,
-        99
+        226,
+        159,
+        106
       ]
     },
     "CH03_READ_LAUGH_EYES_NIGHT": {
       "file": "CH03_READ_LAUGH_EYES_NIGHT.png",
       "anchor": [
         766,
-        233,
-        158,
-        99
+        226,
+        159,
+        106
       ]
     },
     "CH03_READ_LAUGH_MOUTH": {
