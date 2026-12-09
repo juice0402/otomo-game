@@ -17,9 +17,10 @@ OT.Presence = class {
     this.hooks = []; // (cur, prev, how) how＝"leave"（言う）→"gone"（消えはじめ）・"arrive"（出はじめ）→"return"（言う）・"act"・"set"
     this.timer = 0;
     this.pending = 0;
-    OT.visHooks.push((hidden) => (hidden ? this.stop() : this.start(true)));
+    OT.visHooks.push((hidden) => (hidden ? this.stop() : this.started && this.start(true))); // はじめての設定が終わるまでは始めない（12/9 総点検）
   }
   start(instant) {
+    this.started = true;
     clearInterval(this.timer);
     this.update(instant);
     this.timer = setInterval(() => !document.hidden && this.update(false), 15000);
@@ -84,7 +85,7 @@ OT.Presence = class {
     const el = this.holder.el;
     const from = +(el.style.opacity || (el.style.display === "none" ? 0 : 1));
     const to = on ? 1 : 0;
-    if (this.tw) this.tw.fn = () => {}; // 前の動きは止める
+    if (this.tw) { this.tw.cancel(); this.tw = null; } // 前の動きは止める（前の done があとから人を消さないように・12/9 総点検）
     if (on) { el.style.display = ""; for (const w of this.withs) w.style.display = ""; }
     if (!on) for (const a of this.aways) a.style.display = "";
     const apply = (k) => {

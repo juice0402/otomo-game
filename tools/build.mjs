@@ -144,8 +144,18 @@ const css = ["src/style.css", "src/sheet.css"].map((f) => readFileSync(P(f), "ut
   .replace("{{FONT}}", font)
   .replace("{{LOGO_JA}}", asset("art/fonts/shippori-mincho-500-logo.woff2"))
   .replace("{{LOGO_EN}}", asset("art/fonts/eb-garamond-italic-logo.woff2"));
+// 1行まるごとのコメントは index.html に入れない（12/9 総点検：JS の 2 割＝約 58KB。テンプレート文字列の中の行は残す）
+const slim = (src) => {
+  let tpl = false;
+  return src.split("\n").filter((line) => {
+    const t = line.trim();
+    if (!tpl && t.startsWith("//")) return false;
+    if ((line.replace(/\\`/g, "").split("`").length - 1) % 2) tpl = !tpl;
+    return true;
+  }).join("\n");
+};
 const js = [
-  ...JS.map((f) => `// ---- ${f}\n` + readFileSync(P(f), "utf8")),
+  ...JS.map((f) => `// ---- ${f}\n` + slim(readFileSync(P(f), "utf8"))),
   // キャラのデータ（場面・生活・台本＝1人 約85KB）は assets/char-<キャラ>.<hash>.js に分けて、選んだキャラだけ読む（12/5 軽く・src/main.js）
   `// ---- chars（キャラの一覧。データは assets/ の char-*.js）\nOT.CHARS = {${SCENES.map((f, i) => {
     const c = f.split("/")[1], j = (n) => JSON.parse(readFileSync(P(`chars/${c}/${n}.json`), "utf8"));

@@ -69,7 +69,8 @@ OT.Bake = class {
     return new Promise((ok) => {
       const img = new Image();
       img.decoding = "async";
-      const draw = () => {
+      const draw = () => { try { draw0(); } catch (e) { ok(null); } }; // 12/9 総点検：ここで落ちると読み終わらず、焼くのが止まったままになった
+      const draw0 = () => {
         const c = this.scratch || (this.scratch = document.createElement("canvas"));
         c.width = it.iw; c.height = it.ih;
         const g = c.getContext("2d", { willReadFrequently: true });
@@ -113,6 +114,8 @@ OT.Bake = class {
             if (k === "day" && !d && it.fallback) it.ctx.drawImage(it.fallback, -it.sx, -it.sy);
             it.sig++;
           }
+          if (!d && !it.fallback && it.urls[k] === url && (it.retry = (it.retry || 0) + 1) <= 3) // 読めなかった（ネットが切れた）ら、少しして読みなおす（3回まで・12/9 総点検）
+            setTimeout(() => { if (it.urls[k] === url && !it[k] && !it.lazy) { it.urls[k] = null; this.fill(); } }, 20000 * it.retry);
           if (!it.pend && !it.day) this.flush(it); // 読めなかった層は待たせない
           this.kick();
         });
@@ -171,7 +174,7 @@ OT.Bake = class {
     let i = 0, y = 0;
     const budget = this.painted ? 8 : 40; // はじめて出すまでは大きく区切る（まだ何も動いていない）
     const step = () => {
-      if (this.want.key !== key || todo.some((it, j) => this.keyOf(it) !== keys[j])) { this.busy = false; return this.kick(); } // とちゅうで色や絵が変わったら、やりなおす
+      if (this.want.key !== key || todo.some((it, j) => it.lazy || !it.day || !it.out || this.keyOf(it) !== keys[j])) { this.busy = false; return this.kick(); } // とちゅうで色や絵が変わった・着がえて捨てた（drop）ら、やりなおす
       const t0 = performance.now();
       try {
         while (i < todo.length && performance.now() - t0 < budget) {

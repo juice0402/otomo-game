@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#2b221d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,7 +21,7 @@
 :root{color-scheme:dark;padding:0!important;--vw:1vw;--vh:1vh;--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--ink:#fbf4ea;--shade:rgba(43,34,29,.86);--edge:rgba(255,248,236,.45);--accent:#c9a27e}
 @font-face{font-family:"OtomoDigits";src:url("assets/shippori-mincho-500-digits.9edbdf7f7d.woff2") format("woff2");font-display:swap}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;background:#2b221d;overflow:hidden}
+html,body{height:100%;margin:0;background:#2b221d;overflow:hidden;touch-action:pan-x pan-y}
 body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #app{position:fixed;inset:0;overflow:hidden;background:#2b221d}
 .stage{position:absolute;left:0;top:0;transform-origin:0 0}
@@ -322,7 +322,6 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 <script>
 {
 // ---- src/core.js
-// 共通：名前空間・小さな道具・設定・見えないときの一時停止（キャラの名前は知らない）
 const OT = (window.OT = window.OT || {});
 
 OT.lerp = (a, b, t) => a + (b - a) * t;
@@ -334,20 +333,17 @@ OT.el = (tag, cls, parent) => {
   return e;
 };
 
-// 設定は端末の中だけ（同期は未決定）
 const SETTINGS_KEY = "otomo.settings.v1";
 OT.settings = { calm: false, wake: false };
 try {
   Object.assign(OT.settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"));
 } catch (e) { /* 保存できない端末ではそのまま */ }
-// キャラごとの保存（関係・覚えている話・最近のセリフ・好みの服）：しおり（ch01）は前のまま・ほかのキャラは後ろにキャラの記号（12/3 こはる・あおい）
 OT.CHAR = "ch01";
 OT.ckey = (k) => (OT.CHAR && OT.CHAR !== "ch01" ? `${k}.${OT.CHAR}` : k);
 OT.saveSettings = () => {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(OT.settings)); } catch (e) { /* 何もしない */ }
 };
 
-// いまの時刻（ためしの時刻があればそちら）
 OT.timeOverride = null; // 時（0〜24 の小数）
 OT.nowHours = () => {
   if (OT.timeOverride != null) return OT.timeOverride;
@@ -355,7 +351,6 @@ OT.nowHours = () => {
   return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
 };
 
-// fps を決めて回す。決めた間をあけてから次のこまを頼むので、そのあいだ画面は作られない（電池・熱）。見えないときは止める
 OT.loops = [];
 OT.loop = (fn, getFps) => {
   let last = 0, due = 0, raf = 0, timer = 0, running = false;
@@ -365,7 +360,6 @@ OT.loop = (fn, getFps) => {
     const dt = Math.min(0.1, Math.max(0, (t - last) / 1000));
     last = t;
     fn(dt);
-    // 予定の時刻を決めた間ずつ進める（画面のこまの切れ目に合わせても、ならすと決めた fps になる）。おくれても取りもどさない
     const gap = 1000 / getFps();
     due = Math.max(due + gap, t + gap * 0.5);
     timer = setTimeout(wake, Math.max(0, due - performance.now() - 6));
@@ -382,10 +376,10 @@ OT.loop = (fn, getFps) => {
 OT.visHooks = [];
 OT.fxFps = () => (OT.settings.calm ? 12 : 24);
 
-// ゆっくり変える（いる・いないの消え方など）。画面のこまの loop の中で進める（CSS のアニメは使わない）。見えないときはすぐ終わりへ
 OT.tweens = [];
 OT.tween = (sec, fn, done) => {
   const tw = { t: 0, d: Math.max(0.001, sec), fn, done };
+  tw.cancel = () => { tw.fn = () => {}; tw.done = null; }; // 止める（あとから done が走らない・12/9 総点検）
   OT.tweens.push(tw);
   if (document.hidden) OT.stepTweens(1e9);
   return tw;
@@ -403,41 +397,25 @@ OT.stepTweens = (dt) => {
   }
 };
 OT.CHECK = /[?&]check\b/.test(location.search); // 点検（tools/check）：はじめの設定・生活・セリフ・音を止めて、いつもいる
-// はじめて全部の絵を焼き終わったとき（12/5 軽く：舞台を出す・急がない絵〔表情・陽だまりの形・動きの地図〕はそのあとで読む）
 OT.painted = new Promise((ok) => (OT.markPainted = ok));
 OT.afterPaint = (f) => (OT.CHECK ? f() : OT.painted.then(f)); // 点検はすぐ（撮りくらべるため）
 
+document.addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("visibilitychange", () => {
   const hidden = document.hidden;
   document.documentElement.classList.toggle("is-hidden", hidden);
   if (hidden) OT.stepTweens(1e9);
   OT.loops.forEach((l) => (hidden ? l.stop() : l.start()));
-  OT.visHooks.forEach((f) => f(hidden));
+  OT.visHooks.forEach((f) => { try { f(hidden); } catch (e) { console.error(e); } }); // 1つがこけても、ほかは動かす（12/9 総点検）
 });
 
 // ---- src/data/daylight.js
-// 時間帯の色（時 → 窓の外の光・空の色・部屋の光・ランプ）。[r, g, b, 強さ]
-// outside・room＝multiply（光の色で暗く・色をつける）。sky＝窓のガラスに color（空らしい所〔明るい青・白い雲〕は強く、家や木は SKY_LOW だけ）
-// night は夜の絵（部屋・机の手前・窓の外・人）の濃さ 0〜1
-// 12/1 しょーくん：夕方 17時が白っぽい →「C 金色＋空の夕焼け」・朝 6時は「朝焼けを足す」
-// 12/1 しょーくん：朝6時ごろと夕方17時台の窓の外と部屋が合っていない →「コードでいいけど、色味を現実風に抑えて」
-//   空だけが色づき、景色と部屋は同じ光の色（彩度ひかえめ）にうすく染まる。日の出前と日没後は青みのグレー、ランプのまわりだけ暖かい。
-//   朝は日差しの絵（昼の部屋）を遅めに（ランプのついた夜の絵から少しずつ）
-// 12/2 しょーくん：外の明るさに比例しているか → 夕方は部屋が外より明るいまま残っていた（18時で外 0.47・部屋 0.61）。
-//   夕方は夜の濃さを早めに・外の色を弱めに（外の明るさは前と同じ）。点検は tools/check/check_art.py light（外との差 ±0.08 まで）
 OT.SKY_LOW = 0.15;
-// 人（と瞬き・表情）は、夜の濃さがこの [下, 上] のあいだだけ昼の人へ変わる（上より暗いときは夜の人のまま）。
-// 昼の人は窓の日差しで髪のふちが明るいので、外が暗いうちにまぜると毛先が光って見える
-// 12/2 しょーくん：5:17 に外側の髪が光って見える →「まだ外は暗いから、夜と同じ処理でいい」
-// 12/2 人のまわりを原画ごとふちどるようにした（壁は部屋と同じ濃さでまざらないと形が見える）＋窓の光のふちは rim でおさえる → 部屋と同じ [0, 1] に
 OT.PERSON_NIGHT = [0, 1];
-// rim＝窓の光で明るく描かれた人のふち（髪・肩）の強さ 0〜1（12/2 しょーくん「光の加減を状況に合わせてフィルター」）。
-// 昼の日差しのあいだは原画のまま（1）・明け方と夕方は弱く、色は外の光の色（夕方は金色）・夜は 0。src/bake.js が人の絵にかける
 const NONE = [255, 255, 255, 0];
 OT.DAYLIGHT = [
   { h: 0, outside: [40, 46, 90, 0.12], sky: NONE, room: [70, 70, 110, 0.12], lamp: 0.25, night: 1, rim: 0 },
   { h: 4.5, outside: [40, 46, 90, 0.12], sky: NONE, room: [70, 70, 110, 0.12], lamp: 0.25, night: 1, rim: 0 },
-  // 夜明け前（青いグレー）→ 朝焼け（空だけうすいもも色）→ 日の出（うすい桃のグレー）→ 朝
   { h: 5, outside: [95, 102, 150, 0.32], sky: [120, 135, 190, 0.3], room: [112, 118, 158, 0.16], lamp: 0.25, night: 0.9, rim: 0 },
   { h: 5.5, outside: [160, 158, 188, 0.3], sky: [232, 178, 182, 0.4], room: [172, 170, 194, 0.18], lamp: 0.2, night: 0.7, rim: 0.05 },
   { h: 6, outside: [222, 206, 202, 0.24], sky: [248, 202, 182, 0.36], room: [218, 210, 212, 0.15], lamp: 0.1, night: 0.42, rim: 0.2 },
@@ -445,7 +423,6 @@ OT.DAYLIGHT = [
   { h: 7.25, outside: [245, 242, 245, 0.08], sky: [240, 232, 228, 0.06], room: [245, 243, 245, 0.05], lamp: 0, night: 0, rim: 0.75 },
   { h: 8.5, outside: NONE, sky: NONE, room: NONE, lamp: 0, night: 0, rim: 1 },
   { h: 15, outside: NONE, sky: NONE, room: NONE, lamp: 0, night: 0, rim: 1 },
-  // 夕方：うすい金色 → 空がもも色・景色はやわらかい琥珀 → 日が沈むと青いグレー（ブルーアワー）、ランプのまわりだけ暖かい
   { h: 16.5, outside: [255, 234, 204, 0.2], sky: [250, 215, 175, 0], room: [255, 237, 208, 0.15], lamp: 0.03, night: 0, rim: 0.95 },
   { h: 17, outside: [250, 217, 175, 0.28], sky: [250, 205, 162, 0.22], room: [250, 222, 188, 0.26], lamp: 0.06, night: 0.03, rim: 0.8 },
   { h: 17.5, outside: [240, 198, 160, 0.24], sky: [248, 182, 145, 0.34], room: [240, 207, 178, 0.34], lamp: 0.12, night: 0.12, rim: 0.6 },
@@ -457,47 +434,28 @@ OT.DAYLIGHT = [
 ];
 
 // ---- src/data/rhythm.js
-// 生活リズムのはじめの値（使う人の時刻。キャラの名前は知らない）。仕様書 §4 の7つ
-// 12/2 しょーくん：最初に聞くのは関係性と、起きる・寝る時刻だけ。ほかはこの値で、あとで設定から変える
-// 平日・休日べつ。休みの曜日は選べる（はじめは土日）。祝日はあとで
-// 休日の作業開始・作業終了が null ＝お休み（キャラも仕事をしない）
 OT.RHYTHM = {
   weekday: { wake: "7:00", breakfast: "7:30", work_start: "9:30", lunch: "12:30", work_end: "18:00", dinner: "19:30", sleep: "23:30" },
   holiday: { wake: "8:00", breakfast: "8:30", work_start: null, lunch: "12:30", work_end: null, dinner: "19:00", sleep: "23:30" },
   off_days: [0, 6], // 0＝日 … 6＝土
 };
-// 7つの名前と、設定に出す字
 OT.RHYTHM_KEYS = [
   ["wake", "起床"], ["breakfast", "朝食"], ["work_start", "作業開始"], ["lunch", "昼食"],
   ["work_end", "作業終了"], ["dinner", "夕食"], ["sleep", "就寝"],
 ];
-// 関係性（仕様書 §6。最初に選び、あとで変えられる）
 OT.RELATIONS = [["work", "作業仲間"], ["friend", "友だち"], ["lover", "恋人"]];
-// 自分から話す頻度（12/2 しょーくん：設定で選べる・最初は控えめ）。ひとことのあいだの分 [短い, 長い]。
-// 作業の区切り・休憩・タスク完了などのきっかけでは、off 以外は話す
 OT.TALK_LEVELS = [
   ["many", "たくさん", [10, 18]],
   ["normal", "ふつう", [22, 38]],
   ["calm", "控えめ", [45, 75]],
   ["off", "話さない", null],
 ];
-// ポモドーロのはじめの値（分）。設定で変えられる
 OT.POMO = { focus: 25, short: 5, long: 15, every: 4 };
 
 // ---- src/world.js
-// 季節と天気（12/3 しょーくん：季節4つと天気を「全部」・天気は「本物っぽく」・日の長さも季節で変える）
-// 季節は月で決める（春 3〜5月・夏 6〜8月・秋 9〜11月・冬 12〜2月）。天気は日付の種で決める（天気 API は使わない）：
-//   開きなおしても同じ天気・1日のとちゅうで変わる日もある（晴れ → 午後から雨 など）。変わるときは 24 分かけてゆっくり
-// 天気の強さ（0〜1）：cloud（くもり）・rain（雨）・snow（雪がふる）・cover（雪がつもっている＝ふりだして1時間でつもり、その日はのこる・次の日の昼にとける）
-// 日の長さ：時間の表（src/data/daylight.js）は春分くらい（日の出 6:00・日の入り 18:00）で作ってある。
-//   その日の日の出・日の入りに合わせて、表を引く時刻をずらす（冬は夕方が早く・夏はおそくまで明るい。前後 1 時間くらい）
-// ためし：設定「ためし」の季節・天気（this.test）と、URL の ?season=winter&weather=rain（点検の道具）。
-//   点検（?check）で指定がないときは、場面の季節（春）・晴れ・日の長さはそのまま（前の版と同じ絵でくらべるため）
 OT.SEASON_OF_MONTH = ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"];
 OT.WEATHERS = ["clear", "cloudy", "rain", "snow", "thunder"]; // thunder＝ためしだけ（雨＋雷）。ふだんの雷は雨の日の中の時間（OT.stormDay）
-// 雨の日に雷が鳴る割合（月ごと）：夏の夕立が多く、冬はほとんどない（12/7）
 const STORM = [0.06, 0.06, 0.12, 0.15, 0.18, 0.25, 0.5, 0.6, 0.4, 0.18, 0.1, 0.06]; // 1年に 10〜15 日くらい（大阪の雷の日くらい）
-// 月ごとの天気の出やすさ：[雨か雪の日, くもりの日, ふる日のうち雪になる割合]。大阪の平年くらいを少し晴れ寄りに（6月はつゆ）
 const CLIMATE = [
   [0.16, 0.26, 0.35], [0.18, 0.26, 0.3], [0.26, 0.26, 0.04], [0.24, 0.24, 0], [0.24, 0.22, 0], [0.42, 0.3, 0],
   [0.3, 0.24, 0], [0.18, 0.2, 0], [0.28, 0.24, 0], [0.2, 0.22, 0], [0.18, 0.24, 0], [0.15, 0.26, 0.12],
@@ -507,7 +465,6 @@ const FADE = 0.4;      // 天気が変わるのにかける時間（時間）
 const MORNING = 5;     // その日の天気になる時刻（それより前は前の日の夜の天気のまま）
 const SAMPLE_DAY = { spring: [3, 20], summer: [6, 20], autumn: [9, 20], winter: [0, 20] }; // ためしの季節の日の長さ（月・日）
 
-// 日付の種（同じ日はいつも同じ天気）
 const seedOf = (y, m, d) => {
   let h = 2166136261 ^ (y * 372 + m * 31 + d);
   return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -515,7 +472,6 @@ const seedOf = (y, m, d) => {
 const dayKey = (dt) => [dt.getFullYear(), dt.getMonth(), dt.getDate()];
 const addDays = (dt, n) => { const x = new Date(dt); x.setDate(x.getDate() + n); return x; };
 
-// その日の天気の流れ（時刻と天気の並び）。朝（MORNING）から。同じ天気がつづく所はまとめる
 OT.weatherDay = (dt) => {
   const out = [];
   for (const s of rawDay(dt)) if (!out.length || out[out.length - 1][1] !== s[1]) out.push(s);
@@ -541,8 +497,6 @@ const rawDay = (dt) => {
   const a = at(12, 15);
   return [[MORNING, "clear"], [a, "cloudy"], [a + 1.5 + Math.round(r() * 6) / 4, "clear"]];
 };
-// 雷の鳴る時間 [はじめ, おわり]（時）か null。雨の日だけ・天気とは別の種（天気の流れは前と同じ）。
-// 一日じゅう雨の日は昼すぎから夕方に・それ以外は雨が降りだして少しあと。30 分〜1 時間半
 OT.stormDay = (dt) => {
   const [y, m, d] = dayKey(dt), r = seedOf(y + 5003, m, d);
   r();
@@ -553,7 +507,6 @@ OT.stormDay = (dt) => {
   const end = Math.min(b - 0.2, start + 0.5 + r());
   return end > start + 0.25 ? [start, end] : null;
 };
-// [時刻, 天気] の時刻が 0 のものは、ひとつ前の時刻 + gap 時間
 function fixAfter(gap) {
   return (s, i, all) => (s[0] ? s : [all[i - 1][0] + gap, s[1]]);
 }
@@ -573,7 +526,6 @@ OT.World = class {
     OT.world = this;
     this.update(true);
   }
-  // いまの日時（ためしの時刻のときは、今日のその時刻）
   now() {
     const d = new Date();
     if (OT.timeOverride != null) { const h = OT.timeOverride % 24; d.setHours(Math.floor(h), Math.floor((h % 1) * 60), 0, 0); }
@@ -583,13 +535,11 @@ OT.World = class {
   update(first) {
     const d = this.now(), h = d.getHours() + d.getMinutes() / 60;
     const season = this.test.season || (this.flat() ? this.scene.season || "spring" : OT.SEASON_OF_MONTH[d.getMonth()]);
-    // 日の出・日の入り（夏至のころ 5:00・19:10 ／ 冬至のころ 7:00・16:55）
     let sd = d;
     if (this.test.season) { const [mm, dd] = SAMPLE_DAY[this.test.season]; sd = new Date(d.getFullYear(), mm, dd); }
     const doy = Math.floor((sd - new Date(sd.getFullYear(), 0, 0)) / 86400000);
     const c = this.flat() ? 0 : Math.cos((2 * Math.PI * (doy - 172)) / 365.25);
     this.sun = { rise: 6 - 1.0 * c, set: 18 + 1.1 * c };
-    // 天気
     let v;
     if (this.test.weather || this.flat()) {
       const k = this.test.weather || "clear", x = VEC[k];
@@ -598,7 +548,6 @@ OT.World = class {
     const q = (x) => Math.round(x * 20) / 20; // 0.05 ずつ（焼きなおしを減らす）
     this.v = { cloud: q(v.cloud), rain: q(v.rain), snow: q(v.snow), cover: q(v.cover) };
     const kind = this.v.snow >= 0.5 ? "snow" : this.v.rain >= 0.5 ? "rain" : this.v.cloud >= 0.5 ? "cloudy" : "clear";
-    // 雷（src/thunder.js が見る）：0〜1。鳴る時間のはじめと終わりの 10 分は弱く・雨が強いときだけ
     if (this.test.weather) this.storm = this.test.weather === "thunder" ? 1 : 0;
     else if (this.flat()) this.storm = 0;
     else { const w = OT.stormDay(d), e = 1 / 6; this.storm = w && kind === "rain" ? OT.clamp(Math.min(h - w[0], w[1] - h) / e, 0, 1) : 0; }
@@ -611,7 +560,6 @@ OT.World = class {
     }
     return this.v;
   }
-  // その日の流れ（前の日の夜の天気から、朝 MORNING に今日の天気へ）
   plan(d) {
     const prev = OT.weatherDay(addDays(d, -1));
     return [[0, prev[prev.length - 1][1]], ...OT.weatherDay(d)];
@@ -623,14 +571,12 @@ OT.World = class {
     const cur = VEC[P[i][1]], before = i ? VEC[P[i - 1][1]] : cur;
     const t = i ? OT.clamp((h - P[i][0]) / FADE, 0, 1) : 1, k = t * t * (3 - 2 * t);
     const [cloud, rain, snow] = cur.map((x, j) => OT.lerp(before[j], x, k));
-    // つもった雪：今日ふりだしてから1時間でつもる・その日はのこる。前の日にふっていたら、今日の 10 時から 13 時にとける
     let cover = 0;
     const first = P.slice(1).find((s) => s[1] === "snow");
     if (first && h > first[0]) cover = OT.clamp((h - first[0]) / 1, 0, 1);
     if (OT.weatherDay(addDays(d, -1)).some((s) => s[1] === "snow")) cover = Math.max(cover, OT.clamp((13 - h) / 3, 0, 1));
     return { cloud, rain, snow, cover };
   }
-  // 時間の表を引く時刻（日の出・日の入りに合わせてずらす。正午と真夜中はそのまま）
   sunHours(h) {
     const { rise: R, set: S } = this.sun, seg = (x, a, b, c, d) => c + ((x - a) * (d - c)) / (b - a);
     h = ((h % 24) + 24) % 24;
@@ -639,7 +585,6 @@ OT.World = class {
     if (h < S) return seg(h, 12, S, 12, 18);
     return seg(h, S, 24, 18, 24);
   }
-  // 天気で時間の色を変える（くもり・雨は外と部屋を少し暗く灰色に・空は灰色・窓の光のふちを弱く）。v は src/daylight.js の at() の値
   tint(v) {
     const { cloud: k, rain: r } = this.v;
     if (k <= 0.001) return v;
@@ -652,12 +597,10 @@ OT.World = class {
     v.rim *= 1 - 0.85 * k;
     return v;
   }
-  // ためし（設定）：季節・天気をえらぶ（null＝いまの日付のまま）
   setTest(what, val) {
     this.test[what] = val || null;
     this.update();
   }
-  // その日の天気の流れを文に（設定のためしの下に小さく）
   describe() {
     const name = { clear: "晴れ", cloudy: "くもり", rain: "雨", snow: "雪" }, p = this.plan(this.now()).slice(1);
     const hm = (h) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
@@ -667,33 +610,18 @@ OT.World = class {
 };
 
 // ---- src/bake.js
-// 時間の色を絵に焼きこむ（CSS の mix-blend-mode は使わない）
-// 12/1 iPad の Safari で multiply・screen・color の重ねが効かず、色の板がそのままのって朝と夕方が白っぽく見えた。
-// App Store のアプリも同じしくみ（WebKit）なので、色は自分で計算して canvas に書く → どの端末でも同じ色
-// 1枚ずつ：昼と夜の絵をまぜる（夜の濃さ）→ 窓だけ 外の色（multiply）と空の色（color）→ どの層も 部屋の色（multiply・ランプのまわりは暖かい）とランプ（screen）
-// 部屋の色とランプは舞台の場所で決まるので、層ごとにかけても全部を重ねたあとにかけても同じになる
-// 色が変わったときだけ作りなおす（昼のあいだ・夜のあいだは何もしない）。1こま 8ms までに分けて、全部できてから一度に出す
-// 12/5 軽く（しょーくん「開くのが重くなってきた」）：読むのは「いま要る絵」だけ（fill）。着ていない服・表情は need で、夜の絵は夜の濃さが出てから。
-// 窓の外の絵は小さく書き出して（tools/art/lib.py の lo）、ここで大きさを戻す
-// 層ごとに持つ絵：day（昼）・rim（光のふち）・bk（ふちどりのうしろ）・cl（くもり）・sn（雪）・night（夜）・bkn（夜のふちどりのうしろ）・snn（夜の雪）
 const KEYS = ["day", "rim", "bk", "cl", "sn", "night", "bkn", "snn"];
-// すぐ次へ（setTimeout(0) は 4ms ずつ待たされる）。裏にいるときはゆっくり
 const soon = (() => {
   const ch = new MessageChannel(), q = [];
   ch.port1.onmessage = () => q.shift()();
   return (f) => (document.hidden ? setTimeout(f, 50) : (q.push(f), ch.port2.postMessage(0)));
 })();
-// 空らしさ 0〜1（昼の窓の絵の点の色から）：明るい青か、白い雲
 const skyness = (r, g, b) => {
   const L = (r + g + b) / 3, hi = Math.max(r, g, b), lo = Math.min(r, g, b);
   const blue = OT.clamp((b - r + 5) / 35, 0, 1) * OT.clamp((L - 140) / 50, 0, 1);
   const cloud = OT.clamp((L - 215) / 25, 0, 1) * OT.clamp(1 - (hi - lo) / 40, 0, 1);
   return Math.max(blue, cloud);
 };
-// 日差しの強さ 0〜1（描いてある陽だまりの見え方。src/light.js の陽だまりのゆれも同じ）：窓の光のふち（時間の表の rim・くもりで弱めたぶんは戻す）が
-// 0.3 で 0・0.6 で 1。表の 6時（日の出）と 18時（日の入り）で 0
-// 12/5 総デバッグ 2周目：日の出の前・日の入りのあとも、昼の部屋の絵に描いてある陽だまりが夜の濃さのぶんだけ残っていた
-// → 日差しが弱いあいだは、部屋と机の手前に陽だまりのない「くもりの絵」をまぜる（P.shade）
 OT.sunOf = (p) => {
   const k = p.cloud || 0, r = p.rim ? p.rim[3] / Math.max(0.15, 1 - 0.85 * k) : 1 - p.night;
   return OT.clamp((r - 0.3) / 0.3, 0, 1);
@@ -711,15 +639,12 @@ OT.Bake = class {
     this.waiters = [];
   }
 
-  // 層を1枚足す。o: { parent, src, night, anchor（舞台）, fill（入れ物いっぱい）, crop（窓はガラスの所だけ）, glass（外の色と空の色）, group（小物の動かし方）,
-  //   lazy（need まで読まない）, kind（"face"＝表情・瞬き／"outfit"＝服）}
   add(o) {
     const [ax, ay, aw, ah] = o.anchor;
     const box = o.crop ? o.crop : o.anchor;
     const el = OT.el("canvas", "layer" + (o.fill ? " fill" : ""), o.parent);
     if (!o.fill) { el.style.left = box[0] + "px"; el.style.top = box[1] + "px"; el.style.width = box[2] + "px"; el.style.height = box[3] + "px"; }
     el.width = o.lazy ? 1 : box[2]; el.height = o.lazy ? 1 : box[3]; // need までは小さく（fill が大きさを戻す）
-    // canvas の点 (x, y) → 舞台の点：X = X0 + S x
     let X0 = box[0], Y0 = box[1], S = 1;
     if (o.group) { const g = o.group; X0 = g.ox + g.tx + g.s * (box[0] - g.ox); Y0 = g.oy + g.ty + g.s * (box[1] - g.oy); S = g.s; }
     const it = { el, ctx: el.getContext("2d"), w: box[2], h: box[3], sx: box[0] - ax, sy: box[1] - ay, iw: aw, ih: ah,
@@ -733,12 +658,12 @@ OT.Bake = class {
     return it;
   }
 
-  // 絵を読んで、点の色（Uint8ClampedArray・すけ具合はそのまま）にする。読んだら Image は捨てる
   read(it, src) {
     return new Promise((ok) => {
       const img = new Image();
       img.decoding = "async";
-      const draw = () => {
+      const draw = () => { try { draw0(); } catch (e) { ok(null); } }; // 12/9 総点検：ここで落ちると読み終わらず、焼くのが止まったままになった
+      const draw0 = () => {
         const c = this.scratch || (this.scratch = document.createElement("canvas"));
         c.width = it.iw; c.height = it.ih;
         const g = c.getContext("2d", { willReadFrequently: true });
@@ -749,16 +674,12 @@ OT.Bake = class {
       };
       const fail = () => ok(null), wait = () => { img.onload = draw; img.onerror = fail; };
       img.src = src;
-      // decode() で、絵をほどくのを画面の仕事の外で（12/5 軽く）。ない・失敗したときは、いつもの読み方で
       if (img.decode) img.decode().then(draw, () => (img.complete ? (img.naturalWidth ? draw() : fail()) : wait()));
       else wait();
     });
   }
-  // 絵を読みはじめる（main.js）
   load() { this.started = true; this.fill(); this.kick(); }
 
-  // 層ごとに、いま要る絵を読む。変わった所だけ読みなおし、読み終わるまでは前の絵のまま（季節・天気の入れかえも同じ）
-  // lazy の層は読まない。夜の絵（night・bkn・snn）は夜の濃さが 0 より大きいときだけ（もう読んである絵は持っておく）
   fill() {
     if (!this.started || !this.want) return;
     const night = this.want.p.night > 0.001;
@@ -782,19 +703,19 @@ OT.Bake = class {
             if (k === "day" && !d && it.fallback) it.ctx.drawImage(it.fallback, -it.sx, -it.sy);
             it.sig++;
           }
+          if (!d && !it.fallback && it.urls[k] === url && (it.retry = (it.retry || 0) + 1) <= 3) // 読めなかった（ネットが切れた）ら、少しして読みなおす（3回まで・12/9 総点検）
+            setTimeout(() => { if (it.urls[k] === url && !it[k] && !it.lazy) { it.urls[k] = null; this.fill(); } }, 20000 * it.retry);
           if (!it.pend && !it.day) this.flush(it); // 読めなかった層は待たせない
           this.kick();
         });
       }
     }
   }
-  // lazy の層を読んで焼く。焼き終わったら（または読めなかったら）すすむ
   need(it) {
     if (!it) return Promise.resolve();
     if (it.lazy) { it.lazy = false; this.fill(); this.kick(); }
     return new Promise((ok) => { it.waits.push(ok); if (this.done(it)) this.flush(it); });
   }
-  // くもりの絵を「陽だまりのない昼の絵」として使うときの色の倍率（色ごと・昼の絵 ÷ くもりの絵 のまん中の値。くもりの絵は昼より暗く灰色）
   gainOf(it) {
     const D = it.day, C = it.cl;
     if (!D || !C || it.glass) return null;
@@ -802,7 +723,6 @@ OT.Bake = class {
     for (let i = 0; i < D.length; i += step) if (D[i + 3] > 250 && C[i + 3] > 250) for (let j = 0; j < 3; j++) s[j].push((D[i + j] + 1) / (C[i + j] + 1));
     return s[0].length < 100 ? null : s.map((a) => (a.sort((x, y) => x - y), a[a.length >> 1]));
   }
-  // いまの倍率：くもりのぶんは 1（くもりの絵のまま）・日差しの弱い時刻のぶんは gainOf
   gainFor(it, P) {
     const G = it.clg;
     if (!G || it.glass || P.shade <= 0.001) return [1, 1, 1];
@@ -811,7 +731,6 @@ OT.Bake = class {
   }
   done(it) { return !it.lazy && !it.pend && !!this.want && !!it.urls.day && (!it.day || it.baked === this.keyOf(it)); }
   flush(it) { it.waits.splice(0).forEach((f) => f()); }
-  // 見えなくなった層（着がえた服）の絵を捨てる。また need すれば読みなおす
   drop(it) {
     if (!it || it.lazy) return;
     it.lazy = true; it.urls = {}; it.baked = ""; it.out = null;
@@ -819,14 +738,12 @@ OT.Bake = class {
     it.el.width = it.el.height = 1; // canvas のメモリも返す
   }
 
-  // 色を決める（daylight.js から）。p: { out, sky, room（[r,g,b,強さ]）, warm（[r,g,b]）, lamp（強さ）, night（0〜1）, rim, cloud・cover（天気）}
   set(p) {
     const r = (v) => (Array.isArray(v) ? v.map(r) : Math.round(v * 1000) / 1000);
     this.want = { p, key: JSON.stringify([p.out, p.sky, p.room, p.warm, p.lamp, p.night, p.rim || null, p.cloud || 0, p.cover || 0].map(r)) };
     this.fill(); // 夜になったら夜の絵を読む
     this.kick();
   }
-  // 絵を読みかえたら（季節・天気）その層だけ焼きなおす。ふちどりのある人の層は、部屋と窓の外を読みかえたときも
   keyOf(it) { return this.want.key + "|" + it.sig + (it.bk || it.bkn ? "|" + (this.roomIt ? this.roomIt.sig : 0) + "," + (this.winIt ? this.winIt.sig : 0) : ""); }
 
   kick() {
@@ -840,7 +757,7 @@ OT.Bake = class {
     let i = 0, y = 0;
     const budget = this.painted ? 8 : 40; // はじめて出すまでは大きく区切る（まだ何も動いていない）
     const step = () => {
-      if (this.want.key !== key || todo.some((it, j) => this.keyOf(it) !== keys[j])) { this.busy = false; return this.kick(); } // とちゅうで色や絵が変わったら、やりなおす
+      if (this.want.key !== key || todo.some((it, j) => it.lazy || !it.day || !it.out || this.keyOf(it) !== keys[j])) { this.busy = false; return this.kick(); } // とちゅうで色や絵が変わった・着がえて捨てた（drop）ら、やりなおす
       const t0 = performance.now();
       try {
         while (i < todo.length && performance.now() - t0 < budget) {
@@ -858,7 +775,6 @@ OT.Bake = class {
     step();
   }
 
-  // すべての絵が読めて、いまの色で書けたら（点検の道具が待つ）
   idle() {
     return new Promise((ok) => { this.waiters.push(ok); this.settle(); });
   }
@@ -872,7 +788,6 @@ OT.Bake = class {
 
   prepare(p) {
     const { at, radius: R } = this.lamp;
-    // 人（と瞬き・表情）の夜の濃さ：外が暗いうちは夜の人のまま。日が差すあいだだけ昼の人へ（OT.PERSON_NIGHT）
     const [plo, phi] = OT.PERSON_NIGHT || [0, 1], pt = OT.clamp((p.night - plo) / (phi - plo), 0, 1);
     return {
       n: p.night, pn: pt, cloud: p.cloud || 0, cover: p.cover || 0, // 天気（くもりの絵・雪の絵をまぜる割合）
@@ -881,29 +796,23 @@ OT.Bake = class {
       out: p.out.slice(0, 3).map((c) => 1 - p.out[3] * (1 - (c | 0) / 255)), // 窓の外の色（multiply）
       skyA: p.sky[3], sky: p.sky.slice(0, 3).map((c) => (c | 0) / 255),   // 空の色（color）。上（空）ほど強く、下（道・家）は OT.SKY_LOW まで弱く
       gy: this.glass ? this.glass[1] : 0, gh: this.glass ? this.glass[3] : 1, low: OT.SKY_LOW == null ? 1 : OT.SKY_LOW,
-      // 空の色は、昼の窓の絵の「空らしい所」（明るい青・白い雲。窓の上のほう）だけ強く、家や木には少しだけ
       ra: p.room[3], room: p.room.slice(0, 3).map((c) => c | 0), warm: p.warm, // 部屋の色：ランプから 0.18R までは暖かい色・R で部屋の色
       lo: p.lamp, lx: at[0], ly: at[1], r18: R * 0.18, R, r30: R * 0.3, r60: R * 0.6,
-      // 窓の光のふち（12/2）：昼の人の絵から、ふちの光を (1 − 強さ × 色) だけ引く。昼（強さ 1・白）は原画のまま
       rf: p.rim ? [0, 1, 2].map((j) => 1 - p.rim[3] * p.rim[j]) : null,
     };
   }
 
-  // 1行ぶん計算する
   row(it, P, y) {
     const D = it.day, N = it.night, O = it.out.data, w = it.w;
     const RL = it.rim, rf = P.rf, rim = !!(RL && rf && (rf[0] > 0.004 || rf[1] > 0.004 || rf[2] > 0.004)); // ふちの光を時間に合わせる
     const n = N ? (it.person ? P.pn : P.n) : 0, Y = it.Y0 + it.S * y, dy = Y - P.ly, dy2 = dy * dy;
     const tint = P.ra > 0.0005, lamp = P.lo > 0.0005, glass = it.glass;
     const vert = OT.clamp((0.75 - (Y - P.gy) / P.gh) / 0.35, 0, 1); // 窓の上 4割は空・下 1/4 は道
-    // 天気の絵（src/world.js）：昼の絵にくもりの絵・つもった雪の絵を、夜の絵に夜の雪の絵をまぜる
     const cw = it.glass ? P.cloud : P.shade, C = n < 0.999 && cw > 0.001 ? it.cl : null, [g0, g1, g2] = this.gainFor(it, P), SD = n < 0.999 && P.cover > 0.001 ? it.sn : null, SN = n > 0.001 && P.cover > 0.001 ? it.snn : null, sw = P.cover;
-    // ふちどりのうしろ（上の bgAt）：この行の帯の所だけ
     const BK = n < 0.999 && P.fixDay ? it.bk : null, BN = n > 0.001 && P.fixNight && N ? it.bkn : null, tmp = this.tmp || (this.tmp = [0, 0, 0]);
     let bj = BK ? BK.row[y] : 0, bjE = BK ? BK.row[y + 1] : 0, nj = BN ? BN.row[y] : 0, njE = BN ? BN.row[y + 1] : 0;
     const YY = Math.round(Y), XX = Math.round(it.X0);
     for (let x = 0, i = y * w * 4; x < w; x++, i += 4) {
-      // すけている所（昼も夜もくもりも雪も）は計算しない（人・服・机の手前の層は半分くらいがすけている）
       if (D[i + 3] === 0 && (!C || C[i + 3] === 0) && (!SD || SD[i + 3] === 0) && (!N || (N[i + 3] === 0 && (!SN || SN[i + 3] === 0)))) {
         O[i + 3] = 0;
         if (bj < bjE && BK.pos[bj] === i) bj++;
@@ -990,7 +899,6 @@ OT.Bake = class {
     }
   }
 
-  // 粒の色（花びら・湯気）：その場所の部屋の色とランプ（glass＝外の色と空の色も）をかけた色
   tone(rgb, X, Y, glass) {
     const P = this.p ? this.prepare(this.p) : null;
     if (!P) return rgb;
@@ -1022,11 +930,7 @@ OT.Bake = class {
 };
 
 // ---- src/bake-world.js
-// 季節と天気の絵（12/3・src/world.js）：OT.Bake に足す
-// ・world／urlsOf：季節の絵（昼・夜）・くもりの絵・雪の絵を、要るときだけ読む（読むのは bake.js の fill・読み終わるまでは前の絵のまま）
-// ・sparse／bgAt／fixes：人のまわりのふちどりのうしろを、いまの部屋と窓の外に入れかえる（row の中で使う）
 Object.assign(OT.Bake.prototype, {
-  // 季節と天気（src/world.js）：w { season, cloud, cover }。要る絵が変わったら読みなおす（bake.js の fill）
   world(w) {
     this.w = w;
     this.fill();
@@ -1034,7 +938,6 @@ Object.assign(OT.Bake.prototype, {
   },
   urlsOf(it) {
     const w = this.w || { season: "spring", cloud: 0, cover: 0 }, V = it.vars || {}, NV = it.nightVars || {}, cold = w.season === "winter";
-    // くもりの絵：窓の外はくもりのときだけ。部屋と机の手前は日差しの弱い時刻（日の出の前・日の入りのあと）も（bake.js の OT.sunOf・夜のあいだは読まない）
     const p = this.want && this.want.p, cw = it.glass || !p ? w.cloud : p.night < 0.999 ? 1 - (1 - w.cloud) * OT.sunOf(p) : 0;
     return {
       day: (V.season && V.season[w.season]) || it.src0,
@@ -1045,9 +948,6 @@ Object.assign(OT.Bake.prototype, {
     };
   },
 
-  // 人のまわりのふちどり（12/2）には、うしろの部屋と春の窓の外が焼きこんである（make_layers.py の _BACK・_BACKN＝その絵と重み）。
-  // 季節の窓の外・くもりの部屋・雪のときは、その重みのぶんだけ「いまのうしろ − 春のうしろ」を足す（12/3：冬に桜の色・くもりに日だまりがふちに残っていた）
-  // 重みのある所（ふちどりの帯）だけを、行ごとの並び（点の位置・うしろの色と重み）にして持つ
   sparse(it, D) {
     if (!D) return null;
     let n = 0;
@@ -1061,7 +961,6 @@ Object.assign(OT.Bake.prototype, {
     row[it.h] = k;
     return { pos, col, row };
   },
-  // 舞台の点 (X, Y) の、いまのうしろの色（部屋の絵＋ガラスの所は窓の外。時間の色の前）→ out
   bgAt(X, Y, night, P, out) {
     const R = this.roomIt, Wn = this.winIt, ri = ((Y - R.Y0) * R.w + (X - R.X0)) * 4;
     const A = night ? R.night || R.day : R.day;
@@ -1083,12 +982,8 @@ Object.assign(OT.Bake.prototype, {
     out[0] = r; out[1] = g; out[2] = b;
   },
 
-  // ふちどりのうしろを入れかえるのは、窓の外が春の昼・春の夜でないとき・くもりの絵・雪の絵をまぜているとき（日差しの弱い時刻の部屋のくもりの絵も）
-  // fixDayK・fixNightK＝入れかえの強さ 0〜1：ふちどりの帯のうち、うしろだけの所に残る「原画の細かいちがい」（晴れの春の葉など）をこの割合で消す（12/5 総デバッグ 2周目：くもり・冬に晴れの葉の帯が髪のまわりに見えた）
   fixes(p) {
     const R = this.roomIt, Wn = this.winIt;
-    // 部屋と窓の外の絵がまだ読めていないあいだは入れかえない（読めたら部屋・窓の sig が変わり、人の層は keyOf で焼きなおす）
-    // 12/7 iPad（Claude のアプリ）：人の絵が部屋より先に読めると、冬（窓が春でない）は bgAt が空の部屋を読んでとまり、部屋と人が出なかった
     if (!R || !Wn || !Wn.urls || !R.day || !Wn.day) return { fixDay: false, fixNight: false, fixDayK: 0, fixNightK: 0 };
     const k = p.cloud || 0, cv = p.cover || 0, sh = 1 - (1 - k) * OT.sunOf(p);
     const dayK = Math.max(Wn.urls.day !== Wn.src0 ? 1 : 0, Wn.cl ? k : 0, R.cl ? sh : 0, Wn.sn ? cv : 0);
@@ -1098,9 +993,6 @@ Object.assign(OT.Bake.prototype, {
 });
 
 // ---- src/stage.js
-// 舞台：層を重ねて、画面いっぱいに拡大する（cover）。大事な所（safe）は切らない
-// 重ねる順（仕様書 §14）：窓の外 → 外の粒（花びら）→ 部屋 → 部屋の陽だまりのゆれ（壁・本棚・ブランケット）→ 人 → 机の手前 → 机の陽だまりのゆれ → 小物 → 手前の粒（湯気・空気の粒）
-// 時間の色（外の色・空の色・部屋の色・ランプ）と昼夜の切りかえは、画面で重ねず絵に焼きこむ（bake.js）
 OT.SLOTS = ["window", "outside", "room", "roomsun", "char", "desk", "sun", "prop", "near"];
 
 OT.buildStage = (root, scene) => {
@@ -1119,7 +1011,6 @@ OT.buildStage = (root, scene) => {
     e.style.width = w + "px"; e.style.height = h + "px";
   };
 
-  // 夜の絵は、同じ入れ物の前の昼の層といっしょに1枚に焼く（昼と夜を重ねて出さない）
   const lastDay = new Map();
   const dayAlpha = []; // 昼のこさ（scene の layer の day_alpha）。daylight.js が夜の濃さでまぜる
   scene.layers.forEach((L) => {
@@ -1140,7 +1031,6 @@ OT.buildStage = (root, scene) => {
       group = groups[L.group];
       parent = group.el;
     }
-    // 呼吸する層は入れ物（div）ごと動かす：瞬きなどの差分も中に入れていっしょに動く
     let box = parent;
     if (L.breath) {
       box = OT.el("div", "layer breath", parent);
@@ -1160,14 +1050,13 @@ OT.buildStage = (root, scene) => {
     if (L.day_alpha != null) dayAlpha.push({ el: it.el, a: L.day_alpha }); // 昼はうすく・夜はそのまま（マグの影 12/2）
   });
 
-  // 画面に合わせる：いっぱいに広げて、safe が入るように位置を決める
   const view = { scale: 1, x0: 0, y0: 0 };
   const fit = () => {
     const vw = root.clientWidth, vh = root.clientHeight;
+    if (!vw || !vh) return; // まだ大きさがない（アプリを開いた直後など）ときは合わせない（12/9 総点検：translate(NaN)）
     const s = Math.max(vw / W, vh / H);
     const w = vw / s, h = vh / s;
     const [sl, st, sr, sb] = scene.safe;
-    // safe が入るなら focus を真ん中に近づける。入らないときは、横は safe の真ん中・縦は safe の上（顔）を優先
     const pick = (focus, size, lo, hi, total, tooSmall) => {
       const v = size >= hi - lo ? OT.clamp(focus - size / 2, hi - size, lo) : tooSmall;
       return OT.clamp(v, 0, total - size);
@@ -1179,8 +1068,6 @@ OT.buildStage = (root, scene) => {
     if (OT.onFit) OT.onFit(view);
   };
 
-  // 呼吸：粒と同じこまで、入れ物を下を中心に少しだけ伸び縮み（CSS のアニメは毎こま画面を作るので使わない）
-  // 0 → 1 → 0 を period の2倍で。置き時計モードはゆっくり。動きを減らす設定の端末は止める
   const still = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
   const breathers = Object.values(holders).filter((h) => h.breath);
   const breathe = (dt) => {
@@ -1197,8 +1084,6 @@ OT.buildStage = (root, scene) => {
   return { el: stage, slots, holders, groups, view, fit, place, breathe, bake, dayAlpha };
 };
 
-// 差分（瞬き・表情）の1枚：入れ物の中に、昼と夜を1枚に焼いた canvas。出す・かくすは入れ物ごと
-// 12/5 軽く：表情・瞬きは舞台が出てから読む（main.js）・服は着るときに読む（src/wardrobe.js）。点検（?check）の表情ははじめから
 OT.part = (st, holder, f, kind = "face") => {
   const box = OT.el("div", "layer", holder.el);
   const [x, y, w, h] = f.anchor;
@@ -1210,7 +1095,6 @@ OT.part = (st, holder, f, kind = "face") => {
 };
 
 // ---- src/fx.js
-// 粒：桜の花びら（窓の外・風で速さが変わる）と湯気（マグの上）。要る所だけの小さな canvas・24fps まで・数十粒まで
 OT.FxCanvas = class {
   constructor(slotEl, rect) {
     this.rect = rect;
@@ -1221,8 +1105,6 @@ OT.FxCanvas = class {
     this.k = 1;
     this.level = -1;
   }
-  // 色：昼の色に、データの night（夜の倍率）を夜の濃さだけかけ、そのあと舞台のその場所の時間の色（bake.js）をかける
-  // 時間の色が変わったときだけ作りなおす
   tone() {
     const b = OT.bake, key = b ? b.key : "";
     if (this.img && key === this.level) return;
@@ -1234,7 +1116,6 @@ OT.FxCanvas = class {
   }
   resize(stageScale) {
     const [, , w, h] = this.rect;
-    // 細かさ：ぼやけた粒なので、画面の点の細かさまではいらない（毎こま作る絵が小さいほど軽い）。scene の fx の res（端末の点の何倍まで）
     this.k = stageScale * Math.min(window.devicePixelRatio || 1, this.cfg.res || 1);
     this.canvas.width = Math.max(1, Math.round(w * this.k));
     this.canvas.height = Math.max(1, Math.round(h * this.k));
@@ -1254,8 +1135,6 @@ const sprite = (w, h, paint) => {
 };
 
 OT.Petals = class extends OT.FxCanvas {
-  // kinds＝季節ごとの粒（scene の world.petals：春 petal＝桜の花びら・秋 leaf＝落ち葉。ない季節は出さない＝src/world.js）
-  // 12/3 前は want と fade がなく、花びらが出ていなかった（湯気と同じ「3秒かけて出す・消す」に）
   constructor(slotEl, cfg, kinds) {
     super(slotEl, cfg.rect);
     this.cfg = cfg;
@@ -1266,7 +1145,6 @@ OT.Petals = class extends OT.FxCanvas {
     this.want = 0;
     this.fade = 0;
   }
-  // 窓の中を 6×5 マスに分け、マスごとにその場所の色の花びらを作る（ランプや部屋の色は場所で変わるため）。落ち葉は色を3つ
   paint(color) {
     const [x0, y0, w0, h0] = this.rect, COLS = 6, ROWS = 5, leaf = this.kind === "leaf";
     const COLORS = leaf ? [[[226, 132, 62], [196, 96, 44]], [[214, 84, 52], [170, 60, 40]], [[218, 172, 76], [176, 128, 52]]] : [null];
@@ -1323,7 +1201,6 @@ OT.Petals = class extends OT.FxCanvas {
     if (this.kind === "leaf") { p.vy *= 0.7; p.size += 3; p.vr *= 1.8; p.sway *= 1.6; } // 落ち葉は大きめ・ゆっくり・くるくる
     return p;
   }
-  // 季節の粒（src/world.js）：その季節の粒がなければ消す。雨・雪のあいだも消す
   season() {
     const W = OT.world, kind = W ? this.kinds[W.season] : "petal";
     this.want = kind && !(W && (W.v.rain > 0.5 || W.v.snow > 0.3)) ? 1 : 0;
@@ -1417,12 +1294,6 @@ OT.Steam = class extends OT.FxCanvas {
 };
 
 // ---- src/rain.js
-// 雨と雪の粒・窓ガラスの水滴（12/3 しょーくん「全部おすすめ」。src/world.js の rain・snow の強さで出す）
-// 窓の外の層（部屋の層のうしろ）に描くので、ガラスの所だけ見える（花びらと同じ）。水滴もガラスの上（窓わくのうしろ）
-// ・雨：細い斜めの線。3つの濃さに分けて、1こまに線のパスを3本だけ描く。風（OT.wind）で少しかたむく
-// ・雪：やわらかい丸がゆらゆら落ちる
-// ・水滴：ガラスについた小さな玉。ぬれ具合（wet）は雨で上がり、やんでも 15 分くらいかけてかわく。ときどき1つ流れる
-// 色はどれも時間の色（bake.tone）と夜の倍率（scene の world.precip.night）。置き時計モードは数を calm 倍
 OT.Precip = class extends OT.FxCanvas {
   constructor(slotEl, cfg) {
     super(slotEl, cfg.rect);
@@ -1497,7 +1368,6 @@ OT.Precip = class extends OT.FxCanvas {
     fit(this.snow, Math.round(this.cfg.snow * snow * k), (p, a) => this.flake(p, a));
     fit(this.drops, Math.round(this.cfg.drops * this.wet), (p) => this.bead(p));
     this.clear();
-    // 雨：3つの濃さ
     if (this.rain.length) {
       const slant = -(0.1 + 0.22 * wv);
       g.lineWidth = 1.25;
@@ -1516,7 +1386,6 @@ OT.Precip = class extends OT.FxCanvas {
         g.stroke();
       });
     }
-    // 雪
     for (const p of this.snow) {
       p.y += p.v * dt;
       p.x += (Math.sin(this.t * 0.9 + p.seed) * p.sw * 0.6 - (6 + 40 * wv)) * dt;
@@ -1524,7 +1393,6 @@ OT.Precip = class extends OT.FxCanvas {
       g.globalAlpha = Math.min(1, snow * 1.3);
       g.drawImage(this.img.flake, p.x - p.r * 2, p.y - p.r * 2, p.r * 4, p.r * 4);
     }
-    // 水滴：ときどき1つ流れる
     g.globalAlpha = Math.min(1, this.wet * 1.2);
     for (const p of this.drops) {
       if (!p.slide && rain > 0.3 && Math.random() < dt * 0.03) p.slide = 18 + Math.random() * 30;
@@ -1536,12 +1404,6 @@ OT.Precip = class extends OT.FxCanvas {
 };
 
 // ---- src/thunder.js
-// 雷（12/7 しょーくん「描きこまなくていい・一瞬ピカッとコードで外を光らせるだけで」）
-// 鳴る時間は src/world.js（OT.world.storm＝雨の日の中の 30 分〜1 時間半・夏に多い・ためしの天気「雷」）。絵は足さない：
-// ・ピカッ：窓の外の層の上（slot outside＝部屋の絵のガラスからだけ見える）を青白く2回光らせる＋部屋に窓のほうから、うすい光
-// ・ゴロゴロ：光ってから 距離 ÷ 音の速さ 秒あとに、コードの音（src/sound-season.js の thunder・環境音のつまみ）
-// ・近いと、雷が苦手なキャラ（scene の thunder.afraid＝しおり）はびくっとする（src/pose.js の startle）。ひとことは台本の when: thunder
-// 光るあいだだけ表示し、ふだんは display:none（軽さ）。こまは画面のこま（main の loop）で
 OT.Thunder = class {
   constructor(st, scene, { sound, talk, presence, motion }) {
     this.cfg = scene.thunder || {};
@@ -1562,7 +1424,6 @@ OT.Thunder = class {
     this.t = 0;
     this.lastSay = 0;
   }
-  // 1こまごと
   step(dt) {
     this.t += dt;
     const s = OT.world ? OT.world.storm || 0 : 0;
@@ -1576,7 +1437,6 @@ OT.Thunder = class {
     }
     if (this.flash) this.draw();
   }
-  // 1回：距離（近い 0.6〜1.5km・まんなか 2〜5km・遠い 6〜12km）で光の強さと音のおくれ・大きさが変わる
   strike(near) {
     const u = Math.random(), k = near != null ? near : u < 0.18 ? 0 : u < 0.6 ? 1 : 2;
     const km = [0.6 + Math.random() * 0.9, 2 + Math.random() * 3, 6 + Math.random() * 6][k];
@@ -1588,7 +1448,6 @@ OT.Thunder = class {
     if (k < 2) setTimeout(() => this.react(k), delay * 1000 + 60);
     return { km, power, delay };
   }
-  // 光り方：0.07 秒ぱっ → 少し暗く → 0.1 秒もう一度 → 0.5 秒で消える。夜ほど目立つ
   draw() {
     const [t0, p] = this.flash, s = this.t - t0;
     let a = s < 0.07 ? 1 : s < 0.13 ? 0.3 : s < 0.23 ? 0.85 : 0.85 * Math.exp(-(s - 0.23) / 0.16);
@@ -1600,9 +1459,6 @@ OT.Thunder = class {
     this.room.style.opacity = room.toFixed(3);
     if (this.halo) { this.halo.el.style.display = this.flash ? "" : "none"; this.halo.el.style.opacity = out.toFixed(3); }
   }
-  // 人の層のふちどり（make_layers の _BACK＝うしろの重み）のうち、部屋の絵のガラスの所（＝窓の外が見えていた所）だけの明るさの型。
-  // 人の層は窓の外を焼きこんでいるので、窓だけ光らせると髪のまわりに暗い帯が残る（12/7）→ 同じ強さでいっしょに光らせる。
-  // いま見えている服ごとに1回だけ作る（呼吸する入れ物のいちばん上・首から上の動きの上）
   haloMask() {
     const m = this.motion, R = this.bake.roomIt;
     if (!m || !m.bodies || !R || !(R.day || R.night)) return;
@@ -1629,7 +1485,6 @@ OT.Thunder = class {
     m.holder.el.appendChild(c);
     this.halo = { key, el: c };
   }
-  // 鳴ったとき（音がとどいたとき）：苦手なキャラはびくっ・ときどきひとこと（10 分に1回まで・いて話せるとき）
   react(k) {
     const pr = this.presence;
     if (!pr || !pr.present || (pr.cur && pr.cur.away)) return;
@@ -1641,20 +1496,10 @@ OT.Thunder = class {
 };
 
 // ---- src/light.js
-// 風・陽だまりのゆれ・空気の粒（12/2 しょーくん「木漏れ日が風と連動してゆれたら最高」「ほんの少しのオーブみたいな空気」）
-// 風は1つ（OT.wind）：花びら・陽だまり・空気の粒が同じ風で動く。ふだんはそよ風、ときどき（20〜40秒に1回）ふわっと強め
-// 陽だまり：絵に描いてある陽だまりの形（机・うしろの壁・本棚・ブランケット＝scene の fx.suns・tools/art/make_sun_mask.py）の中だけで、光と葉の影をゆらす。昼だけ
-// 壁・本棚・ブランケットは人より奥（roomsun）、机は机の手前の上（sun）。同じ風で、場所ごとに少しずれてゆれる
-// 空気の粒：窓のまわりと机の上にほんの少し。しおりの顔の前は通らない。夜はさらに少なく
-// 窓の外の光の玉（12/2 しょーくん「外だけもう少し強めのオーブ」）：同じしくみで、花びらと同じ窓の外の層（ガラスの向こうだけ）に、部屋より多く大きく明るく（scene の fx.outMotes）
-// どちらも設定の「画面」→「風のゆれ（光・木・空気の粒）」で消せる（OT.settings.light・窓の外の木 src/trees.js も）
 const rnd = (a, b) => a + Math.random() * (b - a);
 const SLOW = 1 / 8; // 陽だまりと空気の粒はゆっくり動くので、1秒8こまで描けば十分（12/2 机・壁・本棚・ブランケットに広げたので 12 → 8）
 const due = (o, dt) => { o.acc = (o.acc || 0) + dt; if (o.acc < SLOW - 1e-3) return 0; const d = o.acc; o.acc = 0; return d; };
 OT.lightOn = () => OT.settings.light !== false;
-// 外の光の強さ（夜の絵の濃さの反対）。くもり・雨の日は日ざしがないので、陽だまりのゆれと光の玉はほとんど消える（src/world.js）
-// 日の光の強さ 0〜1（陽だまり・光の粒）。12/5 総デバッグ：夜の濃さだけだと、日がしずんだあと・のぼる前のたそがれにも陽だまりが残っていた
-// → 窓の光が弱い時刻は弱く。2周目：描いてある陽だまりと同じ強さ（src/bake.js の OT.sunOf）
 OT.sunLevel = () => {
   const b = OT.bake;
   if (!b || !b.p) return 1;
@@ -1714,7 +1559,6 @@ OT.Sun = class extends OT.FxCanvas {
     OT.afterPaint(() => (this.mask.src = cfg.mask)); // 舞台が出てから読む
     this.off = (cfg.rect[0] + cfg.rect[1]) / 500; // 場所ごとに少しずらす（風が部屋をわたる）
   }
-  // 光と葉の影の模様を2枚（遠い枝・近い枝）。色は時間の色（bake）で作りなおす。机の幅より少し広く作り、ゆらしても端が出ないように
   paint(color) {
     const [x, y, w, h] = this.rect, M = 40, q = 0.5;
     const X = x + w * 0.6, Y = y + h * 0.4;
@@ -1750,7 +1594,6 @@ OT.Sun = class extends OT.FxCanvas {
     };
     draw(P.far, 0.7, 1, this.off);
     draw(P.near, 1.2, 1.35, 2.1 + this.off);
-    // 風が強いときは、陽だまり全体も少し明るく（葉がゆれて日がさしこむ）
     g.globalAlpha = s * Math.max(0, v - 0.3) * 0.35;
     g.fillStyle = P.lt;
     g.fillRect(0, 0, w, h);
@@ -1785,7 +1628,6 @@ OT.Motes = class extends OT.FxCanvas {
       ctx.fillRect(0, 0, w, w);
     });
   }
-  // しおりの顔のまわり（だ円）の中は見えないように
   away(x, y) {
     if (!this.cfg.avoid) return 1;
     const [cx, cy, rx, ry] = this.cfg.avoid;
@@ -1839,11 +1681,6 @@ OT.Motes = class extends OT.FxCanvas {
 };
 
 // ---- src/trees.js
-// 窓の外の木のゆれ（12/2 しょーくん「外の背景の木とかも動かないかな」）
-// 窓の外の絵（時間の色を焼いた 2D の canvas）を WebGL で、木の所だけほんの少したわませる。切りぬいて動かすと、うしろの元の木がにじむため
-// ゆれ方の地図 FX_TREE_FLEX（tools/art/make_tree_flex.py）：R＝大きさ（幹のつけねから遠いほど大きい）・G＝場所ごとのずれ。家・電柱・塀・道は 0
-// 風は OT.wind（花びら・陽だまりと同じ）。「あれ、揺れてる？」くらい（12/2 しょーくん）：そよ風で 1 点もないくらい・強い風で 2 点くらい・少し左へ。木の中はいっしょに、ゆっくり
-// 2D の canvas は下にそのまま残し、上に重ねる（WebGL が使えない端末・設定で切ったとき・点検の compare は 2D の止まった絵）
 OT.Trees = class {
   constructor(slotEl, cfg, bake) {
     this.cfg = cfg;
@@ -1858,21 +1695,31 @@ OT.Trees = class {
     const res = cfg.res || 1; // 外の景色は遠いので、少し粗くてもよい（軽さ）
     c.width = Math.round(this.win.w * res);
     c.height = Math.round(this.win.h * res);
+    this.flex = new Image();
+    this.flex.onload = () => this.upFlex();
+    OT.afterPaint(() => (this.flex.src = cfg.flex)); // 舞台が出てから読む
+    c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.ok = false; c.style.display = "none"; });
+    c.addEventListener("webglcontextrestored", () => this.setup());
+    this.setup();
+  }
+  setup() {
+    const c = this.canvas;
+    this.ok = false; this.texKey = ""; this.flexReady = false;
     let gl = null;
     try { gl = c.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false }); } catch (e) { gl = null; }
-    if (!gl) return;
+    if (!gl || gl.isContextLost()) return false;
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); // ゆれ方の地図は数字なので、色の変換をしない
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
     const p = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, "attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}"));
     gl.attachShader(p, sh(gl.FRAGMENT_SHADER, [
-      "precision mediump float;varying vec2 v;uniform sampler2D img,flex;uniform float t,amp,lean;uniform vec2 px;",
+      "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;uniform sampler2D img,flex;uniform float t,amp,lean;uniform vec2 px;",
       "void main(){vec4 f=texture2D(flex,v);float k=f.r,ph=f.g*6.2832;",
       "float dx=amp*k*(sin(t*.7+ph)+.15*sin(t*1.9+ph*1.3))+lean*k;float dy=amp*k*.25*sin(t*.9+ph+1.);",
       "gl_FragColor=texture2D(img,v+vec2(dx,dy)*px);}",
     ].join("")));
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return;
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return false;
     gl.useProgram(p);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -1894,11 +1741,14 @@ OT.Trees = class {
     gl.uniform2f(this.u.px, 1 / this.win.w, 1 / this.win.h); // ゆれの大きさは舞台の点で
     gl.viewport(0, 0, c.width, c.height);
     this.gl = gl;
-    this.flex = new Image();
-    this.flex.onload = () => { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.flexTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.flex); this.flexReady = true; };
-    OT.afterPaint(() => (this.flex.src = cfg.flex)); // 舞台が出てから読む
-    c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.ok = false; c.style.display = "none"; });
+    this.upFlex();
     this.ok = true;
+    return true;
+  }
+  upFlex() {
+    const gl = this.gl;
+    if (!gl || !this.flex.complete || !this.flex.naturalWidth) return;
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.flexTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.flex); this.flexReady = true;
   }
   resize() { /* 大きさは 2D の窓の絵と同じ（舞台の点）。画面に合わせるのは CSS */ }
   step(dt) {
@@ -1917,7 +1767,7 @@ OT.Trees = class {
     if (!now && this.acc < 1 / (this.cfg.fps || 8) - 1e-3) return; // ゆっくりなので 1秒8こま（scene の fps）
     this.acc = 0;
     const v = OT.wind.v, k = OT.settings.calm ? this.cfg.calm : 1;
-    gl.uniform1f(this.u.t, OT.wind.phase);
+    gl.uniform1f(this.u.t, OT.wind.phase % (20 * Math.PI)); // 20π で1まわり（.7・.9・1.9 倍の波がそろう）。大きい数をそのまま渡すと、何時間かで精度がなくなって木がこわれる（12/9 総点検）
     gl.uniform1f(this.u.amp, (this.cfg.amp[0] + this.cfg.amp[1] * v) * k);
     gl.uniform1f(this.u.lean, this.cfg.lean * Math.max(0, v - 0.25) * k);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -1926,8 +1776,6 @@ OT.Trees = class {
 };
 
 // ---- src/blink.js
-// 瞬き：目のまわりだけの小さな絵（半・閉）を、呼吸する入れ物の中で差しかえる
-// 開 → 半 → 閉 → 半 → 開。2〜6秒ごと、ときどき2回。見えないときは止める
 OT.Blink = class {
   constructor(st, cfg) {
     const holder = st.holders[cfg.on];
@@ -1967,11 +1815,6 @@ OT.Blink = class {
 };
 
 // ---- src/face.js
-// 表情：目・頬・口のまわりだけの小さな絵を、呼吸する入れ物の中で差しかえる
-// look＝本から目を上げてこちらを見てほほえむ・talk＝その目で口を動かす。そのあいだ瞬きは休む
-// 自分から見るのは src/gaze.js（12/2 決まった）。話すのは src/talk.js から（12/2 頻度が決まった）と、設定の「ためし」
-// 12/2 関係の段で表情が変わる（しょーくん「全部おすすめで」）：気分（mood）＝look（ふつう）・soft（恋人のやわらかい目）・
-// shy（照れて目をそらす）・laugh（うれしくて目を細める）。組み合わせは scene の face.moods。絵がまだない気分は look で代わる
 OT.Face = class {
   constructor(st, cfg, blink) {
     const holder = st.holders[cfg.on];
@@ -1985,14 +1828,12 @@ OT.Face = class {
   set(keys) {
     for (const [k, img] of Object.entries(this.parts)) img.style.display = keys.includes(k) ? "block" : "none";
   }
-  // その気分の絵がそろっているか（目の1枚めと口があればよい。頬はあれば出す）
   has(mood) {
     const m = this.moods[mood];
     return !!(m && this.parts[m.eyes[0]] && this.parts[m.mouth]);
   }
   mood(m) { return this.has(m) ? this.moods[m] : this.moods.look; }
   keys(m, mouth) { const x = this.mood(m); return [...x.eyes, mouth || x.mouth]; }
-  // 段で選ぶ：作業仲間はいつものほほえみ・友だちはときどき笑う・恋人はやわらかい目が多く、ときどき照れる
   pick() {
     const st = OT.bond ? OT.bond.stage : "work", r = Math.random();
     if (st === "lover") return r < 0.6 ? "soft" : r < 0.78 ? "shy" : r < 0.88 ? "laugh" : "look";
@@ -2032,7 +1873,6 @@ OT.Face = class {
       t += 130 + Math.random() * 120;
     }
     this.later(() => this.set(this.keys(m)), t);
-    // 話しながら小さくうなずく：話しはじめて少しして1回・長いときは終わりぎわにもう1回
     if (OT.pose) {
       this.later(() => OT.pose.nod(), 500 + Math.min(650, ms * 0.35));
       if (ms >= 1600) this.later(() => OT.pose.nod(), 500 + ms * 0.82);
@@ -2048,11 +1888,6 @@ OT.Face = class {
 };
 
 // ---- src/gaze.js
-// 目線：キャラが自分から本から目を上げて、こっちを見る（声なし・表情の look を使う）
-// 数字はキャラごとのデータ（scene の gaze）。12/2 しょーくんが決めた：
-// ・ときどき：every 分のあいだでばらつかせる（しおり 10〜20 分＝15分に1回くらい）。見るのは look 秒
-// ・戻ってきたとき：away 分より長くはなれてから画面に戻る（開く）と、絵が焼けてから delay 秒して顔を上げる
-// 話すのは src/talk.js。画面の外・寝ているあいだは見ない（OT.presence）。戻ってきたときにひとこと言うときは、その表情にまかせる（OT.onGreet）
 const SEEN_KEY = "otomo.seen.v1"; // 最後に画面を見ていた時刻（端末の中だけ）
 
 OT.Gaze = class {
@@ -2082,14 +1917,12 @@ OT.Gaze = class {
     this.due = Date.now() + ms;
     this.timer = setTimeout(() => this.fire(), ms);
   }
-  // ときどき見る。ためしの表情などの最中なら、少しあとに
   fire() {
     if (OT.presence && !OT.presence.present) return this.arm(this.pick());
     if (this.face.busy) return this.arm(30000);
     this.face.look(this.lookMs());
     this.arm(this.pick());
   }
-  // 戻ってきたとき：絵がいまの色で書けてから delay 秒（読めない絵があっても 5 秒で先へ）
   greet(away) {
     const wait = new Promise((ok) => setTimeout(ok, 5000));
     Promise.race([this.bake.idle(), wait]).then(() => {
@@ -2131,7 +1964,6 @@ OT.Gaze = class {
 };
 
 // ---- src/daylight.js
-// 時間帯：端末の時刻から色を決めて、30秒ごとに少しずつ変える（色は bake.js が絵に焼きこむ。変わらないあいだは何もしない）
 OT.Daylight = class {
   constructor(st) {
     this.bake = st.bake;
@@ -2148,24 +1980,18 @@ OT.Daylight = class {
     return { outside: mix(a.outside, b.outside), sky: mix(a.sky, b.sky), room: mix(a.room, b.room), lamp: OT.lerp(a.lamp, b.lamp, t), night: OT.lerp(a.night, b.night, t),
       rim: OT.lerp(a.rim == null ? 1 - a.night : a.rim, b.rim == null ? 1 - b.night : b.rim, t) };
   }
-  // 時刻 → その日の日の長さに合わせた表の時刻（src/world.js。冬は夕方が早い）
   sunAt(h) { return this.at(OT.world ? OT.world.sunHours(h) : ((h % 24) + 24) % 24); }
   apply() {
-    // 季節と天気（src/world.js）：季節の絵・くもりの絵・雪の絵をえらび、天気で色を少し変える
     const W = OT.world;
     if (W) { W.update(); this.bake.world({ season: W.season, cloud: W.v.cloud, cover: W.v.cover }); }
     const v = this.sunAt(OT.nowHours());
     if (W) W.tint(v);
     OT.night = v.night; // 粒（花びら・湯気）が夜の色にするときに見る
-    // ランプの近くは暗くしすぎない：部屋の色を、ランプのまわりだけ暖かく明るい色にする（multiply なので白に近いほど暗くならない）
-    // 寝ているあいだはランプを弱く（src/presence.js の OT.lampScale）
     const k = OT.lampScale == null ? 1 : OT.lampScale;
     const warm = [255, 222, 182].map((c, i) => OT.lerp(v.room[i], c, OT.clamp(v.lamp * 1.6 * k, 0, 1)) | 0);
-    // 窓の光のふち：外の光の色（multiply の色を明るさ 1 にそろえて、少し濃く）× 強さ
     const oc = v.outside.slice(0, 3).map((c) => 1 - v.outside[3] * (1 - c / 255)), om = Math.max(...oc);
     const rim = [...oc.map((c) => Math.pow(c / om, 3)), v.rim];
     this.bake.set({ out: v.outside, sky: v.sky, room: v.room, warm, lamp: v.lamp * 0.45 * k, night: v.night, rim, cloud: W ? W.v.cloud : 0, cover: W ? W.v.cover : 0 });
-    // 昼はうすくする層（マグの影：日差しの中ではほかの影よりやわらかく。夜はランプの影として、そのまま）
     for (const d of this.dayAlpha) d.el.style.opacity = OT.lerp(d.a, 1, v.night).toFixed(3);
   }
   start() {
@@ -2177,13 +2003,13 @@ OT.Daylight = class {
 };
 
 // ---- src/clock.js
-// 時計：ふつうの文字。1分に1回だけ書きかえる。数字は OFL のフォント（数字だけ）
 OT.Clock = class {
   constructor(root) {
     this.el = OT.el("div", "clock", root);
     this.time = OT.el("div", "clock-time", this.el);
     this.date = OT.el("div", "clock-date", this.el);
     this.timer = 0;
+    OT.visHooks.push((hidden) => (hidden ? clearTimeout(this.timer) : this.start())); // スリープから戻ったらすぐ今の時刻に（12/9 総点検）
   }
   render() {
     const d = new Date();
@@ -2206,9 +2032,6 @@ OT.Clock = class {
 };
 
 // ---- src/life.js
-// 生活：使う人の生活リズム（平日・休日）にそろえて、キャラのいまの状態を決める（キャラの名前は知らない）
-// 日ごとの種で決めるので、開きなおしても同じ。空き時間は性格の重み（chars/<キャラ>/life.json の acts）で抽選
-// 状態：away（画面の外：prep・breakfast・lunch・dinner・bath・sleep・tea・walk・shop など）か、いる（kind＝work・free・night、act＝work・read・tea・rest）
 const LIFE_KEY = "otomo.life.v1"; // 端末の中だけ（同期は未決定）
 
 OT.lifeSettings = (() => {
@@ -2237,7 +2060,6 @@ OT.hm = (m) => {
 };
 OT.dayKey = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
-// 日ごとの種（同じ日・同じキャラなら同じ並び）
 OT.rng = (str) => {
   let a = 2166136261;
   for (const c of str) a = Math.imul(a ^ c.charCodeAt(0), 16777619);
@@ -2266,7 +2088,6 @@ OT.Life = class {
     const S = OT.lifeSettings;
     return S.off_days.includes(d.getDay()) ? S.holiday : S.weekday;
   }
-  // その日の予定（その日の 0 時からの分。夜中をまたぐと 1440 より大きい）
   plan(d) {
     const key = OT.dayKey(d), ver = JSON.stringify(OT.lifeSettings);
     const hit = this.cache.get(key);
@@ -2285,7 +2106,6 @@ OT.Life = class {
     if (WS == null || WE == null || WE <= WS) WS = WE = null;
     const night = S - cfg.before_sleep;
 
-    // 画面の外のかたまり
     const away = [];
     const put = (kind, a) => { if (a != null && A[kind]) away.push({ a, b: a + span(r, A[kind].len), away: kind }); };
     put("prep", W);
@@ -2308,7 +2128,6 @@ OT.Life = class {
         if (free(a, a + len)) { away.push({ a, b: a + len, away: kind }); break; }
       }
     }
-    // 重なりをけずる・起きている時間の中だけ
     away.sort((x, y) => x.a - y.a);
     let end = W;
     const blocks = [];
@@ -2317,7 +2136,6 @@ OT.Life = class {
       x.b = Math.min(x.b, S);
       if (x.b - x.a >= 3) { blocks.push(x); end = x.b; }
     }
-    // いるあいだを、性格の重みで細かく分ける（作業開始・終了・寝る前で区切る）
     const kindAt = (t) => (t >= night ? "night" : WS != null && t >= WS && t < WE ? "work" : "free");
     const cuts = [WS, WE, night].filter((t) => t != null);
     const segs = [];
@@ -2337,7 +2155,6 @@ OT.Life = class {
     if (this.cache.size > 4) this.cache.delete(this.cache.keys().next().value);
     return segs;
   }
-  // いまの状態。t は今日の 0 時からの分（ためしの時刻もそのまま使う）
   now(t = OT.nowHours() * 60) {
     const today = new Date(), y = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
     const tom = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
@@ -2354,7 +2171,6 @@ OT.Life = class {
     if (prev) return prev;
     return find(this.plan(today), 0, wakeOf(tom, 1440)) || { a: t, b: todayWake, away: "sleep", kind: "night" };
   }
-  // 次に画面の外へ行くかたまり（設定の「いまのようす」に出す）
   nextAway(t = OT.nowHours() * 60) {
     const today = new Date();
     for (const s of this.plan(today)) if (s.away && s.a > t) return s;
@@ -2367,10 +2183,6 @@ OT.Life = class {
 };
 
 // ---- src/presence.js
-// いる・いない：生活（src/life.js）のいまの状態を画面に出す（キャラの名前は知らない）
-// 12/2 しょーくん：画面の外のあいだは、空の部屋＋時計の下に小さく「ごはん中」。ゆっくり消えて椅子の音
-// ・ポモドーロの集中中は離れない（寝る時刻をすぎても、その集中が終わるまで起きてる）
-// ・寝ているあいだはランプの光も弱く・湯気はいるときだけ・目線はいるときだけ
 OT.Presence = class {
   constructor({ st, life, cfg, clock, daylight, steam }) {
     this.life = life;
@@ -2386,21 +2198,20 @@ OT.Presence = class {
     this.hooks = []; // (cur, prev, how) how＝"leave"（言う）→"gone"（消えはじめ）・"arrive"（出はじめ）→"return"（言う）・"act"・"set"
     this.timer = 0;
     this.pending = 0;
-    OT.visHooks.push((hidden) => (hidden ? this.stop() : this.start(true)));
+    OT.visHooks.push((hidden) => (hidden ? this.stop() : this.started && this.start(true))); // はじめての設定が終わるまでは始めない（12/9 総点検）
   }
   start(instant) {
+    this.started = true;
     clearInterval(this.timer);
     this.update(instant);
     this.timer = setInterval(() => !document.hidden && this.update(false), 15000);
   }
   stop() { clearInterval(this.timer); }
-  // 集中中は離れない（いまいるときだけ）
   held(s) {
     return this.present && s.away && OT.pomo && OT.pomo.focusing();
   }
   update(instant) {
     if (OT.CHECK) return this.show(true);
-    // 設定「ためし」で時刻を動かしているあいだは、席をはずさない（12/3 しょーくん「姿の確認ができない」）。服はその時刻の服に（wardrobe が "test" で着がえる）
     if (OT.timeOverride != null) {
       const key = Math.round(OT.timeOverride * 60);
       if (this.testKey === key && this.present) return;
@@ -2445,7 +2256,6 @@ OT.Presence = class {
     for (const f of this.hooks) ms = Math.max(ms, f(this.cur, prev, how) || 0);
     return ms;
   }
-  // 人（入れ物ごと・瞬きと表情も中）を出す・消す。湯気とランプも
   show(on, instant) {
     if (this.present === on && !instant) return;
     this.present = on;
@@ -2453,7 +2263,7 @@ OT.Presence = class {
     const el = this.holder.el;
     const from = +(el.style.opacity || (el.style.display === "none" ? 0 : 1));
     const to = on ? 1 : 0;
-    if (this.tw) this.tw.fn = () => {}; // 前の動きは止める
+    if (this.tw) { this.tw.cancel(); this.tw = null; } // 前の動きは止める（前の done があとから人を消さないように・12/9 総点検）
     if (on) { el.style.display = ""; for (const w of this.withs) w.style.display = ""; }
     if (!on) for (const a of this.aways) a.style.display = "";
     const apply = (k) => {
@@ -2471,7 +2281,6 @@ OT.Presence = class {
     if (instant) { apply(1); done(); } else this.tw = OT.tween(this.cfg.fade, apply, done);
     if (this.steam) { this.steam.want = on ? 1 : 0; if (instant) this.steam.fade = this.steam.want; }
   }
-  // 寝ているあいだはランプを弱く（時間の色といっしょに焼きなおす）
   syncLamp() {
     const lamp = this.cur && this.cur.away === "sleep" && !this.present ? 0.2 : 1;
     if (OT.lampScale !== lamp) { OT.lampScale = lamp; this.daylight.apply(); }
@@ -2482,7 +2291,6 @@ OT.Presence = class {
     const label = this.life.label(s);
     this.note.textContent = Number.isFinite(s.b) ? `${label} ・ ${OT.hm(s.b)}ごろまで` : label;
   }
-  // 設定の「いまのようす」
   describe() {
     const s = this.cur || this.life.now();
     const n = this.life.nextAway();
@@ -2492,13 +2300,6 @@ OT.Presence = class {
 };
 
 // ---- src/talk.js
-// セリフ：前もって作った台本（chars/<キャラ>/lines.json）から、いまの状況に合うものを抽選して字幕で出す（声はなし・仕様書 §19）
-// 12/2 しょーくん：自分から話す頻度は設定で選べる（たくさん・ふつう・控えめ・話さない）・最初は控えめ
-// ・きっかけ（作業の区切り・休憩・タスク完了・出かける・戻る・おかえり）では、話さない以外は話す
-// ・集中中（ポモドーロ）は話さない。同じセリフはしばらく出さない。返事はいらない
-// ・話すときだけ口の絵を少し動かす（src/face.js の talk）
-// ・関係（段）と呼び名と親密度は src/bond.js。段の出来事・記念日のセリフは、話さないの設定でも言う（force）
-// 台本の形は docs/lines.md（12/2〜 Claude が書く）。思い出の話（when＝memory）は src/memory.js・行の face で表情を選ぶ
 const LINES_KEY = "otomo.lines.v1"; // 最近出したセリフ（端末の中だけ）
 const FOCUS_OK = ["focus_start"]; // 集中中でも言うもの（始めた直後のひとことだけ）
 
@@ -2524,7 +2325,6 @@ OT.Talk = class {
       if (how === "return") return this.say("return", { away: prev && prev.away });
       return 0;
     });
-    // 1時間より長くはなれて戻ったとき。1日半より長いと「久しぶり」（喜んで迎えるだけ・責めない＝12/2 しょーくん）
     OT.onGreet = (away) => away >= 60 * 60000 && (away >= 36 * 3600000 && this.say("greet_long") > 0 || this.say("greet") > 0);
     OT.visHooks.push((hidden) => (hidden ? this.pause() : this.resume()));
     if (!document.hidden) this.resume();
@@ -2563,7 +2363,6 @@ OT.Talk = class {
     const r = Math.random;
     return fresh[+OT.pickWeighted(r, Object.fromEntries(fresh.map((L, i) => [i, L.weight || 1])))];
   }
-  // 言う。言えたら字幕を出しておく ms を返す（言わなかったら 0）
   say(when, extra = {}, force) {
     if (OT.CHECK || document.hidden || !OT.lifeSettings.setup) return 0; // はじめの設定が終わるまでは話さない
     if (!force && this.level()[0] === "off") return 0;
@@ -2584,7 +2383,6 @@ OT.Talk = class {
     if (when !== "idle") this.arm(this.pick()); // 話したばかりなので、ひとことの方は数えなおす
     return ms;
   }
-  // キャラがいないときのお知らせ（字幕だけ・口は動かない）
   notice(text) {
     if (OT.CHECK || document.hidden) return 0;
     this.show(text, 7000);
@@ -2595,12 +2393,13 @@ OT.Talk = class {
     this.text.textContent = text;
     this.box.hidden = false;
     this.box.style.opacity = "0";
-    OT.tween(0.5, (k) => (this.box.style.opacity = String(k)));
+    if (this.tw) this.tw.cancel(); // 前の字幕の消え方が、新しい字幕を消さないように（12/9 総点検）
+    this.tw = OT.tween(0.5, (k) => (this.box.style.opacity = String(k)));
     this.hideTimer = setTimeout(() => {
-      OT.tween(0.8, (k) => (this.box.style.opacity = String(1 - k)), () => (this.box.hidden = true));
+      if (this.tw) this.tw.cancel();
+      this.tw = OT.tween(0.8, (k) => (this.box.style.opacity = String(1 - k)), () => (this.box.hidden = true));
     }, ms);
   }
-  // 自分からのひとこと（頻度は設定）
   pick() {
     const r = this.level()[2];
     return r ? (r[0] + Math.random() * (r[1] - r[0])) * 60000 : 0;
@@ -2627,12 +2426,6 @@ OT.Talk = class {
 };
 
 // ---- src/memory.js
-// 覚えている話（12/2 しょーくん「全部おすすめで」「大ボリュームで」）：いっしょに過ごした毎日を端末の中だけに覚えて、あとでさりげなく話す
-// 行間を残す：時刻や回数をそのまま言わず、気づいていることだけ。責めない・返事はいらない（台本の決まりは docs/lines.md）
-// 覚えること（日ごと・keep_days 日）：はじめて開いた時刻・最後の時刻・開いていた分・終えた集中・終えたタスク（名前は5つまで）・ぜんぶ終わった
-// キャラ自身の毎日も覚えている：きのうのお出かけ（生活の予定）・いま読んでいる本の進み（出会った日からの日数）
-// 話すのは：おはよう・おかえりのあと（greet_after 秒）・自分からのひとことのうち chance の割合・集中やタスクの区切りの数（そのときのひとことのかわりに）
-// 数字は chars/<キャラ>/life.json の memory。台本は when＝memory・mem＝話の種（下の topics）
 const MEM_KEY = "otomo.memory.v1"; // 端末の中だけ（同期は未決定）
 const realMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }; // ためしの時刻ではなく、ほんとうの時刻で覚える
 const isoAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return OT.isoDay(d); };
@@ -2681,7 +2474,6 @@ OT.Memory = class {
     this.save();
   }
   first(k) { if (!this.s.firsts[k]) this.s.firsts[k] = OT.isoDay(); }
-  // 区切り（main.js から）
   focus() { if (OT.CHECK) return; this.today().focus++; this.s.total.focus++; this.first("focus"); this.save(); }
   task(t) {
     if (OT.CHECK) return;
@@ -2693,7 +2485,6 @@ OT.Memory = class {
     this.save();
   }
   all() { if (OT.CHECK) return; this.today().all = true; this.first("all"); this.save(); }
-  // 前に来た日（今日より前で、いちばん新しい日）
   prev() {
     const t = OT.isoDay(), ks = Object.keys(this.s.days).filter((k) => k < t && this.s.days[k].min > 0).sort();
     return ks.length ? { key: ks[ks.length - 1], ...this.s.days[ks[ks.length - 1]] } : null;
@@ -2707,7 +2498,6 @@ OT.Memory = class {
     while (this.s.days[isoAgo(n)]) n++;
     return n;
   }
-  // いま話せる種。mode＝greet（おはよう・おかえりのあと）・idle（自分からのひとこと）
   topics(mode) {
     const c = this.cfg, out = [], t = OT.isoDay(), d = this.today(), p = this.prev(), h = realMin();
     const add = (mem, inst, w, vars = {}) => { if (this.s.said[mem] !== inst) out.push({ mem, inst, w, vars }); };
@@ -2736,12 +2526,10 @@ OT.Memory = class {
       if (c.met_days.includes(md)) add("met", "m" + md, 2, { days: md });
       if (since.name && OT.daysSince(since.name) >= 3 && OT.daysSince(since.name) <= 10) add("name_used", "n", 1);
       if (since.lover && OT.daysSince(since.lover) >= 1 && OT.daysSince(since.lover) <= 6) add("lover_new", "l", 2);
-      // いま読んでいる本（book_days 日で1冊）：はじめ・まんなか・読み終わり
       const ph = md % c.book_days, bk = Math.floor(md / c.book_days);
       const bm = ph === 0 ? "book_new" : ph === Math.floor(c.book_days / 2) ? "book_mid" : ph === c.book_days - 1 ? "book_end" : null;
       if (bm && md > 0) add(bm, "b" + bk, 1);
     }
-    // きのうのお出かけ（しおりの生活の予定から）
     if (this.life && early) {
       const y = new Date(); y.setDate(y.getDate() - 1);
       const out1 = this.life.plan(y).find((x) => x.away === "shop" || x.away === "walk");
@@ -2749,7 +2537,6 @@ OT.Memory = class {
     }
     return out;
   }
-  // 話す（台本にその段の行がない種はとばす）。言えたら字幕の ms
   tell(mode) {
     if (!this.talk || OT.CHECK || !this.talk.box.hidden) return 0; // ほかのひとことが出ているあいだは話さない
     const cands = this.topics(mode);
@@ -2761,17 +2548,14 @@ OT.Memory = class {
     }
     return 0;
   }
-  // おはよう・おかえりを言えたら、少しして思い出のひとこと
   afterGreet() {
     clearTimeout(this.greetTimer);
     this.greetTimer = setTimeout(() => this.tell("greet"), this.cfg.greet_after * 1000);
   }
-  // 自分からのひとことのうち、chance の割合は思い出を話す
   idle() {
     const st = this.bond ? this.bond.stage : "work";
     return Math.random() < (this.cfg.chance[st] || 0) ? this.tell("idle") : 0;
   }
-  // 集中・タスクの区切りの数（10回目など）。言えたら、そのときのひとことのかわり
   milestone(kind) {
     const n = this.s.total[kind === "focus" ? "focus" : "tasks"], list = kind === "focus" ? this.cfg.focus_total : this.cfg.task_total;
     const mem = kind + "_total";
@@ -2780,7 +2564,6 @@ OT.Memory = class {
     if (ms) { this.s.said[mem] = "n" + n; this.save(); }
     return ms;
   }
-  // ためし（設定の「ためし」）：いまの段の思い出の行を1つ読む（覚えているかに関係なく・例の値で）
   testSay() {
     if (!this.talk) return 0;
     const keys = [...new Set(this.talk.lines.filter((L) => L.when === "memory").flatMap((L) => L.mem))].sort(() => Math.random() - 0.5);
@@ -2791,7 +2574,6 @@ OT.Memory = class {
     }
     return 0;
   }
-  // 思い出の日（設定の「生活」に出す。数ではなく日づけだけ）
   diary() {
     const B = (this.bond && this.bond.s) || {}, S = B.since || {}, F = this.s.firsts;
     return [
@@ -2802,13 +2584,6 @@ OT.Memory = class {
 };
 
 // ---- src/wardrobe.js
-// 服（12/2 しょーくん「全部おすすめで」：恋人になってからの毎日・季節の服や夜の服）
-// 席をはずしているあいだに着がえる（目の前では切りかえない）：戻ってくるとき（arrive＝まだ見えない）か、はじめに置くとき（set）だけ
-// 服の絵は、人の層と同じ呼吸する入れ物に重ねる1枚（昼と夜を1枚に焼く＝OT.part）。表情・瞬きの差分は顔だけなので、どの服にも重なる
-// when：after_bath＝お風呂のあとから朝の身じたくまで（夜の部屋着・12/9 からお風呂上がりの髪型）。holiday＝お休みの日の昼（12/9 休みの日の服と髪型）。season＝その季節の昼の服（12/3〜 OT.world の季節。春はいつもの服）
-// 好みの服：恋人になったら、お休みの日の昼に着てほしい服をえらべる（昼の服が2つ以上あるときだけ設定に出す・localStorage `otomo.wear.v1`）
-// 服のデータは scene の outfits（絵がまだない服はビルドがとばす）
-// 12/5 軽く：読むのは着ている服だけ（はじめは prepare で決めた服・あとは着がえる前に need）。着がえたら前の服の絵は捨てる
 const WEAR_KEY = "otomo.wear.v1";
 
 OT.Wardrobe = class {
@@ -2822,8 +2597,6 @@ OT.Wardrobe = class {
       holder.el.insertBefore(box, this.base.nextSibling); // 顔・瞬きの差分より下に
       this.items[k] = box;
     }
-    // 12/9 しょーくん「呼吸のときにペンタブとかも胎動してしまうくない？」：手と持ち物の行（breath.line より下）は呼吸しない入れ物に。
-    //   呼吸する入れ物は line の行を中心にのびちぢみし、line より下は切って出さない（どの服にも _LOW があるときだけ）
     const line = holder.breath && holder.breath.line;
     this.lowBase = null;
     if (line && cfg.low && Object.keys(this.items).every((k) => cfg.list[k].low)) {
@@ -2845,7 +2618,6 @@ OT.Wardrobe = class {
     try { this.pref = JSON.parse(localStorage.getItem(OT.ckey(WEAR_KEY)) || "{}"); } catch (e) { this.pref = {}; }
     OT.wardrobe = this;
   }
-  // 絵を読む前に、はじめに着る服を決める（その服だけ読む。いつもの服を着ないなら、いつもの服も読まない）
   prepare(life) {
     this.life = life;
     const k = OT.CHECK ? "base" : this.want(); // 点検は、いつもの服のまま（前と同じ）
@@ -2866,9 +2638,7 @@ OT.Wardrobe = class {
   itemOf(k) { return k === "base" ? this.baseIt : this.items[k].bakeItem; }
   lowOf(k) { return (k === "base" ? this.lowBase : this.items[k] && this.items[k].low) || null; } // 手と持ち物の行（呼吸しない層）
   list() { return Object.entries(this.cfg.list).map(([k, o]) => ({ key: k, ...o })); }
-  // 昼の服（季節の服など・夜の部屋着でないもの）
   dayOutfits() { return this.list().filter((o) => o.when !== "after_bath"); }
-  // いま着ていたい服
   want(t = OT.nowHours() * 60) {
     const segs = this.life.plan(new Date());
     const bath = segs.find((s) => s.away === "bath"), prep = segs.find((s) => s.away === "prep");
@@ -2878,20 +2648,17 @@ OT.Wardrobe = class {
     const holiday = OT.lifeSettings.off_days.includes(new Date().getDay());
     const lover = OT.bond && OT.bond.stage === "lover";
     if (holiday && lover && has(this.pref.holiday)) return this.pref.holiday; // 好みの服（恋人になってから）
-    // 12/9 しょーくん「休みの日だけの服を1着足す」：お休みの日の昼は、休みの日の服と髪型（when: holiday）
     const off = holiday && this.list().find((o) => o.when === "holiday" && has(o.key));
     if (off) return off.key;
     const season = OT.world ? OT.world.season : "spring"; // 季節（src/world.js・月で決まる）
     return this.list().find((o) => o.season && o.season === season && has(o.key))?.key || "base";
   }
   update() { if (this.life) this.wear(this.want()); }
-  // 戻るとき（いまの「いない」が終わる時刻）の服（お風呂へ行くときは、まだいまの服＝戻るときに部屋着）
   prefetch(cur) {
     if (!this.life) return;
     const k = this.want(cur && Number.isFinite(cur.b) ? cur.b + 1 : undefined);
     if (k !== this.now) { this.bake.need(this.itemOf(k)); const lb = this.lowOf(k); if (lb) this.bake.need(lb.bakeItem); }
   }
-  // 着がえる：その服を焼き終わってから切りかえる（はじめ〔prepare〕はすぐ＝舞台が出るのは全部焼けてから）
   wear(k) {
     if (!this.items[k]) k = "base";
     this.now = k;
@@ -2911,16 +2678,10 @@ OT.Wardrobe = class {
     this.pref.holiday = k || "";
     try { localStorage.setItem(OT.ckey(WEAR_KEY), JSON.stringify(this.pref)); } catch (e) { /* 何もしない */ }
   }
-  // ためし（設定の「ためし」）：いま見えている服を切りかえる
   test(k) { this.wear(k); }
 };
 
 // ---- src/pose.js
-// しぐさ（12/7 しょーくん「動きのつづき」）：こっちを見るとき少し顔を上げる・話すとき小さくうなずく・照れたとき少しうつむく・笑うとき肩が少しはずむ
-// src/face.js が表情に合わせて呼ぶ → src/motion.js が顔を上下にずらして少しかたむけ（髪と首と同じ WebGL・顔の差分も同じだけ。12/7 から目のあたりがいちばん動き、首の根もとと頭のてっぺんは動かない）、
-// src/stage.js の呼吸が笑いのはずみを足す。どれも「あれ、動いた？」くらい（頭は 2〜3 点＝絵の 1536×1024 の点・肩は呼吸の半分くらい）
-// 頭の動き（motion）が出ていないとき（動きを減らす設定の端末・WebGL がない・点検 ?check）は live が false で、何も動かさない
-// 数は scene の motion.pose で変えられる（なければ下のはじめの値）
 OT.Pose = class {
   constructor(cfg) {
     this.c = Object.assign({
@@ -2943,7 +2704,6 @@ OT.Pose = class {
   startle() { if (this.live) this.shots.push(["startle", this.t]); } // 雷でびくっ（12/7）：肩がすくんで、首が少し縮む（0.7 秒）
   laugh() { if (this.live) this.shots.push(["laugh", this.t]); }
   go(to, tau) { this.to = to; this.tau = tau; }
-  // 1こまごと（src/motion.js の step から。lag＝毛先のおくれ〔秒〕）
   step(dt, lag) {
     this.t += dt;
     if (!this.live) { this.dy = this.dyS = this.ang = 0; this.shots = []; return; } // 出ていないあいだは止まった絵のまま（出たらめざす所へ近づく）
@@ -2955,7 +2715,6 @@ OT.Pose = class {
     const h = this.head();
     this.dyS += (h.dy - this.dyS) * (1 - Math.exp(-dt / (lag || 0.7)));
   }
-  // 頭：上下（点）とかたむき（度）
   head() {
     let dy = this.dy;
     for (const [kind, t0] of this.shots) {
@@ -2964,9 +2723,7 @@ OT.Pose = class {
     }
     return { dy, ang: this.ang };
   }
-  // びくっの形：0.08 秒ですばやく上がって、0.6 秒でゆっくりもどる（0〜1）
   kick(s) { return s < 0 || s > 0.7 ? 0 : s < 0.08 ? Math.sin((Math.PI / 2) * (s / 0.08)) : Math.pow(Math.cos((Math.PI / 2) * ((s - 0.08) / 0.62)), 2); }
-  // 体：呼吸の伸び縮みに足す分（笑い）
   body() {
     if (!this.live) return 0;
     const c = this.c;
@@ -2979,17 +2736,10 @@ OT.Pose = class {
     }
     return v;
   }
-  // 動いている最中か（頭を速いこまで描く）
   get busy() { return this.shots.length > 0 || Math.abs(this.to[0] - this.dy) > 0.05 || Math.abs(this.to[1] - this.ang) > 0.01; }
 };
 
 // ---- src/motion.js
-// 顔・髪・首の動き（12/2 しょーくん「パーツも動く前提で」：首がほんの少しかたむき、横の髪の毛先がおくれてついてくる）
-// 人の層（いつもの服・ほかの服のうち見えている1枚。時間の色を焼いた 2D の canvas）を WebGL で少しだけたわませる。窓の外の木（src/trees.js）と同じやり方：
-//   切りぬいて動かすと、かくれていた所（首・肩）にすき間ができるため。地図 FX_PERSON_FLEX（tools/art/make_person_flex.py）：R＝髪のゆれやすさ・G＝人の形・B＝首のかたむきについてくる所
-//   動かすのは人の形の所だけ：まわりのふちどり（部屋の色を焼いた所）はそのまま・人がよけた所はすけて下の部屋の層が見える
-// 顔の差分（瞬き・表情）は、頭といっしょに CSS で同じ角度だけ回す（差分の所は髪のゆれ 0 なので、ずれない）
-// 「あれ、動いた？」くらい：首は 0.5 度くらいを 10〜20 秒でゆっくり・毛先は 1 点くらい。動きを減らす設定の端末・WebGL がない端末は 2D の止まった絵のまま
 OT.Motion = class {
   constructor(st, cfg, wardrobe) {
     this.cfg = cfg;
@@ -3009,7 +2759,6 @@ OT.Motion = class {
     const bodyEls = new Set(Object.values(this.bodies).map((b) => b.el));
     const parts = [...holder.el.children].filter((e) => !bodyEls.has(e));
     const last = Object.values(this.bodies).map((b) => b.el).reduce((a, e) => (a.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING ? e : a));
-    // WebGL の canvas（服の上・顔の差分の下）と、顔の差分を入れる「頭」の入れ物
     const c = (this.canvas = document.createElement("canvas"));
     c.className = "layer";
     Object.assign(c.style, { left: "0px", top: "0px", width: hw + "px", height: ch + "px", display: "none" });
@@ -3070,8 +2819,6 @@ OT.Motion = class {
     gl.uniform2f(this.u.size, hw, hh);
     gl.uniform2f(this.u.csize, hw, ch);
     gl.uniform2f(this.u.pivot, this.pivot[0], this.pivot[1]);
-    // しぐさの上下の重み（12/7）：首の根もと（pivot）から頭のてっぺん（人の層の上から headTop 点）までを 0〜1 にして、0.4 の所（目のあたり）がいちばん動く山の形
-    // 実物のうなずきは、顔の前の面が下がり、頭のてっぺんはほとんど動かず、あごは首にかくれる。前は頭ごと上下にずらしていたので、首が伸び縮みして見えた
     this.tall = Math.max(120, this.pivot[1] - (cfg.headTop != null ? cfg.headTop : 16));
     gl.uniform1f(this.u.tall, this.tall);
     gl.viewport(0, 0, hw, ch);
@@ -3089,7 +2836,6 @@ OT.Motion = class {
     OT.afterPaint(() => (this.flex.src = cfg.flex)); // 舞台が出てから読む
     this.ok = true;
   }
-  // 首の角度（ラジアン）：2つのゆっくりした波をまぜる（同じ動きのくり返しに見えない）
   angle(t) {
     const c = this.cfg, k = (c.tilt * Math.PI) / 180;
     return k * (0.62 * Math.sin((2 * Math.PI * t) / c.period[0]) + 0.38 * Math.sin((2 * Math.PI * t) / c.period[1] + 1.3));
@@ -3106,7 +2852,6 @@ OT.Motion = class {
     this.canvas.style.display = on ? "" : "none";
     for (const b of Object.values(this.bodies)) {
       const top = b.box ? parseFloat(b.box.style.top) || 0 : 0;
-      // 2D の絵は WebGL の絵のいちばん下より 2 点上から出す（12/7 iPad：拡大すると、つなぎ目に横に細い線が見えた＝両方のふちが半分すけていた）
       b.el.style.clipPath = on ? `inset(${Math.max(0, this.ch - top - 2)}px 0 0 0)` : "";
     }
     if (!on) this.head.style.transform = "";
@@ -3140,7 +2885,6 @@ OT.Motion = class {
     const a = this.angle(this.t) + (g.ang * Math.PI) / 180;
     const lag = (this.angle(this.t - c.lag[0]) - this.angle(this.t)) * c.lag[1]; // 毛先は首より少しおくれる
     const dl = P && P.live ? (P.dyS - g.dy) * c.lag[1] * 0.5 : 0; // 頭の上下も毛先は少しおくれる
-    // ほとんど変わらないときは描かない（頭のてっぺんで 0.08 点より小さい・軽さ）
     const r = c.reach || 300, sw = c.sway[0] * Math.sin((2 * Math.PI * this.t) / c.sway[1]);
     if (!now && this.last && Math.abs(a - this.last[0]) * r < 0.08 && Math.abs(lag - this.last[1]) * r < 0.08 && Math.abs(sw - this.last[2]) < 0.08 && Math.abs(g.dy - this.last[3]) < 0.08 && Math.abs(dl - this.last[4]) < 0.08) return;
     this.last = [a, lag, sw, g.dy, dl];
@@ -3152,7 +2896,6 @@ OT.Motion = class {
     gl.uniform1f(this.u.sway, c.sway[0]);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    // 顔の差分（目と口）も同じだけ：目のあたり（0.4）と口のあたり（0.2）の動きを直線でつないだ形（ずらす＋縦に少し縮める）
     const H = this.tall, kM = Math.sin(Math.PI * Math.pow(0.2, 0.756)), beta = (g.dy * (kM - 1)) / (0.2 * H), alpha = g.dy + beta * 0.4 * H;
     this.head.style.transform = `rotate(${((a * 180) / Math.PI).toFixed(4)}deg) translate(0px,${alpha.toFixed(3)}px) scale(1,${(1 + beta).toFixed(5)})`;
     if (this.canvas.style.display === "none") this.show(true);
@@ -3160,23 +2903,18 @@ OT.Motion = class {
 };
 
 // ---- src/sound.js
-// 音：Web Audio で、コードで作った音だけ（環境音・生活音は音のファイルなし。出どころは docs/sounds.md）
-// 12/2 しょーくん：最初は音なし・ボタン1つで入れる。BGM・環境音・生活音の3つの音量（声は未決定なので枠なし）
-// ・生活音：ページをめくる音（仕事・読書のあいだ）・カップの音（お茶）・椅子の音（出かける・戻る）・ポモドーロの区切りの鈴
-// ・環境音：部屋の空気の音（とても小さく）・昼の鳥（春がいちばん多い）・季節と天気の音（src/sound-season.js：雨音・夏の蝉と風鈴・秋の虫）
-// ・BGM：src/bgm.js（自分の AudioContext）。ここの入れる・切る・音量・見える／見えないを this.bgm に伝える。
-//   ここの音（環境音・生活音）は裏で止めるが、BGM は設定「裏でも BGM を鳴らす」なら止めない
 OT.Sound = class {
   constructor() {
     if (OT.settings.sound == null) OT.settings.sound = false;
-    OT.settings.vol = Object.assign({ bgm: 0.6, amb: 0.5, life: 0.7 }, OT.settings.vol || {});
+    const V = { bgm: 0.6, amb: 0.5, life: 0.7 }, v0 = OT.settings.vol && typeof OT.settings.vol === "object" ? OT.settings.vol : {};
+    for (const k in V) { const x = +v0[k]; if (k in v0 && Number.isFinite(x)) V[k] = OT.clamp(x, 0, 1); } // こわれた値は使わない（12/9 総点検：音を入れると止まった）
+    OT.settings.vol = V;
     this.ctx = null;
     this.bus = {};
     this.timers = {};
     this.act = null;
     OT.visHooks.push((hidden) => this.sync(hidden));
-    // 音を入れたまま開きなおしたときは、さわったときに鳴らしはじめる（ブラウザの決まり）
-    const kick = () => { if (OT.settings.sound) this.sync(false); };
+    const kick = () => { if (OT.settings.sound && (!this.ctx || this.ctx.state !== "running")) this.sync(false); };
     window.addEventListener("pointerdown", kick, { passive: true });
   }
   get on() { return !!(OT.settings.sound && this.ctx && this.ctx.state === "running" && !document.hidden); }
@@ -3185,11 +2923,11 @@ OT.Sound = class {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     const c = (this.ctx = new AC());
+    c.onstatechange = () => { if (c.state === "running" && OT.settings.sound && !document.hidden) this.loops(); }; // 電話などで止まって戻ったとき（12/9 総点検）
     this.master = c.createGain();
     this.master.connect(c.destination);
     for (const k of ["bgm", "amb", "life"]) { this.bus[k] = c.createGain(); this.bus[k].connect(this.master); }
     this.volume();
-    // 白い音（いろいろな音のもと）を1つだけ作っておく
     const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.noise = buf;
@@ -3197,10 +2935,9 @@ OT.Sound = class {
   }
   volume() {
     if (!this.ctx) return;
-    for (const k of ["bgm", "amb", "life"]) this.bus[k].gain.value = OT.settings.vol[k] * OT.settings.vol[k];
+    for (const k of ["bgm", "amb", "life"]) this.bus[k].gain.setTargetAtTime(OT.settings.vol[k] * OT.settings.vol[k], this.ctx.currentTime, 0.05); // なめらかに（プチプチ音を出さない）
     if (this.bgm) this.bgm.volume();
   }
-  // 入れる・切る（ボタンから。ここでだけ音の入れ物を作る）
   toggle(on) {
     OT.settings.sound = on;
     OT.saveSettings();
@@ -3213,10 +2950,15 @@ OT.Sound = class {
     const run = OT.settings.sound && !hidden;
     if (run && this.ctx.state !== "running") this.ctx.resume().catch(() => {});
     if (!run && this.ctx.state === "running") this.ctx.suspend().catch(() => {});
-    if (run) { this.room(); this.birds(); this.pages(); this.weather(); this.ambient(); } else this.quiet();
+    if (run) this.loops(); else this.quiet();
+  }
+  loops() {
+    if (!this.on) return;
+    this.room();
+    for (const k of ["birds", "pages", "weather", "ambient"]) if (!this.timers[k]) this[k]();
   }
   quiet() { Object.values(this.timers).forEach(clearTimeout); this.timers = {}; }
-  later(name, ms, fn) { clearTimeout(this.timers[name]); this.timers[name] = setTimeout(fn, ms); }
+  later(name, ms, fn) { clearTimeout(this.timers[name]); this.timers[name] = setTimeout(() => { delete this.timers[name]; fn(); }, ms); }
   src(dur) {
     const s = this.ctx.createBufferSource();
     s.buffer = this.noise;
@@ -3228,7 +2970,6 @@ OT.Sound = class {
     g.gain.exponentialRampToValueAtTime(peak, t + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t + a + rel);
   }
-  // 部屋の空気：低い所だけの白い音を、とても小さく（つなぎ目なし）
   room() {
     if (this.roomNode || !this.ctx) return;
     const c = this.ctx, s = this.src(9), f = c.createBiquadFilter(), g = c.createGain();
@@ -3238,7 +2979,6 @@ OT.Sound = class {
     s.start();
     this.roomNode = s;
   }
-  // 鳥：朝から夕方（日の長さは季節で変わる）。ときどき短く2〜4回さえずる。春がいちばん多く・夏は朝・冬は少し・雨と雪の日はなし（src/world.js）
   birds() {
     if (!this.on) return;
     const W = OT.world, h = W ? W.sunHours(OT.nowHours()) : OT.nowHours(), s = W ? W.season : "spring";
@@ -3260,7 +3000,6 @@ OT.Sound = class {
     }
     this.later("birds", (5 + Math.random() * 14) * 1000, () => this.birds());
   }
-  // ページをめくる音：短いすれる音を2つ
   page() {
     if (!this.on) return;
     const c = this.ctx, t = c.currentTime + 0.02;
@@ -3276,10 +3015,9 @@ OT.Sound = class {
   }
   pages() {
     const a = this.act && this.cfg && this.cfg.pages && this.cfg.pages[this.act];
-    if (!a || !this.on) return;
+    if (!a || !this.on) { clearTimeout(this.timers.pages); delete this.timers.pages; return; } // 席をはずしたら、待っていた手元の音も鳴らさない
     this.later("pages", (a[0] + Math.random() * (a[1] - a[0])) * 1000, () => { const h = this.cfg.hand; h === "pen" ? this.pen() : h === "keys" ? this.keys() : this.page(); this.pages(); }); // 手元の音：本（ページ）・ペン・キーボード（life の hand）
   }
-  // キーボードの音（12/4 あおい）：うすいノートPC のキーを打つ、やわらかい「とととっ」を短いまとまりで。たまに少し強いキー（決定）
   keys() {
     if (!this.on) return;
     const c = this.ctx, bursts = 1 + ((Math.random() * 3) | 0);
@@ -3299,7 +3037,6 @@ OT.Sound = class {
       t += 0.35 + Math.random() * 0.9;
     }
   }
-  // ペンの音（12/3 こはる）：タブレットの上をペン先がすべる、かすかな「しゅっ」を2〜4回。こつっと置く音をたまに
   pen() {
     if (!this.on) return;
     const c = this.ctx, n = 2 + ((Math.random() * 3) | 0);
@@ -3324,7 +3061,6 @@ OT.Sound = class {
       o.start(t + 0.15); o.stop(t + 0.25);
     }
   }
-  // カップの音：陶器の高い音を短く
   cup() {
     if (!this.on) return;
     const c = this.ctx, t = c.currentTime + 0.02;
@@ -3336,7 +3072,6 @@ OT.Sound = class {
       o.start(t); o.stop(t + len + 0.05);
     }
   }
-  // 椅子の音：低いこすれる音
   chair() {
     if (!this.on) return;
     const c = this.ctx, t = c.currentTime + 0.02, s = this.src(1), f = c.createBiquadFilter(), g = c.createGain();
@@ -3347,7 +3082,6 @@ OT.Sound = class {
     s.connect(f).connect(g).connect(this.bus.life);
     s.start(t, Math.random()); s.stop(t + 0.6);
   }
-  // ポモドーロの区切り：やわらかい鈴を2つ
   chime() {
     if (!this.on) return;
     const c = this.ctx, t = c.currentTime + 0.02;
@@ -3359,7 +3093,6 @@ OT.Sound = class {
       o.start(t + dt); o.stop(t + dt + 1.8);
     });
   }
-  // 右下の音のボタン（入れる・切るだけ。音量は設定の「話す・音」）
   button(root, onToggle) {
     const b = OT.el("button", "sound-btn", root);
     const show = () => { b.classList.toggle("on", !!OT.settings.sound); b.setAttribute("aria-label", OT.settings.sound ? "音を切る" : "音を出す"); };
@@ -3367,7 +3100,6 @@ OT.Sound = class {
     show();
     return show;
   }
-  // 生活とつなぐ（src/presence.js の hooks）
   follow(presence, cfg) {
     this.cfg = cfg;
     presence.hooks.push((cur, prev, how) => {
@@ -3381,12 +3113,7 @@ OT.Sound = class {
 };
 
 // ---- src/sound-season.js
-// 季節と天気の音（12/3 しょーくん「全部おすすめ」）：どれもコードで作る音（音のファイルなし・docs/sounds.md）。音量は環境音のつまみ
-// ・雨音：低めにした白い音をずっと（雨の強さで大きさ）＋窓にあたる小さな粒の音
-// ・夏：遠くの蝉（昼）・風鈴（風がふわっと強いとき）／秋：虫の声（日が沈んでから夜中まで）
-// 季節・時刻・天気は src/world.js（時刻は日の長さに合わせた時刻）。OT.Sound に足す
 Object.assign(OT.Sound.prototype, {
-  // 雨音：強さに合わせて 3 秒かけて大きさを変える（天気が変わったときと、1 分ごと）
   weather() {
     if (!this.ctx) return;
     const W = OT.world, rain = W ? W.v.rain : 0, c = this.ctx;
@@ -3403,7 +3130,6 @@ Object.assign(OT.Sound.prototype, {
     if (this.on && rain > 0.05) this.later("rainTick", 120 + Math.random() * 600 / rain, () => this.rainTick());
     this.later("weather", 60000, () => this.on && this.weather());
   },
-  // 窓にあたる雨粒：短い高い音（左の窓のほう・ばらばらに）
   rainTick() {
     const W = OT.world, rain = W ? W.v.rain : 0;
     if (!this.on || rain <= 0.05) return;
@@ -3416,15 +3142,12 @@ Object.assign(OT.Sound.prototype, {
     s.start(t, Math.random()); s.stop(t + 0.08);
     this.later("rainTick", 80 + Math.random() * 500 / rain, () => this.rainTick());
   },
-  // 雷（12/7・src/thunder.js から）：delay 秒あとにゴロゴロ。power＝1 近い（バリッと割れる音つき）〜 0.3 遠い（低くこもる）
-  // 白い音を低くこもらせて、ころがるように大きさをゆらす（4〜7 秒）。pan＝窓のほう
   thunder(power, delay, pan) {
     if (!this.on || !this.ctx) return;
     const c = this.ctx, t = c.currentTime + delay, len = 4 + power * 2 + Math.random() * 1.5;
     const p = c.createStereoPanner ? c.createStereoPanner() : null;
     if (p) { p.pan.value = pan || 0; p.connect(this.bus.amb); }
     const dst = p || this.bus.amb;
-    // ゴロゴロ：こもった低い音。大きさは、はじめにふくらんで、ころがりながら小さく
     const s = this.src(9), lp = c.createBiquadFilter(), lp2 = c.createBiquadFilter(), g = c.createGain();
     lp.type = lp2.type = "lowpass"; lp.frequency.value = lp2.frequency.value = 90 + 160 * power;
     const n = 64, curve = new Float32Array(n), peak = 0.55 * power;
@@ -3439,7 +3162,6 @@ Object.assign(OT.Sound.prototype, {
     g.gain.setValueCurveAtTime(curve, t, len);
     s.connect(lp).connect(lp2).connect(g).connect(dst);
     s.start(t, Math.random()); s.stop(t + len + 0.1);
-    // バリッ：近いときだけ、高めの音を短く
     if (power >= 0.9) {
       const k = this.src(1), bp = c.createBiquadFilter(), kg = c.createGain();
       bp.type = "bandpass"; bp.frequency.value = 900; bp.Q.value = 0.6;
@@ -3448,7 +3170,6 @@ Object.assign(OT.Sound.prototype, {
       k.start(t - 0.05, Math.random()); k.stop(t + 0.5);
     }
   },
-  // 季節の音の見まわり（数秒ごと）
   ambient() {
     if (!this.on) return;
     const W = OT.world, s = W ? W.season : "spring", wet = W ? Math.max(W.v.rain, W.v.snow) : 0, h = W ? W.sunHours(OT.nowHours()) : OT.nowHours();
@@ -3458,7 +3179,6 @@ Object.assign(OT.Sound.prototype, {
     if (s === "autumn" && wet < 0.3 && (h >= 17.8 || h < 4)) this.insects();
     this.later("ambient", 2500 + Math.random() * 4000, () => this.ambient());
   },
-  // 遠くの蝉：高い所の白い音を速くゆらして、ふくらんでしぼむ（5〜11 秒）
   cicada() {
     const c = this.ctx, t = c.currentTime + 0.05, len = 5 + Math.random() * 6, s = this.src(9);
     const bp = c.createBiquadFilter(), am = c.createGain(), lfo = c.createOscillator(), depth = c.createGain(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null;
@@ -3475,7 +3195,6 @@ Object.assign(OT.Sound.prototype, {
     s.start(t, Math.random()); lfo.start(t); s.stop(t + len + 0.1); lfo.stop(t + len + 0.1);
     this.cicadaEnd = t + len + 3 + Math.random() * 8;
   },
-  // 風鈴：ガラスの高い音（3つの倍音）を 1〜3 回
   furin() {
     const c = this.ctx, t0 = c.currentTime + 0.05, f = 2250 + Math.random() * 200, n = 1 + ((Math.random() * 3) | 0);
     const p = c.createStereoPanner ? c.createStereoPanner() : null;
@@ -3492,7 +3211,6 @@ Object.assign(OT.Sound.prototype, {
     }
     this.furinEnd = t0 + 6 + Math.random() * 6;
   },
-  // 秋の虫：リーン（高い音を速くふるわせて少しのばす）とコロコロ（短い音を3つ）。とても小さく
   insects() {
     const c = this.ctx, t0 = c.currentTime + 0.05;
     const one = (t, f, len, peak, trill, pan) => {
@@ -3517,20 +3235,14 @@ Object.assign(OT.Sound.prototype, {
 });
 
 // ---- src/bgm-score.js
-// BGM の楽譜と波（鳴らすのは src/bgm.js・部品は audio/bgm/〔tools/bgm/make_parts.py〕）
-// 12/2 しょーくん「とてもいい曲」＝ tools/bgm/try の曲をそのまま。72 BPM・和音の1周は8小節（Dmaj9 → Gmaj9 → Bm9 → A9sus4）
-// 主旋律ときらめきは D のペンタトニック。歌なし・テンポは変えない
 OT.BGM_SCORE = (() => {
   const BPM = 72, BEAT = 60 / BPM, BAR = BEAT * 4;
-  // 和音（伴奏が使う音）
   const CH = [[57, 62, 64, 66, 69, 73], [55, 59, 62, 66, 69, 71], [54, 59, 61, 62, 66, 69], [52, 57, 59, 62, 64, 67]];
-  // ゆれる伴奏の形（1小節：[拍, 和音の何番目]）。s＝しずか・m＝ふつう・f＝こまかい
   const ARP = {
     s: [[[0, 0], [2, 2]], [[0, 1], [3, 3]], [[0, 0], [1.5, 2], [3, 4]], [[0, 2], [2, 4]]],
     m: [[[0, 0], [1, 2], [2, 3], [3, 4]], [[0, 0], [1, 1], [2, 4], [3, 2]], [[0, 1], [1.5, 3], [2.5, 4], [3, 2]], [[0, 0], [1, 3], [1.5, 4], [3, 2]]],
     f: [[[0, 0], [0.5, 2], [1, 3], [1.5, 4], [2, 5], [2.5, 4], [3, 3], [3.5, 2]], [[0, 0], [0.5, 1], [1, 2], [1.5, 4], [2, 3], [2.5, 2], [3, 1], [3.5, 2]]],
   };
-  // 主旋律のカード 12 枚（[拍, 音, 長さ]）。くじで引く・直前の3枚は出ない
   const CARDS = [
     [[0, 69, 1.5], [1.5, 71, 0.5], [2, 74, 2], [4, 76, 1], [5, 74, 1], [6, 71, 2]],
     [[0, 78, 2], [2, 76, 1], [3, 74, 1], [4, 76, 3]],
@@ -3546,7 +3258,6 @@ OT.BGM_SCORE = (() => {
     [[0, 86, 2], [2, 83, 2], [4, 81, 2], [6, 78, 2], [8, 76, 2], [10, 74, 2], [12, 76, 4]],
   ];
   const KIRA = [81, 83, 86, 88, 90, 93];
-  // 場面：層の音量（g）・伴奏の形と出る割合・主旋律のあいだ（小節・この間でくじ）・きらめきの出る割合
   const PH = {
     iru: { g: { pad: 0.33, arp: 0.35, mel: 0, kira: 0, rhy: 0.3, brk: 0 }, arp: "s", arpP: 0.7, mel: null, kira: 0 }, // 入る 0〜2分
     noru: { g: { pad: 0.45, arp: 0.6, mel: 0.8, kira: 0.5, rhy: 0.55, brk: 0 }, arp: "m", arpP: 1, mel: [2, 6], kira: 0.12 }, // のる 2〜8分
@@ -3555,14 +3266,11 @@ OT.BGM_SCORE = (() => {
     shime: { g: { pad: 0.22, arp: 0.25, mel: 0, kira: 0.5, rhy: 0, brk: 0 }, arp: "s", arpP: 0.6, mel: null, kira: 0.15 }, // しめ 24〜25分
     kyukei: { g: { pad: 0, arp: 0, mel: 0, kira: 0.45, rhy: 0, brk: 0.7 }, arp: null, arpP: 0, mel: null, kira: 0.12 }, // 休憩（別の音）
   };
-  // ふだんの波（タイマーなし）：40〜80秒ごとに、しずか ↔ ふつうのあいだをゆっくり動く
   const fudan = () => {
     const l = Math.random();
     return { g: { pad: 0.42, arp: 0.6 - 0.15 * l, mel: 0.75, kira: 0.4 * (1 - l), rhy: 0.5, brk: 0 }, arp: l < 0.5 ? "m" : "s", arpP: 0.95, mel: [Math.round(3 + 10 * l), Math.round(8 + 12 * l)], kira: 0.1 * (1 - l) };
   };
-  // ポモドーロの25分の波（集中の長さが25分でなければ、同じ割合でのばす・ちぢめる）
   const WAVE = [[2, "iru"], [8, "noru"], [20, "fukaku"], [24, "atosuko"], [25, "shime"]];
-  // 壁の時計の時刻 T（ms）の場面。ポモドーロを動かさずに先を読む（裏にいて区切りが進んでいなくても）。null＝ふだん
   const wave = (pomo, T) => {
     const r = pomo && pomo.run;
     if (!r) return null;
@@ -3579,13 +3287,6 @@ OT.BGM_SCORE = (() => {
 })();
 
 // ---- src/bgm.js
-// BGM：層を重ねるコードの曲を鳴らす（楽譜と波は src/bgm-score.js・1小節ずつの予約は src/bgm-play.js・部品は audio/bgm/・出どころは docs/sounds.md）
-// 層：土台の和音（ループ）・ゆれる伴奏・主旋律（カード）・きらめき・リズム（ループ・設定「リズム」・はじめはオフ）・休憩の音（ループ）
-// ・Web Audio で先に予約する：見えるときは 4 秒先まで（1 秒ごと）・裏では 80 秒先まで（裏のタイマーは1分に1回まで遅れるため）。requestAnimationFrame は使わない
-// ・自分の AudioContext（latencyHint: playback）。src/sound.js の環境音・生活音は裏で止めるが、BGM は設定「裏でも BGM を鳴らす」（はじめはオン）なら止めない
-// ・場面（ポモドーロの波・休憩・ふだんの波）は小節ごとに、その小節の時刻で決める（先読みしても区切りがずれない）。変わるときはゆっくり
-// ・昼＝ピアノとチェレスタ・夜＝エレピとビブラフォン。夜の濃さ（src/daylight.js の at().night）でまぜる
-// ・部品は音のボタンで入れたときにはじめて読む（fetch → decodeAudioData。いる物から順に）
 const BGM_LAYERS = ["pad", "arp", "mel", "kira", "rhy", "brk"];
 const BGM_SETS = { day: { note: "piano", kira: "celesta", pad: "pad_day" }, night: { note: "ep", kira: "vibes", pad: "pad_night" } };
 const BGM_GAIN = 2.5; // 音量のつまみの2乗 × これ（つまみ 0.6 で、ためしのページのはじめより 4dB ほど小さい）
@@ -3672,12 +3373,10 @@ OT.Bgm = class {
     clearTimeout(this.sus);
     this.sus = setTimeout(() => { if (!this.want) c.suspend().catch(() => {}); }, 600);
   }
-  // 夜の濃さ → 昼と夜の楽器の重み（足して同じ大きさ）。T＝壁の時計の時刻（ms）
   weights(T) {
     const h = OT.nowHours() + (T - Date.now()) / 3.6e6, n = this.daylight.sunAt(h).night;
     return { day: Math.cos((n * Math.PI) / 2), night: Math.sin((n * Math.PI) / 2) };
   }
-  // いる部品を読む（いまの時間の楽器 → 休憩の音 → リズム）。読めなかったら1分あけて読みなおす
   need() {
     if (!this.ctx || Date.now() - (this.failAt || 0) < 60000) return;
     const w = this.weights(Date.now()), list = [];
@@ -3710,7 +3409,6 @@ OT.Bgm = class {
     for (const n of Object.keys(this.buf)) if (this.parts.loops[n]) this.startLoop(n);
     this.run();
   }
-  // ループ：前後に 0.5 秒つきのファイルを loopStart〜loopEnd でくり返す。和音の1周にそろえて途中から入り、3 秒で出てくる
   startLoop(name) {
     if (this.loops[name]) return;
     const c = this.ctx, L = this.parts.loops[name], pad = this.parts.loopPad, s = c.createBufferSource(), g = c.createGain();
@@ -3752,10 +3450,7 @@ OT.Bgm = class {
 };
 
 // ---- src/bgm-play.js
-// BGM の予約（src/bgm.js の OT.Bgm に足す）：1小節ずつの音・主旋律のカード・1音・層の音量のまぜ・作りなおし
-// 先読みのしくみと場面・昼夜は src/bgm.js の頭、楽譜は src/bgm-score.js
 Object.assign(OT.Bgm.prototype, {
-  // 1小節を予約する（tools/bgm/try の planBar と同じ）
   plan(b, t) {
     const S = OT.BGM_SCORE, T = Date.now() + (t - this.ctx.currentTime) * 1000;
     this.rec = { b, t, srcs: [], before: { melNext: this.melNext, recent: this.recent, key: this.key, P: this.P, fudanNext: this.fudanNext } };
@@ -3783,7 +3478,6 @@ Object.assign(OT.Bgm.prototype, {
       for (let k = 0; k < n; k++) this.note("kira", "kira", w, bgmPick(S.KIRA), t + Math.floor(Math.random() * 8) * S.BEAT / 2, bgmRnd(0.4, 0.65), { pan: bgmRnd(-0.5, 0.5) });
     }
   },
-  // 主旋律：カードをくじで（直前の3枚は出ない）。強さ・左右・こもり具合を毎回少し変える。終わったら弾かない時間
   card(b, t, w) {
     const S = OT.BGM_SCORE, c = this.ctx;
     let i;
@@ -3798,7 +3492,6 @@ Object.assign(OT.Bgm.prototype, {
     this.melNext += this.melNext % 2;
     this.stat.card = i + 1;
   },
-  // 1音：いちばん近い高さの音をずらして鳴らす。昼と夜の楽器を重みでまぜる（読めていない方はとばす）
   note(layer, kind, w, midi, when, vel, opt) {
     const c = this.ctx;
     when = Math.max(when, c.currentTime);
@@ -3822,7 +3515,6 @@ Object.assign(OT.Bgm.prototype, {
       this.stat[name] = (this.stat[name] || 0) + 1;
     }
   },
-  // 層の音量：時刻 t から sec 秒でまっすぐ（前のまぜが終わってから）。記録して、途中の値を出せるように
   rampAt(k, to, t, sec) {
     const R = this.R[k], last = R[R.length - 1], t1 = Math.max(t, last ? last.t2 : 0), a = this.gv(k, t1), p = this.bus[k].gain;
     p.setValueAtTime(a, t1);
@@ -3835,7 +3527,6 @@ Object.assign(OT.Bgm.prototype, {
     for (const x of this.R[k]) if (x.t1 <= t) r = x;
     return !r ? 0 : t >= r.t2 ? r.b : r.a + ((r.b - r.a) * (t - r.t1)) / (r.t2 - r.t1);
   },
-  // 次の小節から先の予約を消して、そこから作りなおす（音量のまぜも、その小節より前の分だけ残す）
   replan() {
     if (!this.ctx || this.t0 == null) return;
     const now = this.ctx.currentTime, keep = Math.floor((now - this.t0) / OT.BGM_SCORE.BAR) + 1, i = this.bars.findIndex((r) => r.b >= keep);
@@ -3854,10 +3545,6 @@ Object.assign(OT.Bgm.prototype, {
 });
 
 // ---- src/pomodoro.js
-// ポモドーロ：集中 25 分・休憩 5 分・4 回ごとに長い休憩 15 分（設定で変えられる）。時計の下の残りは src/now-chip.js（12/7）
-// 12/2 しょーくん：集中中は話さない・離れない。休憩に入ったら「そろそろ休憩にしない？」。
-// 寝る時刻をすぎても、集中中なら終わるまで起きてる（区切りで生活を見なおす＝src/presence.js）
-// 時刻は壁の時計で持つ（裏にいても進む・開きなおしても続く）。区切りは自動で次へ進む
 const POMO_KEY = "otomo.pomo.v1";
 
 OT.Pomodoro = class {
@@ -3906,7 +3593,6 @@ OT.Pomodoro = class {
     this.render();
     this.emit("stop");
   }
-  // 区切りを進める。quiet＝裏にいたあいだの分（鈴とセリフなし）
   step(quiet) {
     const r = this.run;
     let how;
@@ -3921,13 +3607,15 @@ OT.Pomodoro = class {
     r.end += this.len(r.phase);
     this.save();
     if (!quiet) this.emit(how);
+    return how;
   }
   wake() {
     clearInterval(this.timer);
     if (!this.run) return this.render();
     if (this.run.left == null) {
-      // 裏にいたあいだ・閉じていたあいだに過ぎた区切りは、だまって進める（鈴とセリフなし）
-      for (let i = 0; i < 500 && Date.now() >= this.run.end; i++) this.step(true);
+      let counted = false;
+      for (let i = 0; i < 500 && Date.now() >= this.run.end; i++) if (this.step(true) === "focus_end" && !counted) { counted = true; this.emit("focus_end_quiet"); }
+      if (Date.now() >= this.run.end) this.run.end = Date.now() + this.len(this.run.phase); // とても長くあいたとき：毎秒鳴りつづけないように（12/9 総点検）
     }
     this.render();
     this.timer = setInterval(() => this.tick(), 1000);
@@ -3955,9 +3643,6 @@ OT.Pomodoro = class {
 };
 
 // ---- src/tasks.js
-// タスク：仕様書 §7 の簡易タスク（名前・予定時刻〔任意〕・完了・お知らせ）。端末の中だけ
-// 12/2 しょーくん：終わらなかったタスクは次の日へ（ペナルティなし）。お知らせは開いているあいだだけ
-// （閉じているときの通知は未決定＝仕様書 §19）。時刻になったらキャラがひとこと（いないときは字幕だけ）
 const TASKS_KEY = "otomo.tasks.v1";
 const pad = (n) => String(n).padStart(2, "0");
 OT.isoDay = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -3966,7 +3651,7 @@ const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); retur
 OT.Tasks = class {
   constructor() {
     this.list = [];
-    try { this.list = JSON.parse(localStorage.getItem(TASKS_KEY) || "[]"); } catch (e) { /* 何もしない */ }
+    try { const v = JSON.parse(localStorage.getItem(TASKS_KEY) || "[]"); this.list = Array.isArray(v) ? v.filter((t) => t && t.id) : []; } catch (e) { /* 何もしない */ }
     this.hooks = []; // (how, task) how＝"soon"・"done"・"all_done"・"change"
     this.carry();
     this.timer = 0;
@@ -3982,7 +3667,6 @@ OT.Tasks = class {
     try { localStorage.setItem(TASKS_KEY, JSON.stringify(this.list)); } catch (e) { /* 何もしない */ }
     this.emit("change");
   }
-  // 日がかわったら：終わったものは消し、終わらなかったものは今日へ（明日へ回したものは、その日まで出さない）
   carry() {
     const today = OT.isoDay();
     let moved = false;
@@ -4012,7 +3696,6 @@ OT.Tasks = class {
     this.save();
     return t;
   }
-  // いまやること（12/7・時計の下の「今のこと」と板の印）：「いまやる」にしたもの、なければ今日のまだ終わっていない最初のもの
   current() {
     const open = this.today().filter((t) => !t.done);
     return open.find((t) => t.pin) || open[0] || null;
@@ -4030,9 +3713,9 @@ OT.Tasks = class {
   setNotify(id, on) { const t = this.get(id); if (t) { t.notify = on; this.save(); } }
   toTomorrow(id) { const t = this.get(id); if (t) { t.day = tomorrow(); t.told = false; this.save(); } }
   remove(id) { this.list = this.list.filter((t) => t.id !== id); this.save(); }
-  // 予定の時刻になったら1回だけ知らせる（開いたときに過ぎていたら、30分以内のものだけ）
   check(first) {
     if (OT.CHECK) return;
+    if (this.day !== OT.isoDay()) { this.day = OT.isoDay(); this.carry(); } // 開いたまま日がかわったときも（12/9 総点検）
     const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), today = OT.isoDay(now);
     let changed = false;
     for (const t of this.list) {
@@ -4050,10 +3733,6 @@ OT.Tasks = class {
 };
 
 // ---- src/bond.js
-// 関係が育つ：いっしょに過ごした日・時間・終えた集中・終えたタスクで親密度が少しずつふえ、段が進む（キャラの名前は知らない）
-// 12/2 しょーくん：はじめに関係は選ばない（敬語の作業仲間から）。友だちまで約2週間・特別な一歩まで約1〜2か月。
-// 1日にふえる上限つき・下がらない。友だちになったら呼び名を聞く。恋人になるかは、その時にしょーくんが選ぶ（選ばなくても下がらない）。
-// 親密度の数やゲージは画面に出さない（仕様書 §6）。数字はキャラごとのデータ（chars/<キャラ>/life.json の bond）
 const BOND_KEY = "otomo.bond.v1"; // 端末の中だけ
 const dayOf = (iso) => new Date(iso + "T00:00:00");
 const midnight = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); };
@@ -4065,7 +3744,6 @@ OT.monthsSince = (iso) => { // まる何か月
   if (b.getDate() < Math.min(a.getDate(), last)) m--;
   return Math.max(0, m);
 };
-// 毎月の同じ日なら何か月目（ちがう日は 0）。31日はない月の最後の日に
 OT.monthsOn = (iso) => {
   const a = dayOf(iso), b = midnight();
   const last = new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate();
@@ -4085,12 +3763,10 @@ OT.Bond = class {
     OT.bond = this;
   }
   fresh() { return { value: 0, stage: "work", name: "", asked: false, offer: null, met: OT.isoDay(), day: "", got: {}, min: 0, said: {}, since: {} }; }
-  // 段が進んだ日（思い出・記念日に使う）。前のセーブにはないので、あとから足す
   mark(k) { if (!this.s.since) this.s.since = {}; if (!this.s.since[k]) this.s.since[k] = OT.isoDay(); }
   get stage() { return this.s.stage; }
   get value() { return this.s.value; }
   get name() { return this.s.name; }
-  // つなぐ（セリフ・いる／いない）。見えているあいだ 1 分ごとに数える
   attach(talk, presence) {
     this.talk = talk;
     this.presence = presence;
@@ -4113,7 +3789,6 @@ OT.Bond = class {
     const d = OT.isoDay();
     if (this.s.day !== d) { this.s.day = d; this.s.got = {}; this.s.min = 0; }
   }
-  // 親密度をふやす。kind＝open（その日はじめて）・time（いっしょにいた時間）・focus（集中を終えた）・task（タスクを終えた）
   gain(kind, force) {
     if (OT.CHECK) return;
     this.newDay();
@@ -4136,7 +3811,6 @@ OT.Bond = class {
     }
     this.tryEvent();
   }
-  // 段の出来事をならべる（順番に1つずつ）
   check() {
     const s = this.s, T = this.cfg.at;
     const want = (e) => { if (!this.queue.includes(e)) this.queue.push(e); };
@@ -4145,13 +3819,11 @@ OT.Bond = class {
     if (s.stage === "friend" && s.offer == null && s.value >= T.special) want("confess");
     this.tryEvent();
   }
-  // 記念日（出会った日から N 日目・キャラの誕生日・恋人になってから）。その日に1回
   anniversary() {
     const today = new Date(), keys = [];
     const days = OT.daysSince(this.s.met);
     if (this.cfg.anniv.includes(days)) keys.push(String(days));
     if (`${today.getMonth() + 1}-${today.getDate()}` === this.cfg.birthday) keys.push("birthday");
-    // 12/2 恋人になってからの毎日（付き合ってからが本番・終わりがない）：1週間・毎月の同じ日（半年・1年は特別）・100日など
     const L = this.s.since && this.s.since.lover;
     if (L) {
       const ld = OT.daysSince(L), mo = OT.monthsOn(L);
@@ -4160,13 +3832,11 @@ OT.Bond = class {
     }
     for (const k of keys) if (this.s.said[k] !== OT.isoDay() && !this.queue.includes("anniv:" + k)) this.queue.push("anniv:" + k);
   }
-  // いつから（日数・月数・年数）。台本の {days}・{months}・{years}
   counts() {
     const L = this.s.since && this.s.since.lover;
     const mo = L ? OT.monthsSince(L) : 0;
     return { days: OT.daysSince(this.s.met), months: mo, years: Math.floor(mo / 12), lover_days: L ? OT.daysSince(L) : 0 };
   }
-  // いて・集中していなくて・話していないときだけ
   ready() {
     const p = this.presence, t = this.talk;
     return !document.hidden && p && p.present && !(p.cur && p.cur.away) && !(OT.pomo && OT.pomo.focusing())
@@ -4183,14 +3853,12 @@ OT.Bond = class {
       this.talk.say("anniv", { anniv: k, ...this.counts() }, true);
     } else this[e]();
   }
-  // 友だちに（言い方がくだけた形に）
   friend() {
     this.s.stage = "friend";
     this.mark("friend");
     this.save();
     this.talk.say("stage_friend", {}, true);
   }
-  // 呼び名を聞く
   ask() {
     const ms = this.talk.say("ask_name", {}, true) || 0;
     setTimeout(() => this.ask_card(), ms);
@@ -4211,7 +3879,6 @@ OT.Bond = class {
     setTimeout(() => c.name.focus(), 50);
   }
   setName(v) { this.s.name = v; this.s.asked = true; this.mark("name"); this.save(); }
-  // 特別な一歩：キャラの気持ちが伝わる → しょーくんが選ぶ
   confess() {
     const ms = this.talk.say("confess", {}, true) || 0;
     setTimeout(() => {
@@ -4222,7 +3889,6 @@ OT.Bond = class {
       c.querySelector("[data-stay]").addEventListener("click", () => { this.close(); this.s.offer = "stay"; this.save(); this.talk.say("confess_stay", {}, true); });
     }, ms + 400);
   }
-  // 恋人に（設定から伝えたときも）
   become(when) {
     this.s.stage = "lover";
     this.s.offer = "yes";
@@ -4237,20 +3903,15 @@ OT.Bond = class {
     return box.querySelector("form");
   }
   close() { if (this.card) this.card.remove(); this.card = null; setTimeout(() => this.tryEvent(), 15000); }
-  // ためし（設定の「ためし」から）：1日分ふやす・はじめにもどす
   testDay() { this.s.value += this.cfg.day_cap; this.save(); this.check(); }
   testReset() { this.s = this.fresh(); this.queue = []; this.save(); }
   label() { return (OT.RELATIONS.find((r) => r[0] === this.s.stage) || [, ""])[1]; }
 };
 
 // ---- src/logo.js
-// 題名とロゴ（12/7 しょーくん：題名「むかいの席」・ロゴは B「すごくオシャレ」）：マグと湯気2本（コード）＋明朝の「むかいの席」＋斜体の「Across the Desk」
-// 字は2つのフォント（Shippori Mincho・EB Garamond Italic・どちらも OFL）の、この字だけ（art/fonts/）
 OT.LOGO_MUG = `<svg class="logo-mug" viewBox="0 0 40 38" aria-hidden="true"><path class="logo-steam" d="M15 12c-3-3 3-5 0-9"/><path class="logo-steam s2" d="M22 12c-3-3 3-5 0-9"/><path class="logo-cup" d="M9 16h20v10a7 7 0 0 1-7 7h-6a7 7 0 0 1-7-7z"/><path class="logo-handle" d="M29 19h2.5a3.5 3.5 0 0 1 0 7H29"/></svg>`;
 OT.logo = (cls = "") => `<div class="logo ${cls}" role="img" aria-label="むかいの席 Across the Desk">${OT.LOGO_MUG}<div class="logo-ja">むかいの席</div><div class="logo-en">Across the Desk</div></div>`;
 
-// はじまりのロゴ（12/7 しょーくん「それでOK」）：開いたとき、絵を読むあいだだけ出して、部屋が出たらとける
-// 昼（6〜18時）はロゴのクリームの地・夜は深い茶の地（夜にまぶしくしない）。短くても 1.6 秒は見せる。点検（?check）では出さない
 OT.splash = (root) => {
   if (OT.CHECK || !root) return;
   const h = new Date().getHours();
@@ -4271,9 +3932,6 @@ OT.splash = (root) => {
 };
 
 // ---- src/sheet.js
-// 右から出る板（12/7 しょーくん「設定やタスクのメニューが全然スタイリッシュじゃない」「右からすっと順番に項目が出てきたり」）
-// 設定と作業の板の共通：開く＝右からすべりこみ、中の行が上から順に右から出る（1回だけ）。閉じる＝右へすっと。1つ開いたら、ほかは閉じる
-// 動きを減らす端末（prefers-reduced-motion）は、うすく出るだけ（src/sheet.css）
 OT.sheets = [];
 OT.openSheet = (me) => OT.sheets.forEach((s) => s !== me && s.toggle(false));
 OT.reduced = () => !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -4296,10 +3954,8 @@ OT.Sheet = class {
     this.q = (s) => this.box.querySelector(s);
     this.btn.addEventListener("click", (e) => { e.stopPropagation(); this.toggle(); });
     this.head.querySelector(".sheet-x").addEventListener("click", () => this.toggle(false));
-    // 外を押したら閉じる（中で書きなおした所を押しても閉じない＝composedPath）
     root.addEventListener("click", (e) => { if (this.isOpen && !e.composedPath().includes(this.box) && e.target !== this.btn) this.toggle(false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.isOpen) this.toggle(false); });
-    // 音量などのつまみ：左から つまみ までを色で（--p）
     this.box.addEventListener("input", (e) => { if (e.target.type === "range") OT.rangeFill(e.target); });
     OT.sheets.push(this);
   }
@@ -4323,7 +3979,6 @@ OT.Sheet = class {
     }
     OT.scrim.classList.toggle("on", OT.sheets.some((s) => s.isOpen));
   }
-  // 見えている .cascade の中の行に、上から順の番号（--i）をつけて、右から順に出す。番号は 14 まで（長い一覧でも待たせない）
   cascade(within = this.box) {
     clearTimeout(this.ctm);
     const groups = [...within.querySelectorAll(".cascade")].filter((g) => g.offsetParent !== null || g === within);
@@ -4344,8 +3999,6 @@ OT.rangeFill = (r) => {
 };
 
 // ---- src/board.js
-// 作業の板：ポモドーロ（輪の時計）と「今日のこと」（タスク）。右下のタイマーのボタンから。ふだんは閉じたまま（仕様書 §7：通常画面を圧迫しない）
-// 12/7 しょーくん「登録も見やすくわかりやすく」：右からすべりこむ板（src/sheet.js）・足す欄は1行（時刻は時計のボタンで）・終えたら丸に印と線が引かれてから下へ
 const R = 54, RING = 2 * Math.PI * R; // 輪の長さ
 
 OT.Board = class extends OT.Sheet {
@@ -4421,7 +4074,15 @@ OT.Board = class extends OT.Sheet {
     });
     this.q("[data-list]").addEventListener("click", (e) => this.act(e));
     this.q("[data-list]").addEventListener("change", (e) => this.act(e));
-    tasks.hooks.push((how) => how === "change" && this.renderTasks());
+    tasks.hooks.push((how) => {
+      if (how !== "change") return;
+      const a = document.activeElement, list = this.q("[data-list]");
+      if (a && list && list.contains(a) && a.matches("input")) {
+        if (!this.waitBlur) { this.waitBlur = true; a.addEventListener("blur", () => { this.waitBlur = false; this.renderTasks(); }, { once: true }); }
+        return;
+      }
+      this.renderTasks();
+    });
   }
   onOpen() { this.renderPomo(); this.renderSteps(); this.renderTasks(); }
   renderSteps() {
@@ -4444,7 +4105,6 @@ OT.Board = class extends OT.Sheet {
     const dots = this.q("[data-dots]");
     if (dots.childElementCount !== every) dots.innerHTML = "<i></i>".repeat(every);
     [...dots.children].forEach((d, i) => d.classList.toggle("on", i < done));
-    // ボタンは2つまで：はじめる ／ 一時停止・やめる ／ つづける・やめる
     const go = this.q("[data-go]");
     go.textContent = paused ? "つづける" : "はじめる";
     go.hidden = !!(r && !paused);
@@ -4488,6 +4148,7 @@ OT.Board = class extends OT.Sheet {
     const id = li.dataset.id, what = el.dataset.do, T = this.tasks;
     if (e.type === "click" && (what === "time" || what === "notify")) return; // 変えたときに（change）
     if (e.type === "change" && what !== "time" && what !== "notify") return;
+    if (li.classList.contains("is-checking") || li.classList.contains("is-leaving")) return; // 動きのとちゅうの連打は受けない（完了と解除がかわるがわる・親密度がふえた・12/9 総点検）
     const later = (cls, ms, f) => { li.classList.add(cls); setTimeout(f, OT.reduced() ? 0 : ms); };
     if (what === "toggle") {
       const t = T.get(id);
@@ -4503,8 +4164,6 @@ OT.Board = class extends OT.Sheet {
 };
 
 // ---- src/now-chip.js
-// 今のこと（12/7 しょーくん「実行中のタスクとかもどこかに小さく表示されたり」）：時計の下に小さな札を1つ
-// ポモドーロの残り（小さな輪）と、いまやること（src/tasks.js の current）。押すと作業の板が開く。どちらもないときは出さない
 const CR = 8, CRING = 2 * Math.PI * CR;
 
 OT.NowChip = class {
@@ -4540,15 +4199,11 @@ OT.NowChip = class {
 };
 
 // ---- src/panel-life.js
-// 設定の「生活」と「話す・音」のタブ（src/panel.js から呼ぶ）
-// 生活：いまのようす・関係（育つもの＝src/bond.js。段と呼び名だけ見せる・親密度の数は見せない）・平日と休日の7つの時刻（§4）・休みの曜日
-// 話す・音：自分から話す頻度（12/2 しょーくん：最初は控えめ）・音を出す・3つの音量・BGM のリズムと「裏でも鳴らす」
 OT.lifePanel = (panel, lifePane, talkPane) => {
   const { presence, talk, sound, bond } = panel.more;
   const S = OT.lifeSettings;
   const name = (presence && presence.cfg.name) || "";
   const opts = (list, cur) => list.map(([k, label]) => `<option value="${k}"${k === cur ? " selected" : ""}>${label}</option>`).join("");
-  // いっしょに過ごす人（12/3 しょーくん「設定でいつでも」）：絵がそろったキャラが2人以上のときだけ出す。関係・覚えている話はキャラごと（OT.ckey）。切りかえはページを読みなおす
   const chars = Object.entries(OT.CHARS || {});
   const who = chars.length > 1 ? `<h3 class="pane-head">いっしょに過ごす人</h3><div class="row col"><div class="seg" data-char>${chars.map(([k, c]) => `<button type="button" data-v="${k}"${k === OT.CHAR ? ' class="on"' : ""}>${c.name}</button>`).join("")}</div></div>
     <p class="note">関係や覚えている話は、それぞれの人ごとに育ちます</p>` : "";
@@ -4586,7 +4241,6 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
     });
     q("[data-hnote]").textContent = day === "holiday" ? "作業開始・作業終了を空にすると、その日はお休みです" : "";
   };
-  // 関係：段と呼び名。呼び名は聞かれたあとなら変えられる。「このまま」を選んだあとは、ここから気持ちを伝えられる
   const showBond = () => {
     if (!bond) return;
     q("[data-rel]").textContent = bond.label();
@@ -4594,11 +4248,9 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
     nameIn.disabled = !bond.s.asked;
     if (document.activeElement !== nameIn) nameIn.value = bond.name;
     q("[data-tell]").hidden = bond.s.offer !== "stay" || bond.stage === "lover";
-    // 思い出の日（数ではなく日づけだけ。src/memory.js）
     const days = OT.memory ? OT.memory.diary() : [];
     q("[data-diary-row]").hidden = days.length < 2;
     q("[data-diary]").innerHTML = days.map(([d, label]) => `<li><b>${+d.slice(5, 7)}/${+d.slice(8)}</b>${label}</li>`).join("");
-    // 好みの服（恋人になってから・昼の服がいつもの服のほかにあるときだけ。src/wardrobe.js）
     const W = OT.wardrobe, outs = W ? W.dayOutfits() : [];
     q("[data-wear-row]").hidden = !(outs.length && bond.stage === "lover");
     if (outs.length) q("[data-wear]").innerHTML = opts([["", "いつもの服"], ...outs.map((o) => [o.key, o.label])], W.pref.holiday || "");
@@ -4608,7 +4260,6 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
   q("[data-tell]").addEventListener("click", () => { panel.toggle(false); if (bond) bond.become("tell_yes"); });
   if (bond) bond.hooks.push(showBond);
   showBond();
-  // ためし（設定の「ためし」）：関係を1日分ずつ進める・はじめにもどす
   const test = panel.q('[data-pane="test"]');
   if (bond && test) {
     const row = OT.el("div", "row col", test);
@@ -4618,7 +4269,6 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
     row.querySelector("[data-breset]").addEventListener("click", () => { bond.testReset(); bt(); });
     bond.hooks.push(bt);
     bt();
-    // 思い出のひとこと（台本の読みあわせ）・服の切りかえ
     const mrow = OT.el("div", "row col", test);
     mrow.innerHTML = `<span>思い出と服のためし</span><div class="btns" data-mbtns><button type="button" data-mem>思い出のひとこと</button></div>`;
     mrow.querySelector("[data-mem]").addEventListener("click", () => { panel.toggle(false); if (OT.memory) OT.memory.testSay(); });
@@ -4664,7 +4314,6 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
   snd.checked = !!OT.settings.sound;
   snd.addEventListener("change", () => { if (sound) sound.toggle(snd.checked); if (panel.more.onSound) panel.more.onSound(); });
   panel.syncSound = () => (snd.checked = !!OT.settings.sound);
-  // BGM のリズム（はじめはオフ）と、裏でも鳴らすか（はじめはオン）。src/bgm.js
   talkPane.querySelectorAll("[data-bgm]").forEach((c) => {
     c.checked = !!OT.settings[c.dataset.bgm];
     c.addEventListener("change", () => { OT.settings[c.dataset.bgm] = c.checked; OT.saveSettings(); if (sound && sound.bgm) sound.bgm.setting(); });
@@ -4679,9 +4328,6 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
 };
 
 // ---- src/panel.js
-// 設定：右下の小さなボタンから。右からすべりこむ板（src/sheet.js・12/7）。タブ：生活・話す・音・画面（・ためし＝開発用）
-// 生活と話す・音の中身は src/panel-life.js。いちばん下に小さなロゴとクレジット（このアプリについて）
-// 12/7 しょーくん「デバッグ画面だと思ってた」：「ためし」は開発用。ロゴを5回つづけて押すと出る・もう一度5回で消える（設定の dev）
 OT.Panel = class extends OT.Sheet {
   constructor(root, daylight, clock, face, more) {
     super(root, { cls: "settings", btn: "panel-btn", label: "設定", title: "設定" });
@@ -4730,7 +4376,6 @@ OT.Panel = class extends OT.Sheet {
     this.box.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => this.tab(b.dataset.tab, true)));
     this.tab("life");
     this.dev();
-    // ロゴを5回つづけて押す（3秒のうちに）→ 開発用の「ためし」を出す・消す
     let taps = [];
     this.q("[data-logo]").addEventListener("click", () => {
       const now = Date.now();
@@ -4759,7 +4404,6 @@ OT.Panel = class extends OT.Sheet {
     this.applyWake();
     OT.visHooks.push((hidden) => !hidden && this.applyWake());
 
-    // 全画面と横固定（12/3）：ブラウザが全画面を使えるときだけ出す（アーティファクトの中や iPhone では出ない）。Android は全画面のあいだ横に固定できる
     const de = document.documentElement;
     if (document.fullscreenEnabled && de.requestFullscreen) {
       this.box.querySelectorAll("[data-full-row]").forEach((e) => { e.hidden = false; });
@@ -4777,10 +4421,10 @@ OT.Panel = class extends OT.Sheet {
 
     const hour = this.q('[data-k="hour"]');
     const moved = () => { this.showHour(); this.daylight.apply(true); this.clock.render(); if (this.more.presence) this.more.presence.update(false); if (this.onChange) this.onChange(); };
-    hour.addEventListener("input", () => { OT.timeOverride = +hour.value; moved(); });
+    let movedRaf = 0; // つまみを動かしているあいだは1こまに1回だけ（12/9 総点検）
+    hour.addEventListener("input", () => { OT.timeOverride = +hour.value; cancelAnimationFrame(movedRaf); movedRaf = requestAnimationFrame(moved); });
     this.q("[data-now]").addEventListener("click", () => { OT.timeOverride = null; moved(); });
     this.showHour();
-    // 季節・天気のためし（src/world.js）：「いま」は日付で決まる季節と天気
     for (const what of ["season", "weather"]) {
       this.q(`[data-${what}]`).addEventListener("click", (e) => {
         const b = e.target.closest("button");
@@ -4794,7 +4438,6 @@ OT.Panel = class extends OT.Sheet {
     if (face) {
       this.q("[data-look]").addEventListener("click", () => { this.toggle(false); face.look(undefined, "look"); });
       this.q("[data-talk]").addEventListener("click", () => { this.toggle(false); face.talk(); });
-      // 段で変わる表情（絵が届いた気分だけ）
       const MOOD = { soft: "やわらかい目", shy: "照れる", laugh: "笑う" };
       for (const m of face.available().filter((x) => MOOD[x])) {
         const b = OT.el("button", "", this.q("[data-moods]"));
@@ -4813,7 +4456,6 @@ OT.Panel = class extends OT.Sheet {
     if (moved) { this.body.scrollTop = 0; this.cascade(this.q(`[data-pane="${name}"]`)); }
     if (this.onChange) this.onChange();
   }
-  // タブの下の色の札を、選んだタブへすべらせる
   ink() {
     const b = this.q(`[data-tab="${this.cur}"]`), ink = this.q(".tab-ink");
     if (!b || this.box.hidden) return;
@@ -4848,9 +4490,13 @@ OT.Panel = class extends OT.Sheet {
   async applyWake() {
     if (!("wakeLock" in navigator)) return;
     try {
-      if (OT.settings.wake && !document.hidden && !this.lock) {
-        this.lock = await navigator.wakeLock.request("screen");
-        this.lock.addEventListener("release", () => (this.lock = null));
+      if (OT.settings.wake && !document.hidden && !this.lock && !this.locking) {
+        this.locking = true; // たのんでいるあいだに2回目をたのまない（12/9 総点検：2つ取ると切っても画面が消えなくなった）
+        try {
+          const l = await navigator.wakeLock.request("screen");
+          l.addEventListener("release", () => { if (this.lock === l) this.lock = null; });
+          if (!OT.settings.wake || document.hidden) await l.release(); else this.lock = l; // たのんでいるあいだに切った・裏にした
+        } finally { this.locking = false; }
       } else if (!OT.settings.wake && this.lock) {
         await this.lock.release();
         this.lock = null;
@@ -4865,9 +4511,6 @@ OT.Panel = class extends OT.Sheet {
 };
 
 // ---- src/setup.js
-// はじめて開いたとき：いつもの起きる・寝る時刻だけ聞く（12/2 しょーくん。ほかの時刻はあとで設定から）
-// 関係は聞かない（12/2 8:10 しょーくん：使うほどに関係が育つ＝src/bond.js。最初は敬語の作業仲間）
-// 部屋はうしろに見えたまま。終わったら閉じて、生活を始める
 OT.setup = (root, cfg, done) => {
   const S = OT.lifeSettings;
   if (S.setup || OT.CHECK) return done();
@@ -4889,12 +4532,10 @@ OT.setup = (root, cfg, done) => {
   f.addEventListener("submit", (e) => {
     e.preventDefault();
     const fix = (v) => v.replace(/^0(\d):/, "$1:");
-    // 起きる・寝る時刻は平日と休日の両方に。休日はいつもより1時間ゆっくり起きる
     const [h, m] = f.wake.value.split(":").map(Number);
     S.weekday.wake = fix(f.wake.value);
     S.holiday.wake = `${Math.min(23, h + 1)}:${String(m).padStart(2, "0")}`;
     S.weekday.sleep = S.holiday.sleep = fix(f.sleep.value);
-    // 朝食は起きて30分あと（起きる時刻を変えたときだけ）
     const after = (hh, mm) => { const t = hh * 60 + mm + 30; return `${Math.floor(t / 60) % 24}:${String(t % 60).padStart(2, "0")}`; };
     S.weekday.breakfast = after(h, m);
     S.holiday.breakfast = after(Math.min(23, h + 1), m);
@@ -5001,7 +4642,7 @@ OT.start = () => {
   pomo.hooks.push((how) => {
     if (how === "tick") return;
     if (how === "focus_end" || how === "break_end") sound.chime();
-    if (how === "focus_end") { bond.gain("focus"); memory.focus(); }
+    if (how === "focus_end" || how === "focus_end_quiet") { bond.gain("focus"); memory.focus(); }
     presence.update(false);
     if (how === "start") talk.say("focus_start");
     if ((how === "focus_end" || how === "break_end") && presence.present && !(presence.cur && presence.cur.away)) { // 出かけるときは、そのひとことだけ
@@ -5039,7 +4680,11 @@ OT.start = () => {
 
   OT.onFit = (view) => fx.forEach((f) => f.resize(view.scale));
   st.fit();
-  window.addEventListener("resize", () => st.fit());
+  // 大きさが変わったら1こまにまとめて合わせる。回したあとは iOS の大きさが遅れて変わるので、少しあとにもう一度（12/9 総点検）
+  let fitRaf = 0;
+  const refit = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => st.fit()); };
+  window.addEventListener("resize", refit);
+  window.addEventListener("orientationchange", () => { refit(); setTimeout(refit, 250); });
   daylight.start();
   clock.start();
   pomo.wake();

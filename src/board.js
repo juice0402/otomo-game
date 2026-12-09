@@ -75,7 +75,16 @@ OT.Board = class extends OT.Sheet {
     });
     this.q("[data-list]").addEventListener("click", (e) => this.act(e));
     this.q("[data-list]").addEventListener("change", (e) => this.act(e));
-    tasks.hooks.push((how) => how === "change" && this.renderTasks());
+    tasks.hooks.push((how) => {
+      if (how !== "change") return;
+      // 一覧の中で時刻を入れているとちゅうは作りなおさない（お知らせの印で作りなおして、入れていた所が消えた・12/9 総点検）。はなれたら
+      const a = document.activeElement, list = this.q("[data-list]");
+      if (a && list && list.contains(a) && a.matches("input")) {
+        if (!this.waitBlur) { this.waitBlur = true; a.addEventListener("blur", () => { this.waitBlur = false; this.renderTasks(); }, { once: true }); }
+        return;
+      }
+      this.renderTasks();
+    });
   }
   onOpen() { this.renderPomo(); this.renderSteps(); this.renderTasks(); }
   renderSteps() {
@@ -142,6 +151,7 @@ OT.Board = class extends OT.Sheet {
     const id = li.dataset.id, what = el.dataset.do, T = this.tasks;
     if (e.type === "click" && (what === "time" || what === "notify")) return; // 変えたときに（change）
     if (e.type === "change" && what !== "time" && what !== "notify") return;
+    if (li.classList.contains("is-checking") || li.classList.contains("is-leaving")) return; // 動きのとちゅうの連打は受けない（完了と解除がかわるがわる・親密度がふえた・12/9 総点検）
     const later = (cls, ms, f) => { li.classList.add(cls); setTimeout(f, OT.reduced() ? 0 : ms); };
     if (what === "toggle") {
       const t = T.get(id);

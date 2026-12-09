@@ -86,7 +86,7 @@ OT.start = () => {
   pomo.hooks.push((how) => {
     if (how === "tick") return;
     if (how === "focus_end" || how === "break_end") sound.chime();
-    if (how === "focus_end") { bond.gain("focus"); memory.focus(); }
+    if (how === "focus_end" || how === "focus_end_quiet") { bond.gain("focus"); memory.focus(); }
     presence.update(false);
     if (how === "start") talk.say("focus_start");
     if ((how === "focus_end" || how === "break_end") && presence.present && !(presence.cur && presence.cur.away)) { // 出かけるときは、そのひとことだけ
@@ -124,7 +124,11 @@ OT.start = () => {
 
   OT.onFit = (view) => fx.forEach((f) => f.resize(view.scale));
   st.fit();
-  window.addEventListener("resize", () => st.fit());
+  // 大きさが変わったら1こまにまとめて合わせる。回したあとは iOS の大きさが遅れて変わるので、少しあとにもう一度（12/9 総点検）
+  let fitRaf = 0;
+  const refit = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => st.fit()); };
+  window.addEventListener("resize", refit);
+  window.addEventListener("orientationchange", () => { refit(); setTimeout(refit, 250); });
   daylight.start();
   clock.start();
   pomo.wake();

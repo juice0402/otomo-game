@@ -7,14 +7,17 @@
 OT.Sound = class {
   constructor() {
     if (OT.settings.sound == null) OT.settings.sound = false;
-    OT.settings.vol = Object.assign({ bgm: 0.6, amb: 0.5, life: 0.7 }, OT.settings.vol || {});
+    const V = { bgm: 0.6, amb: 0.5, life: 0.7 }, v0 = OT.settings.vol && typeof OT.settings.vol === "object" ? OT.settings.vol : {};
+    for (const k in V) { const x = +v0[k]; if (k in v0 && Number.isFinite(x)) V[k] = OT.clamp(x, 0, 1); } // こわれた値は使わない（12/9 総点検：音を入れると止まった）
+    OT.settings.vol = V;
     this.ctx = null;
     this.bus = {};
     this.timers = {};
     this.act = null;
     OT.visHooks.push((hidden) => this.sync(hidden));
     // 音を入れたまま開きなおしたときは、さわったときに鳴らしはじめる（ブラウザの決まり）
-    const kick = () => { if (OT.settings.sound) this.sync(false); };
+    // 12/9 総点検：さわるたびに sync していた → タップのたびに鳥が鳴き、ページの音の待ちが毎回やりなおしになった。止まっているときだけ
+    const kick = () => { if (OT.settings.sound && (!this.ctx || this.ctx.state !== "running")) this.sync(false); };
     window.addEventListener("pointerdown", kick, { passive: true });
   }
   get on() { return !!(OT.settings.sound && this.ctx && this.ctx.state === "running" && !document.hidden); }
@@ -23,6 +26,7 @@ OT.Sound = class {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     const c = (this.ctx = new AC());
+    c.onstatechange = () => { if (c.state === "running" && OT.settings.sound && !document.hidden) this.loops(); }; // 電話などで止まって戻ったとき（12/9 総点検）
     this.master = c.createGain();
     this.master.connect(c.destination);
     for (const k of ["bgm", "amb", "life"]) { this.bus[k] = c.createGain(); this.bus[k].connect(this.master); }
@@ -35,7 +39,7 @@ OT.Sound = class {
   }
   volume() {
     if (!this.ctx) return;
-    for (const k of ["bgm", "amb", "life"]) this.bus[k].gain.value = OT.settings.vol[k] * OT.settings.vol[k];
+    for (const k of ["bgm", "amb", "life"]) this.bus[k].gain.setTargetAtTime(OT.settings.vol[k] * OT.settings.vol[k], this.ctx.currentTime, 0.05); // なめらかに（プチプチ音を出さない）
     if (this.bgm) this.bgm.volume();
   }
   // 入れる・切る（ボタンから。ここでだけ音の入れ物を作る）
@@ -51,10 +55,16 @@ OT.Sound = class {
     const run = OT.settings.sound && !hidden;
     if (run && this.ctx.state !== "running") this.ctx.resume().catch(() => {});
     if (!run && this.ctx.state === "running") this.ctx.suspend().catch(() => {});
-    if (run) { this.room(); this.birds(); this.pages(); this.weather(); this.ambient(); } else this.quiet();
+    if (run) this.loops(); else this.quiet();
+  }
+  // 音のくり返しを始める：もう回っているものはそのまま（12/9 総点検）。止まっていたもの（音が止まっていて途切れた）だけ
+  loops() {
+    if (!this.on) return;
+    this.room();
+    for (const k of ["birds", "pages", "weather", "ambient"]) if (!this.timers[k]) this[k]();
   }
   quiet() { Object.values(this.timers).forEach(clearTimeout); this.timers = {}; }
-  later(name, ms, fn) { clearTimeout(this.timers[name]); this.timers[name] = setTimeout(fn, ms); }
+  later(name, ms, fn) { clearTimeout(this.timers[name]); this.timers[name] = setTimeout(() => { delete this.timers[name]; fn(); }, ms); }
   src(dur) {
     const s = this.ctx.createBufferSource();
     s.buffer = this.noise;
@@ -114,7 +124,7 @@ OT.Sound = class {
   }
   pages() {
     const a = this.act && this.cfg && this.cfg.pages && this.cfg.pages[this.act];
-    if (!a || !this.on) return;
+    if (!a || !this.on) { clearTimeout(this.timers.pages); delete this.timers.pages; return; } // 席をはずしたら、待っていた手元の音も鳴らさない
     this.later("pages", (a[0] + Math.random() * (a[1] - a[0])) * 1000, () => { const h = this.cfg.hand; h === "pen" ? this.pen() : h === "keys" ? this.keys() : this.page(); this.pages(); }); // 手元の音：本（ページ）・ペン・キーボード（life の hand）
   }
   // キーボードの音（12/4 あおい）：うすいノートPC のキーを打つ、やわらかい「とととっ」を短いまとまりで。たまに少し強いキー（決定）

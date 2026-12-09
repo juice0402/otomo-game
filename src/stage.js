@@ -64,6 +64,7 @@ OT.buildStage = (root, scene) => {
   const view = { scale: 1, x0: 0, y0: 0 };
   const fit = () => {
     const vw = root.clientWidth, vh = root.clientHeight;
+    if (!vw || !vh) return; // まだ大きさがない（アプリを開いた直後など）ときは合わせない（12/9 総点検：translate(NaN)）
     const s = Math.max(vw / W, vh / H);
     const w = vw / s, h = vh / s;
     const [sl, st, sr, sb] = scene.safe;
