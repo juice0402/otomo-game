@@ -995,19 +995,19 @@
     "CH02_READ_SHY_EYES": {
       "file": "CH02_READ_SHY_EYES.png",
       "anchor": [
-        724,
-        288,
-        168,
-        97
+        723,
+        279,
+        169,
+        106
       ]
     },
     "CH02_READ_SHY_EYES_NIGHT": {
       "file": "CH02_READ_SHY_EYES_NIGHT.png",
       "anchor": [
-        724,
-        288,
-        168,
-        97
+        723,
+        279,
+        169,
+        106
       ]
     },
     "CH02_READ_SHY_MOUTH": {

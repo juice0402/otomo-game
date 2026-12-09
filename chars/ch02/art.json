@@ -362,6 +362,19 @@
           18
         ]
       },
+      "open_tall": {
+        "on": "eyes",
+        "pad": 6,
+        "up": [
+          26,
+          30
+        ],
+        "down": [
+          14,
+          18
+        ],
+        "about": "12/9 17:18 しょーくん「照れ顔の左側の瞼二重」：伏せた目は、原画の開いた目の二重の線までおおう"
+      },
       "mouth": {
         "on": "mouth",
         "pad": 7,
@@ -518,7 +531,7 @@
         "fit": "around",
         "src": "ch02-read-shy-2",
         "shape": [
-          "open",
+          "open_tall",
           "cheeks"
         ],
         "eye_core": "lashes",
