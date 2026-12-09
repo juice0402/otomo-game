@@ -1553,19 +1553,19 @@
     "CH03_READ_LOOK_EYES": {
       "file": "CH03_READ_LOOK_EYES.png",
       "anchor": [
-        772,
-        235,
-        143,
-        61
+        766,
+        233,
+        155,
+        63
       ]
     },
     "CH03_READ_LOOK_EYES_NIGHT": {
       "file": "CH03_READ_LOOK_EYES_NIGHT.png",
       "anchor": [
-        772,
-        235,
-        143,
-        61
+        766,
+        233,
+        155,
+        63
       ]
     },
     "CH03_READ_LOOK_MOUTH": {
@@ -1607,19 +1607,19 @@
     "CH03_READ_SOFT_EYES": {
       "file": "CH03_READ_SOFT_EYES.png",
       "anchor": [
-        774,
-        235,
-        148,
-        97
+        766,
+        233,
+        158,
+        99
       ]
     },
     "CH03_READ_SOFT_EYES_NIGHT": {
       "file": "CH03_READ_SOFT_EYES_NIGHT.png",
       "anchor": [
-        774,
-        235,
-        148,
-        97
+        766,
+        233,
+        158,
+        99
       ]
     },
     "CH03_READ_SOFT_MOUTH": {
@@ -1643,18 +1643,18 @@
     "CH03_READ_SHY_EYES": {
       "file": "CH03_READ_SHY_EYES.png",
       "anchor": [
-        773,
+        766,
         233,
-        151,
+        158,
         99
       ]
     },
     "CH03_READ_SHY_EYES_NIGHT": {
       "file": "CH03_READ_SHY_EYES_NIGHT.png",
       "anchor": [
-        773,
+        766,
         233,
-        151,
+        158,
         99
       ]
     },

@@ -347,6 +347,19 @@
           18
         ]
       },
+      "open_wide": {
+        "on": "eyes",
+        "pad": 14,
+        "up": [
+          20,
+          22
+        ],
+        "down": [
+          14,
+          18
+        ],
+        "about": "12/9 17:24 しょーくん「あおいも、表情が変わった時に目尻だけ残留してる」：原画の目じりのはね（髪の束のそば）までおおう"
+      },
       "mouth": {
         "on": "mouth",
         "pad": 7,
@@ -412,9 +425,10 @@
       },
       {
         "id": "CH03_READ_LOOK_EYES",
+        "keep_hair": false,
         "src": "ch03-read-look",
-        "shape": "open",
-        "eye_core": "lashes",
+        "shape": "open_wide",
+        "eye_core": "open_wide",
         "eyes_in_src": {"left": [[777.4, 276.5], [811.4, 273.5]], "right": [[859.9, 248.25], [909.9, 241.25]]}
       },
       {
@@ -430,9 +444,10 @@
       },
       {
         "id": "CH03_READ_SOFT_EYES",
+        "keep_hair": false,
         "src": "ch03-read-soft",
-        "shape": ["open", "cheeks"],
-        "eye_core": "lashes",
+        "shape": ["open_wide", "cheeks"],
+        "eye_core": "open_wide",
         "eyes_in_src": {"left": [[779.4, 279.25], [813.4, 276.25]], "right": [[862.4, 253.25], [912.4, 246.25]]}
       },
       {
@@ -443,10 +458,11 @@
       },
       {
         "id": "CH03_READ_SHY_EYES",
+        "keep_hair": false,
         "src": "ch03-read-shy",
         "shape": ["closed", "cheeks"],
         "no_hair_in": "closed",
-        "eye_core": "lashes",
+        "eye_core": "open_wide",
         "eyes_in_src": {"left": [[774.2, 285.25], [808.2, 282.25]], "right": [[858.7, 260.4], [908.7, 253.4]]}
       },
       {
@@ -457,6 +473,7 @@
       },
       {
         "id": "CH03_READ_LAUGH_EYES",
+        "keep_hair": false,
         "src": "ch03-read-laugh",
         "shape": ["closed", "cheeks"],
         "eye_core": "closed",
