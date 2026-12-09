@@ -633,6 +633,12 @@ def main(cfg_path):
             Fc = cfg.get("face") or {}
             seeds = (Fc.get("eyes", {}).get("left", []) + Fc.get("eyes", {}).get("right", []) + Fc.get("mouth", [])) if Fc else None
             FMq = FMq * np.clip(ndimage.gaussian_filter((hair_base.kv_face_mask(person_rgb, pm, seeds=seeds) | ndimage.binary_dilation(ov, iterations=1) & (om > 0.99)).astype(np.float32), 1.0), 0, 1)  # 顔の中だけ（12/9）
+            # 目のまわり（まばたき・目の差分のまわり eye_pad 点）は、肌でなくても原画のまま（12/9 しょーくん「瞬きをしたときに、瞼が残ってる」：
+            #   Codex の絵の上まつげが差分の上のふちより 2〜4 点上まで描かれていて、目を閉じても上に残った）
+            ov_eye = hair_base.face_overlays(layers, R["id"].rsplit("_READ_", 1)[0] + "_READ_", pm.shape, kinds=("_BLINK", "_EYES"))
+            if ov_eye.any():
+                ring = ndimage.binary_dilation(ov_eye, iterations=O.get("eye_pad", 5)) & (pm > 0.99) & (om > 0.99)
+                FMq = np.maximum(FMq, np.clip(ndimage.gaussian_filter(ring.astype(np.float32), 1.2) * 1.4, 0, 1) * (pm > 0.99) * (om > 0.99))
             o_rgb = person_rgb * FMq[..., None] + o_rgb * (1 - FMq[..., None])
             # ほほの下（フードがあった所）に Codex が描いた、緑がすけた暗いかげ（オリーブ色）は背景にする（白いもやに見えた）。毛（赤茶）は残す
             lum_s = 0.3 * img[..., 0] + 0.59 * img[..., 1] + 0.11 * img[..., 2]
@@ -675,7 +681,21 @@ def main(cfg_path):
             o_a = om_s if O.get("alpha") else soften(om_s, grow=0, blur=0.8)  # 透明で描いた絵のふちはそのまま（ぼかさない）
             ob = int(np.where((om > 0.5).any(1))[0].max())
             pb = int(np.where((pm > 0.5).any(1))[0].max())
-            if pb > ob + 1:  # 絵の下のはしが人の層より短いときは、下の行を鏡うつしで机のふちまで
+            if pb > ob + 1 and O.get("alpha"):  # 透明で描いた絵の下のはし（12/9 しょーくん「縁取り線が途中で消えてる・結合部分に黒い線」）：
+                # 鏡うつしだと、そでとペンタブのふちの線がとちゅうで消え、絵のいちばん下の暗い行がつぎ目の線になった
+                # → 下のふちの暗い行（3 行）は使わない。すけ具合はその上の行をまっすぐのばし（たての線がまっすぐつづく）、色はその上の行の鏡うつし（布の目がのびない）
+                #   持ち物（ペンタブなど暗い灰色の所）は原画の人の層のまま（原画の持ち物は机の手前の層へまっすぐつづく。鏡うつしだと ふちが「く」の字に折れた）
+                a0 = ob - 3
+                Yk = 0.3 * person_rgb[..., 0] + 0.59 * person_rgb[..., 1] + 0.11 * person_rgb[..., 2]
+                tab = (Yk < 95) & (person_rgb.max(-1) - person_rgb.min(-1) < 30) & (pm > 0.5)
+                tab = ndimage.binary_opening(tab, iterations=2)
+                m0 = o_a[a0] > 0.5  # その行の人のふち（外から 4 点）は、色もまっすぐのばす（そでのふちの線がつづく）
+                edge0 = (m0 & ~ndimage.binary_erosion(m0, structure=np.ones(9, bool))) | ((o_a[a0] > 0.03) & ~m0)
+                for r in range(a0 + 1, pb + 1):
+                    row = np.where(edge0[:, None], o_rgb[a0], o_rgb[max(2 * a0 - r, 0)])
+                    o_rgb[r] = np.where(tab[r][:, None], person_rgb[r], row)
+                    o_a[r] = np.where(tab[r], pm[r], o_a[a0])
+            elif pb > ob + 1:  # 絵の下のはしが人の層より短いときは、下の行を鏡うつしで机のふちまで
                 a0 = ob - 2
                 for r in range(a0 + 1, pb + 1):
                     src_r = 2 * a0 - r

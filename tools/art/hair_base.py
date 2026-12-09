@@ -410,12 +410,12 @@ def kv_face_mask(person_rgb, pm, grow=3, seeds=None):
     return ndimage.binary_dilation(face, iterations=grow)
 
 
-def face_overlays(layers, char_prefix, shape):
+def face_overlays(layers, char_prefix, shape, kinds=("_EYES", "_MOUTH", "_BLINK")):
     """表情・まばたきの差分がぬる所（どの差分でも）。ここは いつもの服の層（原画）のままにする（表情が出たときに色や毛が変わらない）"""
     m = np.zeros(shape, bool)
     disk = json.loads((OUT / "layers.json").read_text(encoding="utf-8"))["layers"]  # 表情の層は make_layers のあとのほうで作るので、前に作ったものを読む
     for k, v in {**disk, **layers}.items():
-        if k.startswith(char_prefix) and any(s in k for s in ("_EYES", "_MOUTH", "_BLINK")) and not k.endswith("_NIGHT"):
+        if k.startswith(char_prefix) and any(s in k for s in kinds) and not k.endswith("_NIGHT"):
             x, y, w, h = v["anchor"]
             a = np.asarray(Image.open(OUT / v["file"]).convert("RGBA"))[..., 3] > 8
             m[y:y + h, x:x + w] |= a

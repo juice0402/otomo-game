@@ -408,12 +408,14 @@
       {
         "id": "CH02_READ_BLINK_02",
         "src": "ch02-read-blink-02",
-        "shape": "blink"
+        "shape": "blink",
+        "keep_hair": false
       },
       {
         "id": "CH02_READ_BLINK_03",
         "src": "ch02-read-blink-03",
         "shape": "blink",
+        "keep_hair": false,
         "specks": [
           [
             766,
