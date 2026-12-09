@@ -72,7 +72,7 @@
   "hair_from_base": {"hue": 45.5, "lmax": 52, "hmax": 62, "cmax": 21, "room": false, "reach": 24, "body_gap": 4, "ramp": 8},
   "outfits": [
     {"id": "CH01_READ_SPRING", "src": "ch01-read-base2", "single": "ch01-read-spring-alpha", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},
-    {"id": "CH01_READ_ROOMWEAR", "src": "ch01-read-roomwear2", "single": "ch01-read-bath-alpha", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},
+    {"id": "CH01_READ_ROOMWEAR", "src": "ch01-read-roomwear2", "single": "ch01-read-bath-alpha-2", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},
     {"id": "CH01_READ_SUMMER", "src": "ch01-read-summer2", "single": "ch01-read-summer-alpha", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},
     {"id": "CH01_READ_AUTUMN", "src": "ch01-read-autumn2", "single": "ch01-read-autumn-alpha", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},
     {"id": "CH01_READ_WINTER", "src": "ch01-read-winter2", "single": "ch01-read-winter-alpha", "below": 404, "keep_face": 421, "band": 34, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},

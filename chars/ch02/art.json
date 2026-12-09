@@ -407,12 +407,14 @@
     "parts": [
       {
         "id": "CH02_READ_BLINK_02",
+        "fit": "around",
         "src": "ch02-read-blink-02",
         "shape": "blink",
         "keep_hair": false
       },
       {
         "id": "CH02_READ_BLINK_03",
+        "fit": "around",
         "src": "ch02-read-blink-03",
         "shape": "blink",
         "keep_hair": false,
@@ -512,6 +514,7 @@
       },
       {
         "id": "CH02_READ_SHY_EYES",
+        "fit": "around",
         "src": "ch02-read-shy",
         "shape": [
           "open",

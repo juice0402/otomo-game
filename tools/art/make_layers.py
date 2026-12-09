@@ -655,16 +655,22 @@ def main(cfg_path):
                 #    前髪にもかけると一束だけ灰緑になった）。比は大きくぼかした1つの場（まだらにしない）
                 lum_c = 0.3 * img[..., 0] + 0.59 * img[..., 1] + 0.11 * img[..., 2]
                 hairy = lambda c, l: (l >= 55) & (l < 150) & (c[..., 0] - c[..., 1] > 12) & (c[..., 2] < c[..., 1] + 10)
-                kvf = ndimage.binary_dilation(hair_base.kv_face_mask(person_rgb, pm, seeds=seeds), iterations=10)  # 原画の顔のまわりだけ（明るい茶色の髪〔こはる〕を肌とみなさない）
+                kvf = ndimage.binary_dilation(hair_base.kv_face_mask(person_rgb, pm, seeds=seeds), iterations=O.get("face_reach", 40))  # 原画の顔のまわりだけ（明るい茶色の髪〔こはる〕を肌とみなさない）
                 face_m = ndimage.binary_fill_holes(ndimage.binary_closing(skinish(img) & (om > 0.5) & kvf, iterations=3)) & ~hairy(img, lum_c)  # 肌とそれにかこまれた所（目・鼻のハイライト）。服はさわらない
                 rows_w = np.clip((kfq + O.get("face_fade", 50) - yy) / O.get("face_fade", 50), 0, 1)
                 zw = (np.clip(ndimage.gaussian_filter(face_m.astype(np.float32), 1.0), 0, 1) * rows_w)[..., None]
-                o_rgb = np.clip(img * np.exp(f_b * zw), 0, 255)
+                o_rgb = np.clip(img * np.exp((f_s * t0 + f_b * (1 - t0)) * zw), 0, 255)  # 近くの比も使う（大きくぼかした比だけだと、原画の顔とのさかいに色の段）
+                # 顔の肌は原画のまま（12/9 15:59 しょーくん「全員、表情が変わったとき、大丈夫？」→ 点検「こはるの照れ顔で目のまわりが黄みがかった四角・
+                #   閉じたまぶたが白っぽい・上まつげが二重」：差分〔原画〕のまわりだけ原画で、その外は Codex の顔だった）。
+                #   原画の顔の肌のかたまり（kv_face_mask）で、Codex の絵も肌の所。髪（どちらかの絵で髪の所）はのせない
+                lum_k = 0.3 * person_rgb[..., 0] + 0.59 * person_rgb[..., 1] + 0.11 * person_rgb[..., 2]
+                hair_c = ndimage.binary_closing(hairy(img, lum_c), iterations=2)  # 毛束の明るい所（ハイライト）も髪に
+                face_k = hair_base.kv_face_mask(person_rgb, pm, seeds=seeds) & face_m & ~hair_c & ~ndimage.binary_dilation(hairy(person_rgb, lum_k), iterations=1)
+                FMq = np.maximum(FMq, np.clip(ndimage.gaussian_filter(face_k.astype(np.float32), 1.5), 0, 1) * rows_w[:, :1] * (pm > 0.99) * (om > 0.99))
                 # 原画の顔をのせる所でも、原画が肌で Codex の絵が髪（またはその逆）の所はのせない（12/9 点検「しおりのお風呂上がりの
                 #   右の眉の上にクリーム色の筋」：ピンでとめた前髪の上に原画のおでこがのっていた）。差分がぬる所そのもの（ov）はのせる
-                lum_k = 0.3 * person_rgb[..., 0] + 0.59 * person_rgb[..., 1] + 0.11 * person_rgb[..., 2]
                 skinny = lambda c, l: (l >= 165) & (c[..., 0] > c[..., 2] + 25)
-                clash = (hairy(img, lum_c) & skinny(person_rgb, lum_k)) | (skinny(img, lum_c) & hairy(person_rgb, lum_k))
+                clash = (hair_c & skinny(person_rgb, lum_k)) | (skinny(img, lum_c) & hairy(person_rgb, lum_k))
                 clash = ndimage.binary_dilation(clash, iterations=1) & ~ndimage.binary_dilation(ov, iterations=1)
                 FMq = FMq * np.clip(1 - ndimage.gaussian_filter(clash.astype(np.float32), 1.0) * 1.5, 0, 1)
             o_rgb = person_rgb * FMq[..., None] + o_rgb * (1 - FMq[..., None])

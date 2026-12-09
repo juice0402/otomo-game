@@ -1,0 +1,34 @@
+{
+  "name": "ch01-read-bath-alpha-2",
+  "kind": "outfit",
+  "char": "ch01",
+  "date": "2026-12-09",
+  "title": "しおり・描きなおし：お風呂上がりの透明の絵（顔のまわりの前髪をいつもの服と同じに・ピンは横に）",
+  "from": "ch01-read-bath-alpha",
+  "from_note": "いまのお風呂上がりの透明の絵（服・顔・手・本・体はこのまま）",
+  "refs": [
+    [
+      "ch01-read-spring-alpha",
+      "いつもの服の透明の絵：前髪と目のまわりの毛の形・位置のお手本（表情の差分がこの形で作ってある）"
+    ]
+  ],
+  "asset_id": "CH01_READ_BATH_ALPHA_2",
+  "change": "いまの絵のまま、顔のまわりの髪だけ直す：①前髪（おでこ・まゆの上）と、目と頬の横にかかる毛を、参考の絵（いつもの服）とまったく同じ形・位置・分け目にする②ヘアピン2本は、前髪ではなく頭の横（右の耳の上）の毛をとめる形にする。服・顔・目・口・手・本・体・位置・大きさは変えない。背景は本当の透明（RGBA）のまま",
+  "check": "PNG にアルファがあり人の外はアルファ 0／前髪と目のまわりの毛が参考の絵と同じ／ピンは頭の横／服・顔・手・本・位置・大きさはいまの絵と同じ",
+  "english": "Keep her exact identity: the same face, facial structure, eye shape, eye colour, eyebrows, nose, mouth, expression, skin tone, apparent age and body proportions, in the same position and at the same size.\n\nEdit this image. Keep everything exactly as it is (her loungewear, face, eyes, eyebrows, mouth, arms, hands, fingers and the open book she is holding, in the same position, shape and size) and change only the hair around her face:\n\n1. Make her fringe (over the forehead and the eyebrows) and the locks that fall beside her eyes and cheeks exactly the same as in the reference image: the same shape, length, position and parting, strand for strand. Nothing of the fringe is pinned back.\n\n2. Keep the two hairpins, but move them to the side of her head above her right ear, holding back only some side hair, not the fringe.\n\nOutput it as a PNG file with a real alpha channel (RGBA): every pixel that is not part of the character and the book in her hands is fully transparent (alpha 0). Do not paint any background colour, white, grey, green or a checkerboard pattern; the transparency must be real transparency in the file. Do not draw the desk, the chair, the room or any shadow falling outside the character. Keep the hair outline and every lock tip clean and beautiful, softly anti-aliased against the transparency, with no fringe, no halo and no leftover background pixels.",
+  "avoid": "",
+  "memo": [
+    "12/9 15:59 しょーくん「しおりのお風呂上がりは直さなきゃダメ」：ピンで前髪を上げた形だと、原画の表情の差分（目のまわりの前髪）と合わず、目の横に原画の毛の線や暗いかたまり・前髪にすきまが出た → 前髪はいつもの服と同じにする",
+    "この依頼も AGENTS.md の「背景は無地の緑」の例外（game-art-rule の「透明の背景」・12/9 司令塔）"
+  ],
+  "fields": {
+    "label": "お風呂上がり（透明・前髪はいつもと同じ）",
+    "background": "本当の透明（PNG の RGBA・人の外はアルファ 0）。この依頼だけ AGENTS.md の緑の例外。市松模様・白・緑をぬらない",
+    "transparency": "あり：本当のアルファチャンネル（RGBA の PNG）。色で描いた背景・市松模様はだめ",
+    "identity": "none",
+    "locked": "顔・目・まゆ・口・表情・服・手・本・体の形・位置・大きさ",
+    "tail": "Keep the same soft, even lighting on the character, with no rim light or glowing edges. Keep the same canvas size, 1536x1024, with nothing moved, so the character lines up exactly with the original image.",
+    "avoid": "a checkerboard pattern; a white, grey, green or any painted background; green or white fringes or a halo around the hair; leftover green pixels; a pinned-back fringe; a fringe or side locks different from the reference; hairpins on the fringe; a desk, a mug or any object other than the book in her hands; a chair, a floor or a room; a drop shadow; the body ending in a straight horizontal line; changes to the face, eyes, eyebrows, mouth, expression, clothes, hands, the book or the body shape; thin stray single hairs; broken, interrupted, faded or semi-transparent locks; logos, letters or symbols; ",
+    "check": "前髪と目のまわりの毛が参考の絵と同じ／ピンは頭の横／顔・服・手・本・位置・大きさはいまの絵と同じ／文字・ロゴがない"
+  }
+}

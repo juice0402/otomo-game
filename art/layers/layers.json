@@ -141,45 +141,45 @@
       "file": "CH01_READ_ROOMWEAR.png",
       "anchor": [
         555,
-        79,
+        80,
         649,
-        945
+        944
       ]
     },
     "CH01_READ_ROOMWEAR_BACK": {
       "file": "CH01_READ_ROOMWEAR_BACK.png",
       "anchor": [
         555,
-        79,
+        80,
         649,
-        945
+        944
       ]
     },
     "CH01_READ_ROOMWEAR_RIM": {
       "file": "CH01_READ_ROOMWEAR_RIM.png",
       "anchor": [
         555,
-        79,
+        80,
         649,
-        945
+        944
       ]
     },
     "CH01_READ_ROOMWEAR_BACKN": {
       "file": "CH01_READ_ROOMWEAR_BACKN.png",
       "anchor": [
         555,
-        79,
+        80,
         649,
-        945
+        944
       ]
     },
     "CH01_READ_ROOMWEAR_NIGHT": {
       "file": "CH01_READ_ROOMWEAR_NIGHT.png",
       "anchor": [
         555,
-        79,
+        80,
         649,
-        945
+        944
       ]
     },
     "CH01_READ_SUMMER": {
