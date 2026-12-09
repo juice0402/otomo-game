@@ -1256,46 +1256,46 @@
     "CH02_READ_ROOMWEAR": {
       "file": "CH02_READ_ROOMWEAR.png",
       "anchor": [
-        465,
-        88,
-        694,
-        723
+        456,
+        87,
+        704,
+        937
       ]
     },
     "CH02_READ_ROOMWEAR_BACK": {
       "file": "CH02_READ_ROOMWEAR_BACK.png",
       "anchor": [
-        465,
-        88,
-        694,
-        723
+        456,
+        87,
+        704,
+        937
       ]
     },
     "CH02_READ_ROOMWEAR_RIM": {
       "file": "CH02_READ_ROOMWEAR_RIM.png",
       "anchor": [
-        465,
-        88,
-        694,
-        723
+        456,
+        87,
+        704,
+        937
       ]
     },
     "CH02_READ_ROOMWEAR_BACKN": {
       "file": "CH02_READ_ROOMWEAR_BACKN.png",
       "anchor": [
-        465,
-        88,
-        694,
-        723
+        456,
+        87,
+        704,
+        937
       ]
     },
     "CH02_READ_ROOMWEAR_NIGHT": {
       "file": "CH02_READ_ROOMWEAR_NIGHT.png",
       "anchor": [
-        465,
-        88,
-        694,
-        723
+        456,
+        87,
+        704,
+        937
       ]
     },
     "CH02_READ_WINTER": {
@@ -2237,46 +2237,46 @@
     "CH02_READ_ROOMWEAR_LOW": {
       "file": "CH02_READ_ROOMWEAR_LOW.png",
       "anchor": [
-        465,
+        456,
         514,
-        694,
-        297
+        704,
+        510
       ]
     },
     "CH02_READ_ROOMWEAR_LOW_NIGHT": {
       "file": "CH02_READ_ROOMWEAR_LOW_NIGHT.png",
       "anchor": [
-        465,
+        456,
         514,
-        694,
-        297
+        704,
+        510
       ]
     },
     "CH02_READ_ROOMWEAR_LOW_RIM": {
       "file": "CH02_READ_ROOMWEAR_LOW_RIM.png",
       "anchor": [
-        465,
+        456,
         514,
-        694,
-        297
+        704,
+        510
       ]
     },
     "CH02_READ_ROOMWEAR_LOW_BACK": {
       "file": "CH02_READ_ROOMWEAR_LOW_BACK.png",
       "anchor": [
-        465,
+        456,
         514,
-        694,
-        297
+        704,
+        510
       ]
     },
     "CH02_READ_ROOMWEAR_LOW_BACKN": {
       "file": "CH02_READ_ROOMWEAR_LOW_BACKN.png",
       "anchor": [
-        465,
+        456,
         514,
-        694,
-        297
+        704,
+        510
       ]
     },
     "CH02_READ_SUMMER_LOW": {

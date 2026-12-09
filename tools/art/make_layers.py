@@ -680,7 +680,7 @@ def main(cfg_path):
                 om_s[y0e:y1e, x0e:x1e] = om_s[y0e:y1e, x0e:x1e] * ndimage.gaussian_filter(sk_e.astype(np.float32), 0.5)
             o_a = om_s if O.get("alpha") else soften(om_s, grow=0, blur=0.8)  # 透明で描いた絵のふちはそのまま（ぼかさない）
             w_t = None
-            if O.get("alpha") and O.get("prop_poly", True):
+            if O.get("alpha") and O.get("prop_poly", False):  # 12/9 12:34 しょーくん「消し方が上手くないよ…また境界線の無限修正に入っちゃう」→ コードでペンタブを直すのはやめた（ふつうは off）。Codex に原画と同じペンタブで描いてもらう
                 # 机に残る持ち物（ペンタブ）は、どの服でも原画の形と色（12/9 しょーくん「タブレットから突出してるこの黒い部分は何？」
                 #   「タブレットの下のほうの縁取りの黒い線がないかも」：Codex はペンタブにふちの線を足して少しずらして描き、原画のペンタブ〔机の手前の層・席をはずしたとき〕とつながらなかった）
                 #   → 原画の人の層の暗い灰色のいちばん大きいかたまり＝ペンタブの左右のふちに直線をあて、角の丸い台形（4 倍で数えたなめらかなふち）を作り、中は原画の色。上にのる指は Codex の絵のまま

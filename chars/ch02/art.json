@@ -598,7 +598,7 @@
   "outfits": [
     {
       "id": "CH02_READ_ROOMWEAR",
-      "single": "ch02-read-bath-alpha",
+      "single": "ch02-read-bath-alpha-2",
       "alpha": true,
       "src": "ch02-read-roomwear",
       "below": 440,

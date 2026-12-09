@@ -1,0 +1,34 @@
+{
+  "name": "ch02-read-bath-alpha-2",
+  "kind": "outfit",
+  "char": "ch02",
+  "date": "2026-12-09",
+  "title": "こはる・描きなおし：お風呂上がりの透明の絵（ペンタブは原画と同じ・体は絵の下のはしまで）",
+  "from": "ch02-read-bath-alpha",
+  "from_note": "前の透明の絵（髪・顔・服・手はこのまま）",
+  "refs": [
+    [
+      "ch02-spring-kv-c",
+      "原画の完成画面：ペンタブの形・色・位置・ふちの線がないことのお手本"
+    ]
+  ],
+  "asset_id": "CH02_READ_BATH_ALPHA_2",
+  "change": "前の透明の絵のまま、①ペンタブを参考の絵（原画）とまったく同じにする（位置・大きさ・角度・角の丸み・暗い灰色・ふちの黒い線を足さない）②体・腕・ペンタブを絵の下のはしまで描く（まっすぐ横に切って終わらない・下は机でかくれる）。背景は本当の透明（RGBA）のまま",
+  "check": "PNG にアルファがあり人の外はアルファ 0／ペンタブが原画と同じ（ふちの線なし・位置と形が同じ）／体とペンタブが絵の下のはしまである（横にまっすぐ切れていない）／髪・顔・服・手・位置・大きさは前の絵と同じ",
+  "english": "Keep her exact identity: the same face, facial structure, eye shape, eye colour, eyebrows, nose, mouth, expression, skin tone, apparent age and body proportions, in the same position and at the same size.\n\nEdit this image. Keep everything about the character exactly as it is: her let-down hair, face, loungewear, arms, hands, fingers and the pen, in the same position and at the same size. Make only these two changes:\n\n1. The pen tablet must be exactly the same as the pen tablet in the reference image (the original game screen): the same position, size, angle, outline shape, rounded corners and plain dark grey colour, with no dark outline line drawn around its edges. Her fingers and the pen rest on top of it exactly as in this image.\n\n2. Draw her body, her sleeves and the pen tablet all the way down to the bottom edge of the image. Do not end the body in a straight horizontal line; the desk will cover the lower part in the game.\n\nOutput it as a PNG file with a real alpha channel (RGBA): every pixel that is not part of the character or the pen tablet is fully transparent (alpha 0). Do not paint any background colour, white, grey, green or a checkerboard pattern; the transparency must be real transparency in the file. Do not draw the desk, the chair, the room or any shadow falling outside the character. Keep the hair outline and every lock tip clean and beautiful, softly anti-aliased against the transparency, with no fringe, no halo and no leftover background pixels.",
+  "avoid": "",
+  "memo": [
+    "12/9 12:34 しょーくん「消し方が上手くないよ…また境界線の無限修正に入っちゃう」：前の絵（#601）はペンタブにふちの線を足して原画から数点ずらして描いていて、机の手前の層（原画のペンタブ）とつながらなかった・体が 789 行でまっすぐ切れていた → コードで直さず、描きなおしてもらう",
+    "この依頼も AGENTS.md の「背景は無地の緑」の例外（game-art-rule の「透明の背景」・12/9 司令塔）"
+  ],
+  "fields": {
+    "label": "お風呂上がり（透明・ペンタブは原画）",
+    "background": "本当の透明（PNG の RGBA・人の外はアルファ 0）。この依頼だけ AGENTS.md の緑の例外。市松模様・白・緑をぬらない",
+    "transparency": "あり：本当のアルファチャンネル（RGBA の PNG）。色で描いた背景・市松模様はだめ",
+    "identity": "none",
+    "locked": "顔・目・表情・髪型・体の形・手・ペン・位置・大きさ",
+    "tail": "Keep the same soft, even lighting on the character, with no rim light or glowing edges. Keep the same canvas size, 1536x1024, with nothing moved, so the character lines up exactly with the original image.",
+    "avoid": "a checkerboard pattern; a white, grey, green or any painted background; green or white fringes or a halo around the hair; a desk, a chair, a floor or a room; a drop shadow; a dark outline around the pen tablet; a pen tablet moved, resized or reshaped; the body ending in a straight horizontal line; changes to the face, eyes, eyebrows, mouth, expression, hairstyle, hands, the pen tablet or the body shape; thin stray single hairs; broken, interrupted, faded or semi-transparent locks; logos, letters or symbols; ",
+    "check": "顔・目・表情・髪型・手・位置・大きさは前の絵と同じ／文字・ロゴがない"
+  }
+}
