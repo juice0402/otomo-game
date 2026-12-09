@@ -9,12 +9,30 @@ OT.Face = class {
     this.blink = blink;
     this.parts = {};
     for (const [key, f] of Object.entries(cfg.parts)) this.parts[key] = OT.part(st, holder, f);
+    // 服ごとの目（12/10 しょーくん「表情を変えた時に、目尻が髪の毛に残る・髪の位置が少し変わる」）：その服の絵から目だけ変えた差分。
+    // 着ている服にあれば、共通の目のかわりに出す（読むのは着ている服の分だけ・prepare）
+    this.bake = st.bake;
+    this.wear = {};
+    for (const [w, ps] of Object.entries(cfg.wear || {})) {
+      this.wear[w] = {};
+      for (const [key, f] of Object.entries(ps)) this.wear[w][key] = f ? OT.part(st, holder, f, "face_wear") : null; // null＝服の絵の目のまま
+    }
     this.moods = cfg.moods || { look: { eyes: ["lookEyes"], mouth: "lookMouth" } };
     this.timers = [];
     this.now = null; // いまの気分（表情の最中だけ）
   }
+  own() { return this.wear[OT.wardrobe ? OT.wardrobe.now : "base"] || {}; }
+  ownBoxes() { return Object.values(this.wear).flatMap((p) => Object.values(p)).filter(Boolean); }
   set(keys) {
-    for (const [k, img] of Object.entries(this.parts)) img.style.display = keys.includes(k) ? "block" : "none";
+    const own = this.own(), on = new Set(keys.map((k) => (k in own ? own[k] : this.parts[k])));
+    for (const box of [...Object.values(this.parts), ...this.ownBoxes()]) box.style.display = on.has(box) ? "block" : "none";
+  }
+  // 着がえたら、その服の目を読む（ほかの服の目は捨てる）
+  prepare(w) {
+    if (!this.bake.started) { if (!OT.CHECK) OT.afterPaint(() => this.prepare(OT.wardrobe ? OT.wardrobe.now : w)); return; } // 開くときは舞台が出てから（点検ははじめから読む）
+    for (const [k, ps] of Object.entries(this.wear)) for (const box of Object.values(ps).filter(Boolean)) {
+      if (k === w) this.bake.need(box.bakeItem); else if (this.bake.started) this.bake.drop(box.bakeItem);
+    }
   }
   // その気分の絵がそろっているか（目の1枚めと口があればよい。頬はあれば出す）
   has(mood) {

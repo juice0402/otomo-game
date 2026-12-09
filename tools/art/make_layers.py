@@ -22,6 +22,7 @@ from scipy import ndimage
 
 from lib import (OUT, ROOT, SRC, despill, edge_from_inside, export_web, feature_patch, fit_color, glass_box, hair_near, hair_holes, kv_off_room, KV_OFF_ROOM_MAX, bar_map, apply_bar_map, mirror_bottom, extract_strands, crisp,
                  lid_shape, load, match_stats, matte, fit_ab, night_factor, night_person, prop_shadow, save, similarity, soften)
+from own_eyes import face_shapes, own_eyes, pack_sheets
 
 
 def pick(v, i):
@@ -659,7 +660,8 @@ def main(cfg_path):
                 face_m = ndimage.binary_fill_holes(ndimage.binary_closing(skinish(img) & (om > 0.5) & kvf, iterations=3)) & ~hairy(img, lum_c)  # 肌とそれにかこまれた所（目・鼻のハイライト）。服はさわらない
                 rows_w = np.clip((kfq + O.get("face_fade", 50) - yy) / O.get("face_fade", 50), 0, 1)
                 zw = (np.clip(ndimage.gaussian_filter(face_m.astype(np.float32), 1.0), 0, 1) * rows_w)[..., None]
-                o_rgb = np.clip(img * np.exp((f_s * t0 + f_b * (1 - t0)) * zw), 0, 255)  # 近くの比も使う（大きくぼかした比だけだと、原画の顔とのさかいに色の段）
+                fld_e = f_s * t0 + f_b * (1 - t0)  # 表情の絵（expr）にも同じ色の比をかける（own_eyes）
+                o_rgb = np.clip(img * np.exp(fld_e * zw), 0, 255)  # 近くの比も使う（大きくぼかした比だけだと、原画の顔とのさかいに色の段）
                 # 顔の肌は原画のまま（12/9 15:59 しょーくん「全員、表情が変わったとき、大丈夫？」→ 点検「こはるの照れ顔で目のまわりが黄みがかった四角・
                 #   閉じたまぶたが白っぽい・上まつげが二重」：差分〔原画〕のまわりだけ原画で、その外は Codex の顔だった）。
                 #   原画の顔の肌のかたまり（kv_face_mask）で、Codex の絵も肌の所。髪（どちらかの絵で髪の所）はのせない
@@ -673,6 +675,15 @@ def main(cfg_path):
                 clash = (hair_c & skinny(person_rgb, lum_k)) | (skinny(img, lum_c) & hairy(person_rgb, lum_k))
                 clash = ndimage.binary_dilation(clash, iterations=1) & ~ndimage.binary_dilation(ov, iterations=1)
                 FMq = FMq * np.clip(1 - ndimage.gaussian_filter(clash.astype(np.float32), 1.0) * 1.5, 0, 1)
+                if O.get("expr"):
+                    # 12/10 しょーくん「表情を変えた時に、まだ目尻が髪の毛に残ってたり、髪の位置が少し変わってたりする」：
+                    #   表情の差分（原画から作った・髪の毛の位置がちがう）を全部の服で使いまわしていた → 服ごとの絵から
+                    #   目だけ変えた絵（art.json の expr・Codex が髪を1本も動かさずに描く）。目のまわりと頬には原画をのせず、この服の絵のまま
+                    Fq = cfg["face"]
+                    ez = np.maximum.reduce(face_shapes(Fq, pm.shape, [Fq["eye_zone"], "cheeks"])) > 0.05
+                    ez_s = np.clip(ndimage.gaussian_filter(ez.astype(np.float32), 4.0) * 1.3, 0, 1)
+                    FMq = FMq * (1 - ez_s)
+                    own_eyes(O, rgba, fld_e, zw, skinish, ez, Fq, pm.shape, layers, tint(R["night"]["tint"]) if R.get("night") else None)
             o_rgb = person_rgb * FMq[..., None] + o_rgb * (1 - FMq[..., None])
             # ほほの下（フードがあった所）に Codex が描いた、緑がすけた暗いかげ（オリーブ色）は背景にする（白いもやに見えた）。毛（赤茶）は残す
             lum_s = 0.3 * img[..., 0] + 0.59 * img[..., 1] + 0.11 * img[..., 2]
@@ -1283,6 +1294,7 @@ def main(cfg_path):
     meta["layers"] = {**old.get("layers", {}), **layers}
     (OUT / "layers.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     export_web(layers, cfg.get("web", {}))
+    pack_sheets(layers, cfg)  # 服ごとの目の差分は服ごとに1枚に（tools/art/own_eyes.py）
     # 12/7 原画くらべ：しおりの人の層の四角が変わったのに、動きの地図（make_person_flex）が前の大きさのままだった → 大きさがちがえば知らせる
     flex = json.loads((Path(cfg_path).parent / "scene.json").read_text(encoding="utf-8")).get("motion", {}).get("flex")
     if flex and (ROOT / flex).exists():

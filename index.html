@@ -662,6 +662,7 @@ OT.Bake = class {
     return new Promise((ok) => {
       const img = new Image();
       img.decoding = "async";
+      const hm = /#(\d+),(\d+)$/.exec(src), off = hm ? [+hm[1], +hm[2]] : [0, 0];
       const draw = () => { try { draw0(); } catch (e) { ok(null); } }; // 12/9 総点検：ここで落ちると読み終わらず、焼くのが止まったままになった
       const draw0 = () => {
         const c = this.scratch || (this.scratch = document.createElement("canvas"));
@@ -669,8 +670,8 @@ OT.Bake = class {
         const g = c.getContext("2d", { willReadFrequently: true });
         g.clearRect(0, 0, it.iw, it.ih);
         if (it.glass) g.drawImage(img, 0, 0, it.iw, it.ih); // 窓の外は小さく書き出してある → 大きさを戻す
-        else g.drawImage(img, 0, 0);
-        try { ok(g.getImageData(it.sx, it.sy, it.w, it.h).data); } catch (e) { it.fallback = img; ok(null); } // file:// などで読めないときは色なしで出す
+        else g.drawImage(img, -off[0], -off[1]);
+        try { ok(g.getImageData(it.sx, it.sy, it.w, it.h).data); } catch (e) { it.fallback = img; it.fallOff = off; ok(null); } // file:// などで読めないときは色なしで出す
       };
       const fail = () => ok(null), wait = () => { img.onload = draw; img.onerror = fail; };
       img.src = src;
@@ -700,7 +701,7 @@ OT.Bake = class {
             it[k] = k === "bk" || k === "bkn" ? this.sparse(it, d) : d;
             if (k === "day" || k === "cl") it.clg = this.gainOf(it);
             if (k === "day" && d && !it.out) it.out = it.ctx.createImageData(it.w, it.h);
-            if (k === "day" && !d && it.fallback) it.ctx.drawImage(it.fallback, -it.sx, -it.sy);
+            if (k === "day" && !d && it.fallback) it.ctx.drawImage(it.fallback, -it.sx - it.fallOff[0], -it.sy - it.fallOff[1]);
             it.sig++;
           }
           if (!d && !it.fallback && it.urls[k] === url && (it.retry = (it.retry || 0) + 1) <= 3) // 読めなかった（ネットが切れた）ら、少しして読みなおす（3回まで・12/9 総点検）
@@ -1780,10 +1781,21 @@ OT.Blink = class {
   constructor(st, cfg) {
     const holder = st.holders[cfg.on];
     this.frames = cfg.frames.map((f) => OT.part(st, holder, f));
+    this.wear = {};
+    for (const [w, fs] of Object.entries(cfg.wear || {})) this.wear[w] = fs.map((f) => OT.part(st, holder, f, "face_wear"));
     this.timer = 0;
   }
+  get boxes() { return [...this.frames, ...Object.values(this.wear).flat()]; }
+  prepare(w, bake) {
+    if (!bake.started) { if (!OT.CHECK) OT.afterPaint(() => this.prepare(OT.wardrobe ? OT.wardrobe.now : w, bake)); return; }
+    for (const [k, fs] of Object.entries(this.wear)) for (const f of fs) { if (k === w) bake.need(f.bakeItem); else if (bake.started) bake.drop(f.bakeItem); }
+  }
   show(i) {
-    this.frames.forEach((f, j) => (f.style.display = j === i ? "block" : "none"));
+    const own = this.wear[OT.wardrobe ? OT.wardrobe.now : "base"];
+    const pick = i < 0 ? null : own ? own[0] : this.frames[i];
+    for (const f of this.boxes) {
+      f.style.display = f === pick ? "block" : "none";
+    }
   }
   once(done) {
     const [half, shut] = [0, this.frames.length - 1];
@@ -1821,12 +1833,27 @@ OT.Face = class {
     this.blink = blink;
     this.parts = {};
     for (const [key, f] of Object.entries(cfg.parts)) this.parts[key] = OT.part(st, holder, f);
+    this.bake = st.bake;
+    this.wear = {};
+    for (const [w, ps] of Object.entries(cfg.wear || {})) {
+      this.wear[w] = {};
+      for (const [key, f] of Object.entries(ps)) this.wear[w][key] = f ? OT.part(st, holder, f, "face_wear") : null; // null＝服の絵の目のまま
+    }
     this.moods = cfg.moods || { look: { eyes: ["lookEyes"], mouth: "lookMouth" } };
     this.timers = [];
     this.now = null; // いまの気分（表情の最中だけ）
   }
+  own() { return this.wear[OT.wardrobe ? OT.wardrobe.now : "base"] || {}; }
+  ownBoxes() { return Object.values(this.wear).flatMap((p) => Object.values(p)).filter(Boolean); }
   set(keys) {
-    for (const [k, img] of Object.entries(this.parts)) img.style.display = keys.includes(k) ? "block" : "none";
+    const own = this.own(), on = new Set(keys.map((k) => (k in own ? own[k] : this.parts[k])));
+    for (const box of [...Object.values(this.parts), ...this.ownBoxes()]) box.style.display = on.has(box) ? "block" : "none";
+  }
+  prepare(w) {
+    if (!this.bake.started) { if (!OT.CHECK) OT.afterPaint(() => this.prepare(OT.wardrobe ? OT.wardrobe.now : w)); return; } // 開くときは舞台が出てから（点検ははじめから読む）
+    for (const [k, ps] of Object.entries(this.wear)) for (const box of Object.values(ps).filter(Boolean)) {
+      if (k === w) this.bake.need(box.bakeItem); else if (this.bake.started) this.bake.drop(box.bakeItem);
+    }
   }
   has(mood) {
     const m = this.moods[mood];
@@ -2613,6 +2640,7 @@ OT.Wardrobe = class {
       for (const [k, o] of Object.entries(cfg.list)) this.items[k].low = OT.part(st, sh, o.low, "outfit");
     }
     this.now = "base";
+    this.hooks = []; // 着がえたとき（服ごとの目を読む・src/face.js と blink.js）
     this.bake = st.bake;
     this.baseIt = st.bake.items.find((it) => it.el === this.base);
     try { this.pref = JSON.parse(localStorage.getItem(OT.ckey(WEAR_KEY)) || "{}"); } catch (e) { this.pref = {}; }
@@ -2662,6 +2690,7 @@ OT.Wardrobe = class {
   wear(k) {
     if (!this.items[k]) k = "base";
     this.now = k;
+    this.hooks.forEach((f) => f(k));
     const show = () => {
       if (this.now !== k) return;
       this.base.style.display = k === "base" ? "" : "none";
@@ -4548,9 +4577,9 @@ OT.setup = (root, cfg, done) => {
 
 // ---- chars（キャラの一覧。データは assets/ の char-*.js）
 OT.CHARS = {
-"ch01": { name: "しおり", src: "assets/char-ch01.b4233cb637.js" },
-"ch02": { name: "こはる", src: "assets/char-ch02.5d39cb1068.js" },
-"ch03": { name: "あおい", src: "assets/char-ch03.0a4e0a45b8.js" }
+"ch01": { name: "しおり", src: "assets/char-ch01.08b2e02460.js" },
+"ch02": { name: "こはる", src: "assets/char-ch02.611bf5ced1.js" },
+"ch03": { name: "あおい", src: "assets/char-ch03.10a357bd17.js" }
 };
 OT.BGM_PARTS = {"bpm":72,"loopPad":0.5,"notes":{"piano":{"roots":[48,51,54,57,60,63,66,69,72,75,78,81,84,87],"db":[-20.4,-19.7,-20.4,-19.2,-23.1,-23.3,-19.1,-17.1,-23.1,-23.7,-19.9,-23.6,-28.3,-26.7],"files":["assets/n48.fa9b2ba932.mp3","assets/n51.eddd4e23aa.mp3","assets/n54.f4e2fde8d0.mp3","assets/n57.f2e1730534.mp3","assets/n60.13d9348687.mp3","assets/n63.1f07597083.mp3","assets/n66.06f04ac3a9.mp3","assets/n69.888b47e3ec.mp3","assets/n72.30452db0a2.mp3","assets/n75.23ff978a93.mp3","assets/n78.b63a6fc722.mp3","assets/n81.caa231caa9.mp3","assets/n84.af7d21d3aa.mp3","assets/n87.daa39659fd.mp3"]},"ep":{"roots":[48,51,54,57,60,63,66,69,72,75,78,81,84,87],"db":[-19.8,-18,-18.8,-18.7,-19.5,-19,-18.4,-16.8,-21,-21.9,-14.7,-17.6,-22.3,-17.8],"files":["assets/n48.2a61215174.mp3","assets/n51.723b8e9b62.mp3","assets/n54.1f13145fc1.mp3","assets/n57.c5fbda6add.mp3","assets/n60.934d863c79.mp3","assets/n63.969633339a.mp3","assets/n66.52ac441717.mp3","assets/n69.85d0db9791.mp3","assets/n72.14024b0a5c.mp3","assets/n75.38146c29be.mp3","assets/n78.2fb17af0ba.mp3","assets/n81.d298b83a29.mp3","assets/n84.8106608a51.mp3","assets/n87.7b81991039.mp3"]},"celesta":{"roots":[81,83,86,88,90,93],"db":[-18.9,-24.1,-21.1,-21.4,-20.4,-22.1],"files":["assets/n81.c607986183.mp3","assets/n83.d98714a5df.mp3","assets/n86.4f3d8a65ee.mp3","assets/n88.20d6bbf1a3.mp3","assets/n90.d2398d765f.mp3","assets/n93.be0c982587.mp3"]},"vibes":{"roots":[81,83,86,88,90,93],"db":[-20.7,-22.6,-21.3,-22.2,-20.4,-21.9],"files":["assets/n81.ad60a42376.mp3","assets/n83.d4e61100c3.mp3","assets/n86.78470533f6.mp3","assets/n88.419157728f.mp3","assets/n90.51821ea4e6.mp3","assets/n93.2c4da04b5e.mp3"]}},"loops":{"pad_day":{"file":"assets/pad_day.49f10ff50f.mp3","cycle":53.333333333333336},"pad_night":{"file":"assets/pad_night.4a3744caa0.mp3","cycle":53.333333333333336},"break":{"file":"assets/break.3ca90374bf.mp3","cycle":53.333333333333336},"rhythm":{"file":"assets/rhythm.26286bb0ac.mp3","cycle":80}}};
 // ---- src/main.js
@@ -4590,6 +4619,8 @@ OT.start = () => {
   let gaze = null; // 自分からこっちを見る（下で、色を決めてから作る）
   // 服（夜の部屋着・季節の服・好みの服。src/wardrobe.js）。絵を読む前に重ねる
   const wardrobe = scene.outfits && Object.keys(scene.outfits.list).length ? new OT.Wardrobe(st, scene.outfits) : null;
+  if (wardrobe && face) wardrobe.hooks.push((k) => face.prepare(k));
+  if (wardrobe && blink) wardrobe.hooks.push((k) => blink.prepare(k, st.bake));
   // 顔・髪・首の動き（src/motion.js）：服・顔の差分を重ねたあとに作る。点検（?check）では止める（同じ所で撮りくらべるため・OT.motionOff）
   // 12/9 しょーくん「髪の毛や輪郭は動かすのをあきらめて服別に1枚絵にしよ」：首のかたむき・髪のゆれ・しぐさ（頭の上下）は止める。
   // 動くのは目と口（まばたき・目線・表情）と呼吸だけ。もどすときは HEAD_MOTION を true に

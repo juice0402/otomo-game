@@ -71,6 +71,7 @@
 | `art/references/` | 承認済みの設定画（1448×1086）と、しおりの列の切り出し `ch01_ref.png`（x4〜446・y155〜885）。変えない |
 | `art/source/` | Codex の絵（PNG のまま）。`ch01-spring-kv.png`＝承認済みの完成画面・ほかは切り分け |
 | `tools/art/make_layers.py` | `art/source/` → `art/layers/`（透明つきの PNG・`layers.json` に位置とガラスの外わく）と `art/web/`（ゲームで読む WebP・試し）。layers.json はキャラみんなで1つ（層はまぜる・場面ごとの値は `scenes.<キャラ>`）。何をどう作るかは `chars/<場面>/art.json`。窓の外の層（春・季節・くもり・雪・夜）は**ガラスの外わくだけで保存**（12/3・ファイルが 1/4）。季節・天気の窓の外は春の昼と同じ色の合わせ方・くもりの部屋と机の手前は昼の部屋と同じ合わせ方（art.json の world）。人の層には ふちどりのうしろ `<ID>_BACK`・`_BACKN`（絵と重み・src/bake-world.js が入れかえる）。Python（numpy・Pillow・scipy）・3 分くらい |
+| `tools/art/own_eyes.py` | **服ごとの目**（12/10 しょーくん「表情を変えた時に、目尻が髪の毛に残る・髪の位置が少し変わる」）：art.json の服の `expr`＝{look・closed・soft・shy・laugh: art/source の名前}（服の透明の絵から目だけ変えた Codex の絵・髪は1本も動かさない）。差分＝服の絵とちがう所（1 点の毛のずれは opening で消す）→ 層 `<服>_EYE_<気分>`（夜も）。服ごとに1枚の WebP `<服>_EYES_SHEET` にまとめ、layers.json の `sheet`＝[名前, x, y]（ビルドが `絵#x,y`・src/bake.js が切りだす）。expr のある服は、目のまわりと頬に原画をのせない。ビルドが scene の face.wear・blink.wear を作り、face.js・blink.js は着ている服の目を出す（なければ共通の目）。半分の目はなし（閉じた目） |
 | `tools/art/lib.py` | 絵の道具：緑を抜く・ふちの色・色合わせ・影・夜の人（ふちのおさえ）・夜の色・目と口の形・相似変換・差分（髪の束を残す・点をうめる）・WebP |
 | `tools/art/measure.py` | 組みこむ前に測る：表情の絵のずれ（眉・鼻・くちびる・目）と方眼のアップ・好きな所の方眼・夜／昼の明るさの比（粒の夜の倍率） |
 | `tools/art/make_sun_mask.py` | 陽だまりの地図：fx.suns の1つにつき `art/web/FX_SUN_*.png`（白＋とうめい度）。spots＝机・壁（近くより明るい暖かい所。min_l より暗い所〔椅子の木〕は外す）／area＝本棚・ブランケット（柄を拾わないよう、ぼかした広い形）。四角のふちはうすく。机はマグをぬいた机の手前の層・ほかは部屋の層から |

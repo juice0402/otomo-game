@@ -36,6 +36,7 @@ OT.Wardrobe = class {
       for (const [k, o] of Object.entries(cfg.list)) this.items[k].low = OT.part(st, sh, o.low, "outfit");
     }
     this.now = "base";
+    this.hooks = []; // 着がえたとき（服ごとの目を読む・src/face.js と blink.js）
     this.bake = st.bake;
     this.baseIt = st.bake.items.find((it) => it.el === this.base);
     try { this.pref = JSON.parse(localStorage.getItem(OT.ckey(WEAR_KEY)) || "{}"); } catch (e) { this.pref = {}; }
@@ -91,6 +92,7 @@ OT.Wardrobe = class {
   wear(k) {
     if (!this.items[k]) k = "base";
     this.now = k;
+    this.hooks.forEach((f) => f(k));
     const show = () => {
       if (this.now !== k) return;
       this.base.style.display = k === "base" ? "" : "none";

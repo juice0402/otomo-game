@@ -34,6 +34,8 @@ OT.start = () => {
   let gaze = null; // 自分からこっちを見る（下で、色を決めてから作る）
   // 服（夜の部屋着・季節の服・好みの服。src/wardrobe.js）。絵を読む前に重ねる
   const wardrobe = scene.outfits && Object.keys(scene.outfits.list).length ? new OT.Wardrobe(st, scene.outfits) : null;
+  if (wardrobe && face) wardrobe.hooks.push((k) => face.prepare(k));
+  if (wardrobe && blink) wardrobe.hooks.push((k) => blink.prepare(k, st.bake));
   // 顔・髪・首の動き（src/motion.js）：服・顔の差分を重ねたあとに作る。点検（?check）では止める（同じ所で撮りくらべるため・OT.motionOff）
   // 12/9 しょーくん「髪の毛や輪郭は動かすのをあきらめて服別に1枚絵にしよ」：首のかたむき・髪のゆれ・しぐさ（頭の上下）は止める。
   // 動くのは目と口（まばたき・目線・表情）と呼吸だけ。もどすときは HEAD_MOTION を true に

@@ -4,10 +4,23 @@ OT.Blink = class {
   constructor(st, cfg) {
     const holder = st.holders[cfg.on];
     this.frames = cfg.frames.map((f) => OT.part(st, holder, f));
+    // 服ごとの閉じた目（12/10・src/face.js と同じ）：半分の目はない（閉じた目をうすく重ねると二重に見えた）→ 半の間も閉じた目
+    this.wear = {};
+    for (const [w, fs] of Object.entries(cfg.wear || {})) this.wear[w] = fs.map((f) => OT.part(st, holder, f, "face_wear"));
     this.timer = 0;
   }
+  get boxes() { return [...this.frames, ...Object.values(this.wear).flat()]; }
+  prepare(w, bake) {
+    if (!bake.started) { if (!OT.CHECK) OT.afterPaint(() => this.prepare(OT.wardrobe ? OT.wardrobe.now : w, bake)); return; }
+    for (const [k, fs] of Object.entries(this.wear)) for (const f of fs) { if (k === w) bake.need(f.bakeItem); else if (bake.started) bake.drop(f.bakeItem); }
+  }
+  // i：-1＝開・0＝半・frames.length−1＝閉
   show(i) {
-    this.frames.forEach((f, j) => (f.style.display = j === i ? "block" : "none"));
+    const own = this.wear[OT.wardrobe ? OT.wardrobe.now : "base"];
+    const pick = i < 0 ? null : own ? own[0] : this.frames[i];
+    for (const f of this.boxes) {
+      f.style.display = f === pick ? "block" : "none";
+    }
   }
   once(done) {
     const [half, shut] = [0, this.frames.length - 1];

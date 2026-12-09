@@ -51,7 +51,9 @@ const scenes = SCENES.map((f) => {
       if (L.optional) return null; // まだ届いていない絵（夜・瞬き）はとばす
       throw new Error(`layers.json に ${L.id} がない（tools/art/make_layers.py を先に）`);
     }
-    const r = { ...L, anchor: meta.anchor, src: asset(`art/web/${L.id}.webp`) };
+    // 服ごとの目の差分は服ごとに1枚にまとめてある（tools/art/own_eyes.py の pack_sheets）：その絵の中の場所を # のあとに（src/bake.js が切りだす）
+    const src = meta.sheet ? asset(`art/web/${meta.sheet[0]}.webp`) + `#${meta.sheet[1]},${meta.sheet[2]}` : asset(`art/web/${L.id}.webp`);
+    const r = { ...L, anchor: meta.anchor, src };
     if (layers[`${L.id}_RIM`] && L.phase !== "night") r.rim = asset(`art/web/${L.id}_RIM.webp`); // 窓の光のふちだけの層（時間で強さと色を変える・src/bake.js）
     if (L.phase !== "night") Object.assign(r, back(L.id)); // ふちどりのうしろ（季節・天気で入れかえる・src/bake.js）
     return r;
@@ -96,6 +98,18 @@ const scenes = SCENES.map((f) => {
       else delete s.face.parts[k];
     }
     if (!Object.keys(s.face.parts).length) delete s.face;
+  }
+  // 服ごとの目（12/10・tools/art/own_eyes.py の <服>_EYE_<気分>）：その服を着ているときは、共通の目の差分のかわりにこれを出す（src/face.js・blink.js）
+  if (s.face && s.outfits) {
+    const MOOD = { look: "lookEyes", soft: "softEyes", shy: "shyEyes", laugh: "laughEyes" };
+    for (const [k, o] of Object.entries(s.outfits.list)) {
+      const own = {};
+      for (const [m, key] of Object.entries(MOOD)) own[key] = part(`${o.id}_EYE_${m.toUpperCase()}`); // ない気分は null＝服の絵の目のまま（こはるの「こっちを見る」は服の絵がもうこっちを見ている）
+      const shut = part(`${o.id}_EYE_CLOSED`);
+      if (!Object.values(own).some(Boolean) && !shut) continue;
+      (s.face.wear = s.face.wear || {})[k] = own;
+      if (shut && s.blink) (s.blink.wear = s.blink.wear || {})[k] = [shut];
+    }
   }
   // 服（src/wardrobe.js）：絵がまだない服はとばす
   if (s.outfits) {

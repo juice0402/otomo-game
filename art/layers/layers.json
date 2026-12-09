@@ -3268,6 +3268,2358 @@
         634,
         480
       ]
+    },
+    "CH02_READ_SPRING_EYE_CLOSED": {
+      "file": "CH02_READ_SPRING_EYE_CLOSED.png",
+      "anchor": [
+        710,
+        275,
+        195,
+        117
+      ],
+      "sheet": [
+        "CH02_READ_SPRING_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH02_READ_SPRING_EYE_CLOSED_NIGHT": {
+      "file": "CH02_READ_SPRING_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        710,
+        275,
+        195,
+        117
+      ],
+      "sheet": [
+        "CH02_READ_SPRING_EYES_SHEET",
+        0,
+        121
+      ]
+    },
+    "CH02_READ_SPRING_EYE_LAUGH": {
+      "file": "CH02_READ_SPRING_EYE_LAUGH.png",
+      "anchor": [
+        710,
+        275,
+        195,
+        117
+      ],
+      "sheet": [
+        "CH02_READ_SPRING_EYES_SHEET",
+        0,
+        242
+      ]
+    },
+    "CH02_READ_SPRING_EYE_LAUGH_NIGHT": {
+      "file": "CH02_READ_SPRING_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        710,
+        275,
+        195,
+        117
+      ],
+      "sheet": [
+        "CH02_READ_SPRING_EYES_SHEET",
+        0,
+        363
+      ]
+    },
+    "CH01_READ_SPRING_EYE_LOOK": {
+      "file": "CH01_READ_SPRING_EYE_LOOK.png",
+      "anchor": [
+        780,
+        255,
+        193,
+        122
+      ],
+      "sheet": [
+        "CH01_READ_SPRING_EYES_SHEET",
+        0,
+        494
+      ]
+    },
+    "CH01_READ_SPRING_EYE_LOOK_NIGHT": {
+      "file": "CH01_READ_SPRING_EYE_LOOK_NIGHT.png",
+      "anchor": [
+        780,
+        255,
+        193,
+        122
+      ],
+      "sheet": [
+        "CH01_READ_SPRING_EYES_SHEET",
+        0,
+        620
+      ]
+    },
+    "CH01_READ_SPRING_EYE_CLOSED": {
+      "file": "CH01_READ_SPRING_EYE_CLOSED.png",
+      "anchor": [
+        780,
+        256,
+        189,
+        121
+      ],
+      "sheet": [
+        "CH01_READ_SPRING_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH01_READ_SPRING_EYE_CLOSED_NIGHT": {
+      "file": "CH01_READ_SPRING_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        780,
+        256,
+        189,
+        121
+      ],
+      "sheet": [
+        "CH01_READ_SPRING_EYES_SHEET",
+        0,
+        125
+      ]
+    },
+    "CH01_READ_SPRING_EYE_SOFT": {
+      "file": "CH01_READ_SPRING_EYE_SOFT.png",
+      "anchor": [
+        780,
+        254,
+        201,
+        123
+      ],
+      "sheet": [
+        "CH01_READ_SPRING_EYES_SHEET",
+        0,
+        1002
+      ]
+    },
+    "CH01_READ_SPRING_EYE_SOFT_NIGHT": {
+      "file": "CH01_READ_SPRING_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        780,
+        254,
+        201,
+        123
+      ],
+      "sheet": [
+        "CH01_READ_SPRING_EYES_SHEET",
+        0,
+        1129
+      ]
+    },
+    "CH01_READ_SPRING_EYE_SHY": {
+      "file": "CH01_READ_SPRING_EYE_SHY.png",
+      "anchor": [
+        780,
+        253,
+        192,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_SPRING_EYES_SHEET",
+        0,
+        746
+      ]
+    },
+    "CH01_READ_SPRING_EYE_SHY_NIGHT": {
+      "file": "CH01_READ_SPRING_EYE_SHY_NIGHT.png",
+      "anchor": [
+        780,
+        253,
+        192,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_SPRING_EYES_SHEET",
+        0,
+        874
+      ]
+    },
+    "CH01_READ_SPRING_EYE_LAUGH": {
+      "file": "CH01_READ_SPRING_EYE_LAUGH.png",
+      "anchor": [
+        780,
+        259,
+        189,
+        118
+      ],
+      "sheet": [
+        "CH01_READ_SPRING_EYES_SHEET",
+        0,
+        250
+      ]
+    },
+    "CH01_READ_SPRING_EYE_LAUGH_NIGHT": {
+      "file": "CH01_READ_SPRING_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        780,
+        259,
+        189,
+        118
+      ],
+      "sheet": [
+        "CH01_READ_SPRING_EYES_SHEET",
+        0,
+        372
+      ]
+    },
+    "CH01_READ_SUMMER_EYE_LOOK": {
+      "file": "CH01_READ_SUMMER_EYE_LOOK.png",
+      "anchor": [
+        780,
+        261,
+        193,
+        116
+      ],
+      "sheet": [
+        "CH01_READ_SUMMER_EYES_SHEET",
+        0,
+        502
+      ]
+    },
+    "CH01_READ_SUMMER_EYE_LOOK_NIGHT": {
+      "file": "CH01_READ_SUMMER_EYE_LOOK_NIGHT.png",
+      "anchor": [
+        780,
+        261,
+        193,
+        116
+      ],
+      "sheet": [
+        "CH01_READ_SUMMER_EYES_SHEET",
+        0,
+        622
+      ]
+    },
+    "CH01_READ_SUMMER_EYE_CLOSED": {
+      "file": "CH01_READ_SUMMER_EYE_CLOSED.png",
+      "anchor": [
+        780,
+        253,
+        193,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_SUMMER_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH01_READ_SUMMER_EYE_CLOSED_NIGHT": {
+      "file": "CH01_READ_SUMMER_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        780,
+        253,
+        193,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_SUMMER_EYES_SHEET",
+        0,
+        128
+      ]
+    },
+    "CH01_READ_SUMMER_EYE_SOFT": {
+      "file": "CH01_READ_SUMMER_EYE_SOFT.png",
+      "anchor": [
+        780,
+        253,
+        189,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_SUMMER_EYES_SHEET",
+        0,
+        996
+      ]
+    },
+    "CH01_READ_SUMMER_EYE_SOFT_NIGHT": {
+      "file": "CH01_READ_SUMMER_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        780,
+        253,
+        189,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_SUMMER_EYES_SHEET",
+        0,
+        1124
+      ]
+    },
+    "CH01_READ_SUMMER_EYE_SHY": {
+      "file": "CH01_READ_SUMMER_EYE_SHY.png",
+      "anchor": [
+        780,
+        254,
+        191,
+        123
+      ],
+      "sheet": [
+        "CH01_READ_SUMMER_EYES_SHEET",
+        0,
+        742
+      ]
+    },
+    "CH01_READ_SUMMER_EYE_SHY_NIGHT": {
+      "file": "CH01_READ_SUMMER_EYE_SHY_NIGHT.png",
+      "anchor": [
+        780,
+        254,
+        191,
+        123
+      ],
+      "sheet": [
+        "CH01_READ_SUMMER_EYES_SHEET",
+        0,
+        869
+      ]
+    },
+    "CH01_READ_SUMMER_EYE_LAUGH": {
+      "file": "CH01_READ_SUMMER_EYE_LAUGH.png",
+      "anchor": [
+        780,
+        258,
+        192,
+        119
+      ],
+      "sheet": [
+        "CH01_READ_SUMMER_EYES_SHEET",
+        0,
+        256
+      ]
+    },
+    "CH01_READ_SUMMER_EYE_LAUGH_NIGHT": {
+      "file": "CH01_READ_SUMMER_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        780,
+        258,
+        192,
+        119
+      ],
+      "sheet": [
+        "CH01_READ_SUMMER_EYES_SHEET",
+        0,
+        379
+      ]
+    },
+    "CH01_READ_AUTUMN_EYE_LOOK": {
+      "file": "CH01_READ_AUTUMN_EYE_LOOK.png",
+      "anchor": [
+        780,
+        253,
+        189,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_AUTUMN_EYES_SHEET",
+        0,
+        400
+      ]
+    },
+    "CH01_READ_AUTUMN_EYE_LOOK_NIGHT": {
+      "file": "CH01_READ_AUTUMN_EYE_LOOK_NIGHT.png",
+      "anchor": [
+        780,
+        253,
+        189,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_AUTUMN_EYES_SHEET",
+        0,
+        528
+      ]
+    },
+    "CH01_READ_AUTUMN_EYE_CLOSED": {
+      "file": "CH01_READ_AUTUMN_EYE_CLOSED.png",
+      "anchor": [
+        790,
+        278,
+        165,
+        70
+      ],
+      "sheet": [
+        "CH01_READ_AUTUMN_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH01_READ_AUTUMN_EYE_CLOSED_NIGHT": {
+      "file": "CH01_READ_AUTUMN_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        790,
+        278,
+        165,
+        70
+      ],
+      "sheet": [
+        "CH01_READ_AUTUMN_EYES_SHEET",
+        0,
+        74
+      ]
+    },
+    "CH01_READ_AUTUMN_EYE_SOFT": {
+      "file": "CH01_READ_AUTUMN_EYE_SOFT.png",
+      "anchor": [
+        780,
+        278,
+        188,
+        94
+      ],
+      "sheet": [
+        "CH01_READ_AUTUMN_EYES_SHEET",
+        0,
+        908
+      ]
+    },
+    "CH01_READ_AUTUMN_EYE_SOFT_NIGHT": {
+      "file": "CH01_READ_AUTUMN_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        780,
+        278,
+        188,
+        94
+      ],
+      "sheet": [
+        "CH01_READ_AUTUMN_EYES_SHEET",
+        0,
+        1006
+      ]
+    },
+    "CH01_READ_AUTUMN_EYE_SHY": {
+      "file": "CH01_READ_AUTUMN_EYE_SHY.png",
+      "anchor": [
+        780,
+        255,
+        189,
+        122
+      ],
+      "sheet": [
+        "CH01_READ_AUTUMN_EYES_SHEET",
+        0,
+        656
+      ]
+    },
+    "CH01_READ_AUTUMN_EYE_SHY_NIGHT": {
+      "file": "CH01_READ_AUTUMN_EYE_SHY_NIGHT.png",
+      "anchor": [
+        780,
+        255,
+        189,
+        122
+      ],
+      "sheet": [
+        "CH01_READ_AUTUMN_EYES_SHEET",
+        0,
+        782
+      ]
+    },
+    "CH01_READ_AUTUMN_EYE_LAUGH": {
+      "file": "CH01_READ_AUTUMN_EYE_LAUGH.png",
+      "anchor": [
+        780,
+        255,
+        189,
+        122
+      ],
+      "sheet": [
+        "CH01_READ_AUTUMN_EYES_SHEET",
+        0,
+        148
+      ]
+    },
+    "CH01_READ_AUTUMN_EYE_LAUGH_NIGHT": {
+      "file": "CH01_READ_AUTUMN_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        780,
+        255,
+        189,
+        122
+      ],
+      "sheet": [
+        "CH01_READ_AUTUMN_EYES_SHEET",
+        0,
+        274
+      ]
+    },
+    "CH01_READ_WINTER_EYE_LOOK": {
+      "file": "CH01_READ_WINTER_EYE_LOOK.png",
+      "anchor": [
+        779,
+        253,
+        194,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_WINTER_EYES_SHEET",
+        0,
+        454
+      ]
+    },
+    "CH01_READ_WINTER_EYE_LOOK_NIGHT": {
+      "file": "CH01_READ_WINTER_EYE_LOOK_NIGHT.png",
+      "anchor": [
+        779,
+        253,
+        194,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_WINTER_EYES_SHEET",
+        0,
+        582
+      ]
+    },
+    "CH01_READ_WINTER_EYE_CLOSED": {
+      "file": "CH01_READ_WINTER_EYE_CLOSED.png",
+      "anchor": [
+        780,
+        254,
+        195,
+        123
+      ],
+      "sheet": [
+        "CH01_READ_WINTER_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH01_READ_WINTER_EYE_CLOSED_NIGHT": {
+      "file": "CH01_READ_WINTER_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        780,
+        254,
+        195,
+        123
+      ],
+      "sheet": [
+        "CH01_READ_WINTER_EYES_SHEET",
+        0,
+        127
+      ]
+    },
+    "CH01_READ_WINTER_EYE_SOFT": {
+      "file": "CH01_READ_WINTER_EYE_SOFT.png",
+      "anchor": [
+        780,
+        260,
+        189,
+        117
+      ],
+      "sheet": [
+        "CH01_READ_WINTER_EYES_SHEET",
+        0,
+        966
+      ]
+    },
+    "CH01_READ_WINTER_EYE_SOFT_NIGHT": {
+      "file": "CH01_READ_WINTER_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        780,
+        260,
+        189,
+        117
+      ],
+      "sheet": [
+        "CH01_READ_WINTER_EYES_SHEET",
+        0,
+        1087
+      ]
+    },
+    "CH01_READ_WINTER_EYE_SHY": {
+      "file": "CH01_READ_WINTER_EYE_SHY.png",
+      "anchor": [
+        780,
+        253,
+        191,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_WINTER_EYES_SHEET",
+        0,
+        710
+      ]
+    },
+    "CH01_READ_WINTER_EYE_SHY_NIGHT": {
+      "file": "CH01_READ_WINTER_EYE_SHY_NIGHT.png",
+      "anchor": [
+        780,
+        253,
+        191,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_WINTER_EYES_SHEET",
+        0,
+        838
+      ]
+    },
+    "CH01_READ_WINTER_EYE_LAUGH": {
+      "file": "CH01_READ_WINTER_EYE_LAUGH.png",
+      "anchor": [
+        780,
+        277,
+        189,
+        96
+      ],
+      "sheet": [
+        "CH01_READ_WINTER_EYES_SHEET",
+        0,
+        254
+      ]
+    },
+    "CH01_READ_WINTER_EYE_LAUGH_NIGHT": {
+      "file": "CH01_READ_WINTER_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        780,
+        277,
+        189,
+        96
+      ],
+      "sheet": [
+        "CH01_READ_WINTER_EYES_SHEET",
+        0,
+        354
+      ]
+    },
+    "CH01_READ_HOLIDAY_EYE_LOOK": {
+      "file": "CH01_READ_HOLIDAY_EYE_LOOK.png",
+      "anchor": [
+        785,
+        268,
+        171,
+        79
+      ],
+      "sheet": [
+        "CH01_READ_HOLIDAY_EYES_SHEET",
+        0,
+        512
+      ]
+    },
+    "CH01_READ_HOLIDAY_EYE_LOOK_NIGHT": {
+      "file": "CH01_READ_HOLIDAY_EYE_LOOK_NIGHT.png",
+      "anchor": [
+        785,
+        268,
+        171,
+        79
+      ],
+      "sheet": [
+        "CH01_READ_HOLIDAY_EYES_SHEET",
+        0,
+        595
+      ]
+    },
+    "CH01_READ_HOLIDAY_EYE_CLOSED": {
+      "file": "CH01_READ_HOLIDAY_EYE_CLOSED.png",
+      "anchor": [
+        780,
+        253,
+        192,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_HOLIDAY_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH01_READ_HOLIDAY_EYE_CLOSED_NIGHT": {
+      "file": "CH01_READ_HOLIDAY_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        780,
+        253,
+        192,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_HOLIDAY_EYES_SHEET",
+        0,
+        128
+      ]
+    },
+    "CH01_READ_HOLIDAY_EYE_SOFT": {
+      "file": "CH01_READ_HOLIDAY_EYE_SOFT.png",
+      "anchor": [
+        780,
+        260,
+        198,
+        117
+      ],
+      "sheet": [
+        "CH01_READ_HOLIDAY_EYES_SHEET",
+        0,
+        934
+      ]
+    },
+    "CH01_READ_HOLIDAY_EYE_SOFT_NIGHT": {
+      "file": "CH01_READ_HOLIDAY_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        780,
+        260,
+        198,
+        117
+      ],
+      "sheet": [
+        "CH01_READ_HOLIDAY_EYES_SHEET",
+        0,
+        1055
+      ]
+    },
+    "CH01_READ_HOLIDAY_EYE_SHY": {
+      "file": "CH01_READ_HOLIDAY_EYE_SHY.png",
+      "anchor": [
+        780,
+        253,
+        189,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_HOLIDAY_EYES_SHEET",
+        0,
+        678
+      ]
+    },
+    "CH01_READ_HOLIDAY_EYE_SHY_NIGHT": {
+      "file": "CH01_READ_HOLIDAY_EYE_SHY_NIGHT.png",
+      "anchor": [
+        780,
+        253,
+        189,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_HOLIDAY_EYES_SHEET",
+        0,
+        806
+      ]
+    },
+    "CH01_READ_HOLIDAY_EYE_LAUGH": {
+      "file": "CH01_READ_HOLIDAY_EYE_LAUGH.png",
+      "anchor": [
+        780,
+        253,
+        189,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_HOLIDAY_EYES_SHEET",
+        0,
+        256
+      ]
+    },
+    "CH01_READ_HOLIDAY_EYE_LAUGH_NIGHT": {
+      "file": "CH01_READ_HOLIDAY_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        780,
+        253,
+        189,
+        124
+      ],
+      "sheet": [
+        "CH01_READ_HOLIDAY_EYES_SHEET",
+        0,
+        384
+      ]
+    },
+    "CH02_READ_ROOMWEAR_EYE_CLOSED": {
+      "file": "CH02_READ_ROOMWEAR_EYE_CLOSED.png",
+      "anchor": [
+        710,
+        278,
+        195,
+        114
+      ],
+      "sheet": [
+        "CH02_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH02_READ_ROOMWEAR_EYE_CLOSED_NIGHT": {
+      "file": "CH02_READ_ROOMWEAR_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        710,
+        278,
+        195,
+        114
+      ],
+      "sheet": [
+        "CH02_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        118
+      ]
+    },
+    "CH02_READ_ROOMWEAR_EYE_SOFT": {
+      "file": "CH02_READ_ROOMWEAR_EYE_SOFT.png",
+      "anchor": [
+        710,
+        268,
+        195,
+        124
+      ],
+      "sheet": [
+        "CH02_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        748
+      ]
+    },
+    "CH02_READ_ROOMWEAR_EYE_SOFT_NIGHT": {
+      "file": "CH02_READ_ROOMWEAR_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        710,
+        268,
+        195,
+        124
+      ],
+      "sheet": [
+        "CH02_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        876
+      ]
+    },
+    "CH02_READ_ROOMWEAR_EYE_SHY": {
+      "file": "CH02_READ_ROOMWEAR_EYE_SHY.png",
+      "anchor": [
+        710,
+        268,
+        195,
+        124
+      ],
+      "sheet": [
+        "CH02_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        492
+      ]
+    },
+    "CH02_READ_ROOMWEAR_EYE_SHY_NIGHT": {
+      "file": "CH02_READ_ROOMWEAR_EYE_SHY_NIGHT.png",
+      "anchor": [
+        710,
+        268,
+        195,
+        124
+      ],
+      "sheet": [
+        "CH02_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        620
+      ]
+    },
+    "CH02_READ_ROOMWEAR_EYE_LAUGH": {
+      "file": "CH02_READ_ROOMWEAR_EYE_LAUGH.png",
+      "anchor": [
+        710,
+        268,
+        195,
+        124
+      ],
+      "sheet": [
+        "CH02_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        236
+      ]
+    },
+    "CH02_READ_ROOMWEAR_EYE_LAUGH_NIGHT": {
+      "file": "CH02_READ_ROOMWEAR_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        710,
+        268,
+        195,
+        124
+      ],
+      "sheet": [
+        "CH02_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        364
+      ]
+    },
+    "CH02_READ_SUMMER_EYE_CLOSED": {
+      "file": "CH02_READ_SUMMER_EYE_CLOSED.png",
+      "anchor": [
+        710,
+        269,
+        195,
+        123
+      ],
+      "sheet": [
+        "CH02_READ_SUMMER_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH02_READ_SUMMER_EYE_CLOSED_NIGHT": {
+      "file": "CH02_READ_SUMMER_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        710,
+        269,
+        195,
+        123
+      ],
+      "sheet": [
+        "CH02_READ_SUMMER_EYES_SHEET",
+        0,
+        127
+      ]
+    },
+    "CH02_READ_SUMMER_EYE_SOFT": {
+      "file": "CH02_READ_SUMMER_EYE_SOFT.png",
+      "anchor": [
+        710,
+        269,
+        195,
+        123
+      ],
+      "sheet": [
+        "CH02_READ_SUMMER_EYES_SHEET",
+        0,
+        704
+      ]
+    },
+    "CH02_READ_SUMMER_EYE_SOFT_NIGHT": {
+      "file": "CH02_READ_SUMMER_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        710,
+        269,
+        195,
+        123
+      ],
+      "sheet": [
+        "CH02_READ_SUMMER_EYES_SHEET",
+        0,
+        831
+      ]
+    },
+    "CH02_READ_SUMMER_EYE_SHY": {
+      "file": "CH02_READ_SUMMER_EYE_SHY.png",
+      "anchor": [
+        710,
+        289,
+        195,
+        103
+      ],
+      "sheet": [
+        "CH02_READ_SUMMER_EYES_SHEET",
+        0,
+        490
+      ]
+    },
+    "CH02_READ_SUMMER_EYE_SHY_NIGHT": {
+      "file": "CH02_READ_SUMMER_EYE_SHY_NIGHT.png",
+      "anchor": [
+        710,
+        289,
+        195,
+        103
+      ],
+      "sheet": [
+        "CH02_READ_SUMMER_EYES_SHEET",
+        0,
+        597
+      ]
+    },
+    "CH02_READ_SUMMER_EYE_LAUGH": {
+      "file": "CH02_READ_SUMMER_EYE_LAUGH.png",
+      "anchor": [
+        710,
+        278,
+        201,
+        114
+      ],
+      "sheet": [
+        "CH02_READ_SUMMER_EYES_SHEET",
+        0,
+        254
+      ]
+    },
+    "CH02_READ_SUMMER_EYE_LAUGH_NIGHT": {
+      "file": "CH02_READ_SUMMER_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        710,
+        278,
+        201,
+        114
+      ],
+      "sheet": [
+        "CH02_READ_SUMMER_EYES_SHEET",
+        0,
+        372
+      ]
+    },
+    "CH02_READ_WINTER_EYE_CLOSED": {
+      "file": "CH02_READ_WINTER_EYE_CLOSED.png",
+      "anchor": [
+        710,
+        276,
+        195,
+        116
+      ],
+      "sheet": [
+        "CH02_READ_WINTER_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH02_READ_WINTER_EYE_CLOSED_NIGHT": {
+      "file": "CH02_READ_WINTER_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        710,
+        276,
+        195,
+        116
+      ],
+      "sheet": [
+        "CH02_READ_WINTER_EYES_SHEET",
+        0,
+        120
+      ]
+    },
+    "CH02_READ_WINTER_EYE_SOFT": {
+      "file": "CH02_READ_WINTER_EYE_SOFT.png",
+      "anchor": [
+        710,
+        268,
+        198,
+        124
+      ],
+      "sheet": [
+        "CH02_READ_WINTER_EYES_SHEET",
+        0,
+        706
+      ]
+    },
+    "CH02_READ_WINTER_EYE_SOFT_NIGHT": {
+      "file": "CH02_READ_WINTER_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        710,
+        268,
+        198,
+        124
+      ],
+      "sheet": [
+        "CH02_READ_WINTER_EYES_SHEET",
+        0,
+        834
+      ]
+    },
+    "CH02_READ_WINTER_EYE_SHY": {
+      "file": "CH02_READ_WINTER_EYE_SHY.png",
+      "anchor": [
+        710,
+        268,
+        195,
+        124
+      ],
+      "sheet": [
+        "CH02_READ_WINTER_EYES_SHEET",
+        0,
+        450
+      ]
+    },
+    "CH02_READ_WINTER_EYE_SHY_NIGHT": {
+      "file": "CH02_READ_WINTER_EYE_SHY_NIGHT.png",
+      "anchor": [
+        710,
+        268,
+        195,
+        124
+      ],
+      "sheet": [
+        "CH02_READ_WINTER_EYES_SHEET",
+        0,
+        578
+      ]
+    },
+    "CH02_READ_WINTER_EYE_LAUGH": {
+      "file": "CH02_READ_WINTER_EYE_LAUGH.png",
+      "anchor": [
+        713,
+        282,
+        192,
+        101
+      ],
+      "sheet": [
+        "CH02_READ_WINTER_EYES_SHEET",
+        0,
+        240
+      ]
+    },
+    "CH02_READ_WINTER_EYE_LAUGH_NIGHT": {
+      "file": "CH02_READ_WINTER_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        713,
+        282,
+        192,
+        101
+      ],
+      "sheet": [
+        "CH02_READ_WINTER_EYES_SHEET",
+        0,
+        345
+      ]
+    },
+    "CH02_READ_HOLIDAY_EYE_CLOSED": {
+      "file": "CH02_READ_HOLIDAY_EYE_CLOSED.png",
+      "anchor": [
+        713,
+        290,
+        192,
+        81
+      ],
+      "sheet": [
+        "CH02_READ_HOLIDAY_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH02_READ_HOLIDAY_EYE_CLOSED_NIGHT": {
+      "file": "CH02_READ_HOLIDAY_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        713,
+        290,
+        192,
+        81
+      ],
+      "sheet": [
+        "CH02_READ_HOLIDAY_EYES_SHEET",
+        0,
+        85
+      ]
+    },
+    "CH02_READ_HOLIDAY_EYE_SOFT": {
+      "file": "CH02_READ_HOLIDAY_EYE_SOFT.png",
+      "anchor": [
+        710,
+        268,
+        201,
+        124
+      ],
+      "sheet": [
+        "CH02_READ_HOLIDAY_EYES_SHEET",
+        0,
+        664
+      ]
+    },
+    "CH02_READ_HOLIDAY_EYE_SOFT_NIGHT": {
+      "file": "CH02_READ_HOLIDAY_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        710,
+        268,
+        201,
+        124
+      ],
+      "sheet": [
+        "CH02_READ_HOLIDAY_EYES_SHEET",
+        0,
+        792
+      ]
+    },
+    "CH02_READ_HOLIDAY_EYE_SHY": {
+      "file": "CH02_READ_HOLIDAY_EYE_SHY.png",
+      "anchor": [
+        710,
+        270,
+        195,
+        121
+      ],
+      "sheet": [
+        "CH02_READ_HOLIDAY_EYES_SHEET",
+        0,
+        414
+      ]
+    },
+    "CH02_READ_HOLIDAY_EYE_SHY_NIGHT": {
+      "file": "CH02_READ_HOLIDAY_EYE_SHY_NIGHT.png",
+      "anchor": [
+        710,
+        270,
+        195,
+        121
+      ],
+      "sheet": [
+        "CH02_READ_HOLIDAY_EYES_SHEET",
+        0,
+        539
+      ]
+    },
+    "CH02_READ_HOLIDAY_EYE_LAUGH": {
+      "file": "CH02_READ_HOLIDAY_EYE_LAUGH.png",
+      "anchor": [
+        710,
+        272,
+        202,
+        118
+      ],
+      "sheet": [
+        "CH02_READ_HOLIDAY_EYES_SHEET",
+        0,
+        170
+      ]
+    },
+    "CH02_READ_HOLIDAY_EYE_LAUGH_NIGHT": {
+      "file": "CH02_READ_HOLIDAY_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        710,
+        272,
+        202,
+        118
+      ],
+      "sheet": [
+        "CH02_READ_HOLIDAY_EYES_SHEET",
+        0,
+        292
+      ]
+    },
+    "CH03_READ_SPRING_EYE_LOOK": {
+      "file": "CH03_READ_SPRING_EYE_LOOK.png",
+      "anchor": [
+        758,
+        215,
+        171,
+        124
+      ],
+      "sheet": [
+        "CH03_READ_SPRING_EYES_SHEET",
+        0,
+        396
+      ]
+    },
+    "CH03_READ_SPRING_EYE_LOOK_NIGHT": {
+      "file": "CH03_READ_SPRING_EYE_LOOK_NIGHT.png",
+      "anchor": [
+        758,
+        215,
+        171,
+        124
+      ],
+      "sheet": [
+        "CH03_READ_SPRING_EYES_SHEET",
+        0,
+        524
+      ]
+    },
+    "CH03_READ_SPRING_EYE_CLOSED": {
+      "file": "CH03_READ_SPRING_EYE_CLOSED.png",
+      "anchor": [
+        763,
+        231,
+        161,
+        67
+      ],
+      "sheet": [
+        "CH03_READ_SPRING_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH03_READ_SPRING_EYE_CLOSED_NIGHT": {
+      "file": "CH03_READ_SPRING_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        763,
+        231,
+        161,
+        67
+      ],
+      "sheet": [
+        "CH03_READ_SPRING_EYES_SHEET",
+        0,
+        71
+      ]
+    },
+    "CH03_READ_SPRING_EYE_SOFT": {
+      "file": "CH03_READ_SPRING_EYE_SOFT.png",
+      "anchor": [
+        754,
+        231,
+        176,
+        99
+      ],
+      "sheet": [
+        "CH03_READ_SPRING_EYES_SHEET",
+        0,
+        908
+      ]
+    },
+    "CH03_READ_SPRING_EYE_SOFT_NIGHT": {
+      "file": "CH03_READ_SPRING_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        754,
+        231,
+        176,
+        99
+      ],
+      "sheet": [
+        "CH03_READ_SPRING_EYES_SHEET",
+        0,
+        1011
+      ]
+    },
+    "CH03_READ_SPRING_EYE_SHY": {
+      "file": "CH03_READ_SPRING_EYE_SHY.png",
+      "anchor": [
+        758,
+        215,
+        184,
+        124
+      ],
+      "sheet": [
+        "CH03_READ_SPRING_EYES_SHEET",
+        0,
+        652
+      ]
+    },
+    "CH03_READ_SPRING_EYE_SHY_NIGHT": {
+      "file": "CH03_READ_SPRING_EYE_SHY_NIGHT.png",
+      "anchor": [
+        758,
+        215,
+        184,
+        124
+      ],
+      "sheet": [
+        "CH03_READ_SPRING_EYES_SHEET",
+        0,
+        780
+      ]
+    },
+    "CH03_READ_SPRING_EYE_LAUGH": {
+      "file": "CH03_READ_SPRING_EYE_LAUGH.png",
+      "anchor": [
+        758,
+        216,
+        184,
+        123
+      ],
+      "sheet": [
+        "CH03_READ_SPRING_EYES_SHEET",
+        0,
+        142
+      ]
+    },
+    "CH03_READ_SPRING_EYE_LAUGH_NIGHT": {
+      "file": "CH03_READ_SPRING_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        758,
+        216,
+        184,
+        123
+      ],
+      "sheet": [
+        "CH03_READ_SPRING_EYES_SHEET",
+        0,
+        269
+      ]
+    },
+    "CH03_READ_WINTER_EYE_LOOK": {
+      "file": "CH03_READ_WINTER_EYE_LOOK.png",
+      "anchor": [
+        777,
+        232,
+        152,
+        65
+      ],
+      "sheet": [
+        "CH03_READ_WINTER_EYES_SHEET",
+        0,
+        342
+      ]
+    },
+    "CH03_READ_WINTER_EYE_LOOK_NIGHT": {
+      "file": "CH03_READ_WINTER_EYE_LOOK_NIGHT.png",
+      "anchor": [
+        777,
+        232,
+        152,
+        65
+      ],
+      "sheet": [
+        "CH03_READ_WINTER_EYES_SHEET",
+        0,
+        411
+      ]
+    },
+    "CH03_READ_WINTER_EYE_CLOSED": {
+      "file": "CH03_READ_WINTER_EYE_CLOSED.png",
+      "anchor": [
+        759,
+        235,
+        170,
+        63
+      ],
+      "sheet": [
+        "CH03_READ_WINTER_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH03_READ_WINTER_EYE_CLOSED_NIGHT": {
+      "file": "CH03_READ_WINTER_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        759,
+        235,
+        170,
+        63
+      ],
+      "sheet": [
+        "CH03_READ_WINTER_EYES_SHEET",
+        0,
+        67
+      ]
+    },
+    "CH03_READ_WINTER_EYE_SOFT": {
+      "file": "CH03_READ_WINTER_EYE_SOFT.png",
+      "anchor": [
+        751,
+        234,
+        178,
+        105
+      ],
+      "sheet": [
+        "CH03_READ_WINTER_EYES_SHEET",
+        0,
+        736
+      ]
+    },
+    "CH03_READ_WINTER_EYE_SOFT_NIGHT": {
+      "file": "CH03_READ_WINTER_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        751,
+        234,
+        178,
+        105
+      ],
+      "sheet": [
+        "CH03_READ_WINTER_EYES_SHEET",
+        0,
+        845
+      ]
+    },
+    "CH03_READ_WINTER_EYE_SHY": {
+      "file": "CH03_READ_WINTER_EYE_SHY.png",
+      "anchor": [
+        745,
+        215,
+        197,
+        124
+      ],
+      "sheet": [
+        "CH03_READ_WINTER_EYES_SHEET",
+        0,
+        480
+      ]
+    },
+    "CH03_READ_WINTER_EYE_SHY_NIGHT": {
+      "file": "CH03_READ_WINTER_EYE_SHY_NIGHT.png",
+      "anchor": [
+        745,
+        215,
+        197,
+        124
+      ],
+      "sheet": [
+        "CH03_READ_WINTER_EYES_SHEET",
+        0,
+        608
+      ]
+    },
+    "CH03_READ_WINTER_EYE_LAUGH": {
+      "file": "CH03_READ_WINTER_EYE_LAUGH.png",
+      "anchor": [
+        758,
+        231,
+        171,
+        100
+      ],
+      "sheet": [
+        "CH03_READ_WINTER_EYES_SHEET",
+        0,
+        134
+      ]
+    },
+    "CH03_READ_WINTER_EYE_LAUGH_NIGHT": {
+      "file": "CH03_READ_WINTER_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        758,
+        231,
+        171,
+        100
+      ],
+      "sheet": [
+        "CH03_READ_WINTER_EYES_SHEET",
+        0,
+        238
+      ]
+    },
+    "CH03_READ_ROOMWEAR_EYE_LOOK": {
+      "file": "CH03_READ_ROOMWEAR_EYE_LOOK.png",
+      "anchor": [
+        757,
+        224,
+        173,
+        75
+      ],
+      "sheet": [
+        "CH03_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        356
+      ]
+    },
+    "CH03_READ_ROOMWEAR_EYE_LOOK_NIGHT": {
+      "file": "CH03_READ_ROOMWEAR_EYE_LOOK_NIGHT.png",
+      "anchor": [
+        757,
+        224,
+        173,
+        75
+      ],
+      "sheet": [
+        "CH03_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        435
+      ]
+    },
+    "CH03_READ_ROOMWEAR_EYE_CLOSED": {
+      "file": "CH03_READ_ROOMWEAR_EYE_CLOSED.png",
+      "anchor": [
+        757,
+        231,
+        168,
+        75
+      ],
+      "sheet": [
+        "CH03_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH03_READ_ROOMWEAR_EYE_CLOSED_NIGHT": {
+      "file": "CH03_READ_ROOMWEAR_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        757,
+        231,
+        168,
+        75
+      ],
+      "sheet": [
+        "CH03_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        79
+      ]
+    },
+    "CH03_READ_ROOMWEAR_EYE_SOFT": {
+      "file": "CH03_READ_ROOMWEAR_EYE_SOFT.png",
+      "anchor": [
+        757,
+        224,
+        173,
+        75
+      ],
+      "sheet": [
+        "CH03_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        710
+      ]
+    },
+    "CH03_READ_ROOMWEAR_EYE_SOFT_NIGHT": {
+      "file": "CH03_READ_ROOMWEAR_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        757,
+        224,
+        173,
+        75
+      ],
+      "sheet": [
+        "CH03_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        789
+      ]
+    },
+    "CH03_READ_ROOMWEAR_EYE_SHY": {
+      "file": "CH03_READ_ROOMWEAR_EYE_SHY.png",
+      "anchor": [
+        759,
+        240,
+        168,
+        94
+      ],
+      "sheet": [
+        "CH03_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        514
+      ]
+    },
+    "CH03_READ_ROOMWEAR_EYE_SHY_NIGHT": {
+      "file": "CH03_READ_ROOMWEAR_EYE_SHY_NIGHT.png",
+      "anchor": [
+        759,
+        240,
+        168,
+        94
+      ],
+      "sheet": [
+        "CH03_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        612
+      ]
+    },
+    "CH03_READ_ROOMWEAR_EYE_LAUGH": {
+      "file": "CH03_READ_ROOMWEAR_EYE_LAUGH.png",
+      "anchor": [
+        758,
+        240,
+        169,
+        95
+      ],
+      "sheet": [
+        "CH03_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        158
+      ]
+    },
+    "CH03_READ_ROOMWEAR_EYE_LAUGH_NIGHT": {
+      "file": "CH03_READ_ROOMWEAR_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        758,
+        240,
+        169,
+        95
+      ],
+      "sheet": [
+        "CH03_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        257
+      ]
+    },
+    "CH02_READ_SPRING_EYE_SOFT": {
+      "file": "CH02_READ_SPRING_EYE_SOFT.png",
+      "anchor": [
+        710,
+        269,
+        195,
+        123
+      ],
+      "sheet": [
+        "CH02_READ_SPRING_EYES_SHEET",
+        0,
+        688
+      ]
+    },
+    "CH02_READ_SPRING_EYE_SOFT_NIGHT": {
+      "file": "CH02_READ_SPRING_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        710,
+        269,
+        195,
+        123
+      ],
+      "sheet": [
+        "CH02_READ_SPRING_EYES_SHEET",
+        0,
+        815
+      ]
+    },
+    "CH02_READ_SPRING_EYE_SHY": {
+      "file": "CH02_READ_SPRING_EYE_SHY.png",
+      "anchor": [
+        714,
+        285,
+        191,
+        98
+      ],
+      "sheet": [
+        "CH02_READ_SPRING_EYES_SHEET",
+        0,
+        484
+      ]
+    },
+    "CH02_READ_SPRING_EYE_SHY_NIGHT": {
+      "file": "CH02_READ_SPRING_EYE_SHY_NIGHT.png",
+      "anchor": [
+        714,
+        285,
+        191,
+        98
+      ],
+      "sheet": [
+        "CH02_READ_SPRING_EYES_SHEET",
+        0,
+        586
+      ]
+    },
+    "CH02_READ_AUTUMN_EYE_CLOSED": {
+      "file": "CH02_READ_AUTUMN_EYE_CLOSED.png",
+      "anchor": [
+        720,
+        287,
+        185,
+        80
+      ],
+      "sheet": [
+        "CH02_READ_AUTUMN_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH02_READ_AUTUMN_EYE_CLOSED_NIGHT": {
+      "file": "CH02_READ_AUTUMN_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        720,
+        287,
+        185,
+        80
+      ],
+      "sheet": [
+        "CH02_READ_AUTUMN_EYES_SHEET",
+        0,
+        84
+      ]
+    },
+    "CH02_READ_AUTUMN_EYE_SOFT": {
+      "file": "CH02_READ_AUTUMN_EYE_SOFT.png",
+      "anchor": [
+        710,
+        283,
+        194,
+        109
+      ],
+      "sheet": [
+        "CH02_READ_AUTUMN_EYES_SHEET",
+        0,
+        578
+      ]
+    },
+    "CH02_READ_AUTUMN_EYE_SOFT_NIGHT": {
+      "file": "CH02_READ_AUTUMN_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        710,
+        283,
+        194,
+        109
+      ],
+      "sheet": [
+        "CH02_READ_AUTUMN_EYES_SHEET",
+        0,
+        691
+      ]
+    },
+    "CH02_READ_AUTUMN_EYE_SHY": {
+      "file": "CH02_READ_AUTUMN_EYE_SHY.png",
+      "anchor": [
+        710,
+        268,
+        195,
+        124
+      ],
+      "sheet": [
+        "CH02_READ_AUTUMN_EYES_SHEET",
+        0,
+        322
+      ]
+    },
+    "CH02_READ_AUTUMN_EYE_SHY_NIGHT": {
+      "file": "CH02_READ_AUTUMN_EYE_SHY_NIGHT.png",
+      "anchor": [
+        710,
+        268,
+        195,
+        124
+      ],
+      "sheet": [
+        "CH02_READ_AUTUMN_EYES_SHEET",
+        0,
+        450
+      ]
+    },
+    "CH02_READ_AUTUMN_EYE_LAUGH": {
+      "file": "CH02_READ_AUTUMN_EYE_LAUGH.png",
+      "anchor": [
+        720,
+        290,
+        183,
+        73
+      ],
+      "sheet": [
+        "CH02_READ_AUTUMN_EYES_SHEET",
+        0,
+        168
+      ]
+    },
+    "CH02_READ_AUTUMN_EYE_LAUGH_NIGHT": {
+      "file": "CH02_READ_AUTUMN_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        720,
+        290,
+        183,
+        73
+      ],
+      "sheet": [
+        "CH02_READ_AUTUMN_EYES_SHEET",
+        0,
+        245
+      ]
+    },
+    "CH01_READ_ROOMWEAR_EYE_LOOK": {
+      "file": "CH01_READ_ROOMWEAR_EYE_LOOK.png",
+      "anchor": [
+        776,
+        254,
+        193,
+        123
+      ],
+      "sheet": [
+        "CH01_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        458
+      ]
+    },
+    "CH01_READ_ROOMWEAR_EYE_LOOK_NIGHT": {
+      "file": "CH01_READ_ROOMWEAR_EYE_LOOK_NIGHT.png",
+      "anchor": [
+        776,
+        254,
+        193,
+        123
+      ],
+      "sheet": [
+        "CH01_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        585
+      ]
+    },
+    "CH01_READ_ROOMWEAR_EYE_CLOSED": {
+      "file": "CH01_READ_ROOMWEAR_EYE_CLOSED.png",
+      "anchor": [
+        780,
+        254,
+        189,
+        123
+      ],
+      "sheet": [
+        "CH01_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH01_READ_ROOMWEAR_EYE_CLOSED_NIGHT": {
+      "file": "CH01_READ_ROOMWEAR_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        780,
+        254,
+        189,
+        123
+      ],
+      "sheet": [
+        "CH01_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        127
+      ]
+    },
+    "CH01_READ_ROOMWEAR_EYE_SOFT": {
+      "file": "CH01_READ_ROOMWEAR_EYE_SOFT.png",
+      "anchor": [
+        780,
+        255,
+        189,
+        122
+      ],
+      "sheet": [
+        "CH01_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        916
+      ]
+    },
+    "CH01_READ_ROOMWEAR_EYE_SOFT_NIGHT": {
+      "file": "CH01_READ_ROOMWEAR_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        780,
+        255,
+        189,
+        122
+      ],
+      "sheet": [
+        "CH01_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        1042
+      ]
+    },
+    "CH01_READ_ROOMWEAR_EYE_SHY": {
+      "file": "CH01_READ_ROOMWEAR_EYE_SHY.png",
+      "anchor": [
+        780,
+        279,
+        170,
+        98
+      ],
+      "sheet": [
+        "CH01_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        712
+      ]
+    },
+    "CH01_READ_ROOMWEAR_EYE_SHY_NIGHT": {
+      "file": "CH01_READ_ROOMWEAR_EYE_SHY_NIGHT.png",
+      "anchor": [
+        780,
+        279,
+        170,
+        98
+      ],
+      "sheet": [
+        "CH01_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        814
+      ]
+    },
+    "CH01_READ_ROOMWEAR_EYE_LAUGH": {
+      "file": "CH01_READ_ROOMWEAR_EYE_LAUGH.png",
+      "anchor": [
+        780,
+        277,
+        189,
+        98
+      ],
+      "sheet": [
+        "CH01_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        254
+      ]
+    },
+    "CH01_READ_ROOMWEAR_EYE_LAUGH_NIGHT": {
+      "file": "CH01_READ_ROOMWEAR_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        780,
+        277,
+        189,
+        98
+      ],
+      "sheet": [
+        "CH01_READ_ROOMWEAR_EYES_SHEET",
+        0,
+        356
+      ]
+    },
+    "CH03_READ_SUMMER_EYE_LOOK": {
+      "file": "CH03_READ_SUMMER_EYE_LOOK.png",
+      "anchor": [
+        756,
+        222,
+        169,
+        74
+      ],
+      "sheet": [
+        "CH03_READ_SUMMER_EYES_SHEET",
+        0,
+        376
+      ]
+    },
+    "CH03_READ_SUMMER_EYE_LOOK_NIGHT": {
+      "file": "CH03_READ_SUMMER_EYE_LOOK_NIGHT.png",
+      "anchor": [
+        756,
+        222,
+        169,
+        74
+      ],
+      "sheet": [
+        "CH03_READ_SUMMER_EYES_SHEET",
+        0,
+        454
+      ]
+    },
+    "CH03_READ_SUMMER_EYE_CLOSED": {
+      "file": "CH03_READ_SUMMER_EYE_CLOSED.png",
+      "anchor": [
+        760,
+        231,
+        170,
+        85
+      ],
+      "sheet": [
+        "CH03_READ_SUMMER_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH03_READ_SUMMER_EYE_CLOSED_NIGHT": {
+      "file": "CH03_READ_SUMMER_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        760,
+        231,
+        170,
+        85
+      ],
+      "sheet": [
+        "CH03_READ_SUMMER_EYES_SHEET",
+        0,
+        89
+      ]
+    },
+    "CH03_READ_SUMMER_EYE_SOFT": {
+      "file": "CH03_READ_SUMMER_EYE_SOFT.png",
+      "anchor": [
+        758,
+        238,
+        167,
+        97
+      ],
+      "sheet": [
+        "CH03_READ_SUMMER_EYES_SHEET",
+        0,
+        760
+      ]
+    },
+    "CH03_READ_SUMMER_EYE_SOFT_NIGHT": {
+      "file": "CH03_READ_SUMMER_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        758,
+        238,
+        167,
+        97
+      ],
+      "sheet": [
+        "CH03_READ_SUMMER_EYES_SHEET",
+        0,
+        861
+      ]
+    },
+    "CH03_READ_SUMMER_EYE_SHY": {
+      "file": "CH03_READ_SUMMER_EYE_SHY.png",
+      "anchor": [
+        756,
+        229,
+        174,
+        110
+      ],
+      "sheet": [
+        "CH03_READ_SUMMER_EYES_SHEET",
+        0,
+        532
+      ]
+    },
+    "CH03_READ_SUMMER_EYE_SHY_NIGHT": {
+      "file": "CH03_READ_SUMMER_EYE_SHY_NIGHT.png",
+      "anchor": [
+        756,
+        229,
+        174,
+        110
+      ],
+      "sheet": [
+        "CH03_READ_SUMMER_EYES_SHEET",
+        0,
+        646
+      ]
+    },
+    "CH03_READ_SUMMER_EYE_LAUGH": {
+      "file": "CH03_READ_SUMMER_EYE_LAUGH.png",
+      "anchor": [
+        760,
+        230,
+        170,
+        95
+      ],
+      "sheet": [
+        "CH03_READ_SUMMER_EYES_SHEET",
+        0,
+        178
+      ]
+    },
+    "CH03_READ_SUMMER_EYE_LAUGH_NIGHT": {
+      "file": "CH03_READ_SUMMER_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        760,
+        230,
+        170,
+        95
+      ],
+      "sheet": [
+        "CH03_READ_SUMMER_EYES_SHEET",
+        0,
+        277
+      ]
+    },
+    "CH03_READ_AUTUMN_EYE_LOOK": {
+      "file": "CH03_READ_AUTUMN_EYE_LOOK.png",
+      "anchor": [
+        757,
+        229,
+        173,
+        70
+      ],
+      "sheet": [
+        "CH03_READ_AUTUMN_EYES_SHEET",
+        0,
+        414
+      ]
+    },
+    "CH03_READ_AUTUMN_EYE_LOOK_NIGHT": {
+      "file": "CH03_READ_AUTUMN_EYE_LOOK_NIGHT.png",
+      "anchor": [
+        757,
+        229,
+        173,
+        70
+      ],
+      "sheet": [
+        "CH03_READ_AUTUMN_EYES_SHEET",
+        0,
+        488
+      ]
+    },
+    "CH03_READ_AUTUMN_EYE_CLOSED": {
+      "file": "CH03_READ_AUTUMN_EYE_CLOSED.png",
+      "anchor": [
+        758,
+        231,
+        171,
+        108
+      ],
+      "sheet": [
+        "CH03_READ_AUTUMN_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH03_READ_AUTUMN_EYE_CLOSED_NIGHT": {
+      "file": "CH03_READ_AUTUMN_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        758,
+        231,
+        171,
+        108
+      ],
+      "sheet": [
+        "CH03_READ_AUTUMN_EYES_SHEET",
+        0,
+        112
+      ]
+    },
+    "CH03_READ_AUTUMN_EYE_SOFT": {
+      "file": "CH03_READ_AUTUMN_EYE_SOFT.png",
+      "anchor": [
+        758,
+        233,
+        171,
+        106
+      ],
+      "sheet": [
+        "CH03_READ_AUTUMN_EYES_SHEET",
+        0,
+        756
+      ]
+    },
+    "CH03_READ_AUTUMN_EYE_SOFT_NIGHT": {
+      "file": "CH03_READ_AUTUMN_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        758,
+        233,
+        171,
+        106
+      ],
+      "sheet": [
+        "CH03_READ_AUTUMN_EYES_SHEET",
+        0,
+        866
+      ]
+    },
+    "CH03_READ_AUTUMN_EYE_SHY": {
+      "file": "CH03_READ_AUTUMN_EYE_SHY.png",
+      "anchor": [
+        760,
+        237,
+        170,
+        93
+      ],
+      "sheet": [
+        "CH03_READ_AUTUMN_EYES_SHEET",
+        0,
+        562
+      ]
+    },
+    "CH03_READ_AUTUMN_EYE_SHY_NIGHT": {
+      "file": "CH03_READ_AUTUMN_EYE_SHY_NIGHT.png",
+      "anchor": [
+        760,
+        237,
+        170,
+        93
+      ],
+      "sheet": [
+        "CH03_READ_AUTUMN_EYES_SHEET",
+        0,
+        659
+      ]
+    },
+    "CH03_READ_AUTUMN_EYE_LAUGH": {
+      "file": "CH03_READ_AUTUMN_EYE_LAUGH.png",
+      "anchor": [
+        759,
+        233,
+        169,
+        91
+      ],
+      "sheet": [
+        "CH03_READ_AUTUMN_EYES_SHEET",
+        0,
+        224
+      ]
+    },
+    "CH03_READ_AUTUMN_EYE_LAUGH_NIGHT": {
+      "file": "CH03_READ_AUTUMN_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        759,
+        233,
+        169,
+        91
+      ],
+      "sheet": [
+        "CH03_READ_AUTUMN_EYES_SHEET",
+        0,
+        319
+      ]
+    },
+    "CH03_READ_HOLIDAY_EYE_LOOK": {
+      "file": "CH03_READ_HOLIDAY_EYE_LOOK.png",
+      "anchor": [
+        758,
+        218,
+        171,
+        96
+      ],
+      "sheet": [
+        "CH03_READ_HOLIDAY_EYES_SHEET",
+        0,
+        412
+      ]
+    },
+    "CH03_READ_HOLIDAY_EYE_LOOK_NIGHT": {
+      "file": "CH03_READ_HOLIDAY_EYE_LOOK_NIGHT.png",
+      "anchor": [
+        758,
+        218,
+        171,
+        96
+      ],
+      "sheet": [
+        "CH03_READ_HOLIDAY_EYES_SHEET",
+        0,
+        512
+      ]
+    },
+    "CH03_READ_HOLIDAY_EYE_CLOSED": {
+      "file": "CH03_READ_HOLIDAY_EYE_CLOSED.png",
+      "anchor": [
+        759,
+        223,
+        170,
+        90
+      ],
+      "sheet": [
+        "CH03_READ_HOLIDAY_EYES_SHEET",
+        0,
+        0
+      ]
+    },
+    "CH03_READ_HOLIDAY_EYE_CLOSED_NIGHT": {
+      "file": "CH03_READ_HOLIDAY_EYE_CLOSED_NIGHT.png",
+      "anchor": [
+        759,
+        223,
+        170,
+        90
+      ],
+      "sheet": [
+        "CH03_READ_HOLIDAY_EYES_SHEET",
+        0,
+        94
+      ]
+    },
+    "CH03_READ_HOLIDAY_EYE_SOFT": {
+      "file": "CH03_READ_HOLIDAY_EYE_SOFT.png",
+      "anchor": [
+        759,
+        229,
+        172,
+        89
+      ],
+      "sheet": [
+        "CH03_READ_HOLIDAY_EYES_SHEET",
+        0,
+        868
+      ]
+    },
+    "CH03_READ_HOLIDAY_EYE_SOFT_NIGHT": {
+      "file": "CH03_READ_HOLIDAY_EYE_SOFT_NIGHT.png",
+      "anchor": [
+        759,
+        229,
+        172,
+        89
+      ],
+      "sheet": [
+        "CH03_READ_HOLIDAY_EYES_SHEET",
+        0,
+        961
+      ]
+    },
+    "CH03_READ_HOLIDAY_EYE_SHY": {
+      "file": "CH03_READ_HOLIDAY_EYE_SHY.png",
+      "anchor": [
+        758,
+        215,
+        173,
+        124
+      ],
+      "sheet": [
+        "CH03_READ_HOLIDAY_EYES_SHEET",
+        0,
+        612
+      ]
+    },
+    "CH03_READ_HOLIDAY_EYE_SHY_NIGHT": {
+      "file": "CH03_READ_HOLIDAY_EYE_SHY_NIGHT.png",
+      "anchor": [
+        758,
+        215,
+        173,
+        124
+      ],
+      "sheet": [
+        "CH03_READ_HOLIDAY_EYES_SHEET",
+        0,
+        740
+      ]
+    },
+    "CH03_READ_HOLIDAY_EYE_LAUGH": {
+      "file": "CH03_READ_HOLIDAY_EYE_LAUGH.png",
+      "anchor": [
+        758,
+        230,
+        173,
+        108
+      ],
+      "sheet": [
+        "CH03_READ_HOLIDAY_EYES_SHEET",
+        0,
+        188
+      ]
+    },
+    "CH03_READ_HOLIDAY_EYE_LAUGH_NIGHT": {
+      "file": "CH03_READ_HOLIDAY_EYE_LAUGH_NIGHT.png",
+      "anchor": [
+        758,
+        230,
+        173,
+        108
+      ],
+      "sheet": [
+        "CH03_READ_HOLIDAY_EYES_SHEET",
+        0,
+        300
+      ]
     }
   }
 }
