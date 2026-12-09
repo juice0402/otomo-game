@@ -493,9 +493,8 @@ def main(cfg_path):
                     raise SystemExit(f"{O['single']}.png の大きさ {rgba.shape[1]}×{rgba.shape[0]} が原画とちがう（取りこむときに原画の位置にそろえる）")
                 img = rgba[..., :3].copy()
                 a8 = rgba[..., 3]
-                full = np.median(a8[a8 > 128]) if (a8 > 128).any() else 255.0  # Codex の絵は人の所が 253 くらい（255 でない）→ そこを 1 に
-                om = np.clip(a8 / full, 0, 1)
-                om[om < 0.02] = 0  # ほとんど見えないうすい点（すけ具合 2% まで・絵ぜんたいに散っていた）は消す
+                # 取りこむときの手直し（game-art-rule の「透明の背景」・12/9 司令塔）：アルファ 32 以下は 0（人のまわりと下の薄いもや）・250 以上は 255（人は 253〜254 で来る）
+                om = np.where(a8 <= 32, 0.0, np.where(a8 >= 250, 1.0, a8 / 255.0)).astype(np.float32)
                 lab_a, n_a = ndimage.label(om > 0, structure=np.ones((3, 3)))
                 if n_a > 1:  # 人とつながらない小さな点（数点）も消す
                     sz_a = np.bincount(lab_a.ravel()); sz_a[0] = 0
