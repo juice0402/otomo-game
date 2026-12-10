@@ -164,13 +164,16 @@ def own_eyes(O, rgba, fld, zw, skinish, ez, F, shape, layers, night):
         Lb = rgba[..., :3].mean(2)
         skb = zone & (Lb > 170)
         locb = ndimage.gaussian_filter(np.where(skb, Lb, 0), 6) / np.maximum(ndimage.gaussian_filter(skb.astype(np.float32), 6), 1e-3)
-        lidz = np.maximum.reduce([lid_shape(shape, c, 6, F.get("brow_cut", 24), 6) for c in eyes]) > 0.05  # 目のすぐ上（眉より下）だけ
+        lidz = np.maximum.reduce([lid_shape(shape, c, 6, F.get("brow_cut", 24), 18) for c in eyes]) > 0.05  # 目のすぐ上（眉より下）と目の下（12/10：目の下の うすいちがいを入れないと、差分のふちがでこぼこの段に見えた）
         low = (ndimage.gaussian_filter(d, 0.7) > 8) & lidz & (Lb > locb - 32) & (e[..., :3].mean(2) > locb - 32)  # 髪の毛（こい所）は入れない
         m = m | low
         er = tone_fix(e[..., :3], rgba[..., :3], d, m, zone, skinish, cheeks)  # 肌の明るさのゆるいずれをそろえる（12/10 10:17）
         m = ndimage.binary_fill_holes(ndimage.binary_closing(m, iterations=2))
-        m = ndimage.binary_dilation(m, iterations=3) & zone
-        a = np.clip(ndimage.gaussian_filter(m.astype(np.float32), 1.0) * 1.5, 0, 1)
+        m = ndimage.binary_dilation(m, iterations=3)
+        # ふちの形をなめらかに・すこし広くぼかす（12/10 しおりの休みの日の look「目の下にでこぼこの明るい帯」：差分のふちが
+        #   ちがいの形のままでこぼこで、目の下のうすい明るさ〔涙袋〕をそこで切っていた）。ふちの所は2枚の絵がほぼ同じなので広くぼかしてよい
+        m = (ndimage.gaussian_filter(m.astype(np.float32), 3.0) > 0.35) & zone
+        a = np.clip(ndimage.gaussian_filter(m.astype(np.float32), 1.6) * 1.5, 0, 1)
         # 12/10 8:00 しょーくん「段がズレてたり」：目を閉じた・細めた絵の目の上に、開いた目の二重の線のかけら（短い線・点）が残っていた
         #   → 目の上（眉より下）の、はなれた小さな暗い線は、まわりの肌の色でうめる（髪の毛＝大きい・目のまわりの外とつながる物は残す）
         fix = dashes(er, zone, v, F.get("brow_cut", 24), 150 if mood in ("closed", "laugh") else 40, pale=mood in ("closed", "laugh")) if mood in ("closed", "laugh", "shy") else np.zeros(v.shape, bool)
@@ -212,12 +215,65 @@ def own_eyes(O, rgba, fld, zw, skinish, ez, F, shape, layers, night):
         print(f"  {pid}：{name}（ちがう所 {int((a > 0.5).sum())} 点）")
 
 
+def _fill(lr, okf, scales=(3, 6, 12, 24, 48), thr=0.04):
+    """okf の所の値（lr）を、小さいぼかしから順に、まわりへうめる"""
+    f = np.zeros(lr.shape, np.float32)
+    left = np.ones(okf.shape, np.float32)
+    for sg in scales:
+        wsg = ndimage.gaussian_filter(okf, sg)
+        fsg = np.stack([ndimage.gaussian_filter(lr[..., c] * okf, sg) for c in range(3)], -1) / np.maximum(wsg, 1e-5)[..., None]
+        t = np.clip(wsg / thr, 0, 1) * left
+        f += fsg * t[..., None]
+        left = left - t
+    return f
+
+
+def fill_holes(E, pr, O, mood, box, ch, is_plain, ref_g, ref_gw):
+    """12/10 しおりの休みの日の look「目の下にでこぼこの うすい色の帯」：服の絵では目だった所（いまは肌）は、色の比を測れず
+    （make_layers の比は原画と服の絵の肌どうしで測る）大きくぼかした比になって、まわりより うすい色になった →
+    「表情の絵 → できあがり」の色の比を、まわりの肌（服の層も肌の所）で測って、目だった所へうめなおす"""
+    x, y, w, h = box
+    src = SRC / f"{O['expr'][mood.lower()]}.png"
+    er = np.asarray(Image.open(src).convert("RGB")).astype(np.float32)[y:y + h, x:x + w]
+    ea = E[..., 3] / 255.0
+    skin = lambda c: (c.mean(2) > 120) & (c[..., 0] > c[..., 2] + 20)
+    g = np.log(np.maximum(E[..., :3], 1) / np.maximum(er, 1))
+    rel = (ea > 0.98) & skin(E[..., :3]) & skin(er) & skin(pr) & (np.abs(E[..., :3] - pr).max(2) < 30)
+    if not is_plain:
+        rel = rel & ~ch
+    relf = rel.astype(np.float32)
+    if is_plain:
+        ref_g[y:y + h, x:x + w] += g * (relf * ch)[..., None]
+        ref_gw[y:y + h, x:x + w] += relf * ch
+        gl = g
+    else:
+        rw = ref_gw[y:y + h, x:x + w] * ch
+        gl = np.where(rel[..., None], g, ref_g[y:y + h, x:x + w] / np.maximum(rw, 1e-4)[..., None])
+        relf = np.maximum(relf, (rw > 0).astype(np.float32))
+    if relf.sum() < 80:
+        return E
+    gf = _fill(gl, relf)
+    hole = (ea > 0.3) & skin(er) & ~skin(pr) & ~rel
+    hole = ndimage.binary_dilation(hole, iterations=2) & (ea > 0.3) & skin(er) & ~rel
+    hm = np.clip(ndimage.gaussian_filter(hole.astype(np.float32), 1.2) * 1.6, 0, 1)[..., None]
+    E[..., :3] = E[..., :3] * (1 - hm) + np.clip(er * np.exp(gf), 0, 255) * hm
+    return E
+
+
 def match_eyes(layers, cfg):
     """12/10 しおりの部屋着の soft「目の下のはしに明るいかたまり」：目のまわりのふち（ez のふち）では、服の層に原画の顔の色が
-    まざっていて、差分のふちが明るい段になった → できあがった服の層（昼・夜）と差分をくらべ、変わっていない肌（ちがい 30 より下・
-    ほほはのぞく＝頬の赤みは消さない）で色の比を測って大きくぼかし、差分にかけてから書きなおす"""
+    まざっていて、差分のふちが段になった → できあがった服の層（昼・夜）と差分をくらべ、変わっていない肌（ちがい 30 より下）で
+    色の比を測って大きくぼかし、差分にかけてから書きなおす。
+    ・まぶたのまわり（目の上は眉の下まで）では測らない（ここで測ると、服の絵の開いた目の二重のかげの色を閉じたまぶたに写して、
+      まぶたが灰色になった）
+    ・ほほ：頬の赤みのない気分（closed・look）はほほでも測る。赤みのある気分（soft・shy・laugh）は、ほほでは赤みのない気分で
+      測った比を使う（自分のほほで測ると赤みを消してしまう・測らないと目の下のはしに段が残った）"""
     F = cfg["face"]
-    cheeks = None
+    S = (1024, 1536)
+    cheeks = np.maximum.reduce(face_shapes(F, S, "cheeks")) > 0.05
+    lids = np.maximum.reduce([lid_shape(S, c, 8, F.get("brow_cut", 24), 12) for c in (F["eyes"]["left"], F["eyes"]["right"])]) > 0.05
+    skin = lambda c: (c.mean(2) > 120) & (c[..., 0] > c[..., 2] + 20)
+    plain = ("CLOSED", "LOOK")
     for O in cfg.get("outfits", []):
         if not O.get("expr"):
             continue
@@ -225,32 +281,52 @@ def match_eyes(layers, cfg):
             pk = O["id"] + sfx
             if pk not in layers:
                 continue
-            P = np.asarray(Image.open(OUT / layers[pk]["file"]).convert("RGBA")).astype(np.float32)
-            px, py = layers[pk]["anchor"][:2]
-            if cheeks is None:
-                cheeks = np.maximum.reduce(face_shapes(F, (1024, 1536), "cheeks")) > 0.05
+            P = np.zeros(S + (3,), np.float32)
+            px, py, pw, ph = layers[pk]["anchor"]
+            P[py:py + ph, px:px + pw] = np.asarray(Image.open(OUT / layers[pk]["file"]).convert("RGB")).astype(np.float32)
             keys = [k for k in layers if k.startswith(O["id"] + "_EYE_") and k.endswith("_NIGHT") == bool(sfx)]
+            mood = lambda k: k[len(O["id"] + "_EYE_"):].replace("_NIGHT", "")
+            keys.sort(key=lambda k: mood(k) not in plain)  # 赤みのない気分を先に
+            ref_n = np.zeros(S + (3,), np.float32)
+            ref_w = np.zeros(S, np.float32)
+            ref_g = np.zeros(S + (3,), np.float32)  # 赤みのない気分で測った「表情の絵 → できあがり」の色の比（ほほで使う）
+            ref_gw = np.zeros(S, np.float32)
             for k in keys:
                 x, y, w, h = layers[k]["anchor"]
                 E = np.asarray(Image.open(OUT / layers[k]["file"]).convert("RGBA")).astype(np.float32)
-                pr = np.zeros((h, w, 3), np.float32)
-                y0, x0 = y - py, x - px
-                ys, xs = slice(max(y0, 0), y0 + h), slice(max(x0, 0), x0 + w)
-                sub = P[ys, xs, :3]
-                pr[max(-y0, 0):max(-y0, 0) + sub.shape[0], max(-x0, 0):max(-x0, 0) + sub.shape[1]] = sub
                 er, ea = E[..., :3], E[..., 3] / 255.0
-                skin = lambda c: (c.mean(2) > 120) & (c[..., 0] > c[..., 2] + 20)
-                ok = (ea > 0.98) & skin(er) & skin(pr) & (np.abs(er - pr).max(2) < 30) & ~cheeks[y:y + h, x:x + w]
-                if ok.sum() < 80:
-                    continue
+                pr = P[y:y + h, x:x + w]
+                ch, ld = cheeks[y:y + h, x:x + w], lids[y:y + h, x:x + w]
+                is_plain = mood(k) in plain
+                ok = (ea > 0.98) & skin(er) & skin(pr) & (np.abs(er - pr).max(2) < 30) & ~ld
+                if not is_plain:
+                    ok = ok & ~ch
                 lr = np.log(np.maximum(pr, 1) / np.maximum(er, 1)) * ok[..., None]
                 okf = ok.astype(np.float32)
-                ws, wb = ndimage.gaussian_filter(okf, 6), ndimage.gaussian_filter(okf, 18)
-                fs = np.stack([ndimage.gaussian_filter(lr[..., c], 6) for c in range(3)], -1) / np.maximum(ws, 1e-4)[..., None]
-                fb = np.stack([ndimage.gaussian_filter(lr[..., c], 18) for c in range(3)], -1) / np.maximum(wb, 1e-4)[..., None]
-                t = np.clip(ws / 0.15, 0, 1)[..., None]
-                f = np.clip(fs * t + fb * (1 - t), -0.12, 0.12)
+                if is_plain:
+                    ref_n[y:y + h, x:x + w] += lr * ch[..., None]
+                    ref_w[y:y + h, x:x + w] += okf * ch
+                else:
+                    rw = ref_w[y:y + h, x:x + w] * ch
+                    rn = ref_n[y:y + h, x:x + w] * ch[..., None]
+                    norm = np.maximum(rw, 1e-4)
+                    lr = lr + rn / norm[..., None] * (rw > 0)[..., None]
+                    okf = np.maximum(okf, (rw > 0).astype(np.float32))
+                if okf.sum() < 80:
+                    continue
+                # 近くの肌の比でうめる（小さいぼかしから順に。12/10：大きくぼかした比にすぐ切りかえると、目が動いて
+                #   服の絵では肌でなかった所〔目の下〕に近くの比がとどかず、うすい色の帯が残った）
+                f = np.zeros(lr.shape, np.float32)
+                left = np.ones(okf.shape, np.float32)
+                for sg in (4, 8, 16, 32):
+                    wsg = ndimage.gaussian_filter(okf, sg)
+                    fsg = np.stack([ndimage.gaussian_filter(lr[..., c], sg) for c in range(3)], -1) / np.maximum(wsg, 1e-5)[..., None]
+                    t = np.clip(wsg / 0.04, 0, 1) * left
+                    f += fsg * t[..., None]
+                    left = left - t
+                f = np.clip(f, -0.12, 0.12)
                 E[..., :3] = np.clip(er * np.exp(f), 0, 255)
+                E = fill_holes(E, pr, O, mood(k), (x, y, w, h), ch, is_plain, ref_g, ref_gw)
                 Image.fromarray(np.clip(E + 0.5, 0, 255).astype(np.uint8), "RGBA").save(OUT / layers[k]["file"], optimize=True)
 
 
