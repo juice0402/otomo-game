@@ -348,7 +348,43 @@ def match_eyes(layers, cfg):
                 if okf.sum() >= 80:
                     E[..., :3] = np.clip(er * np.exp(near_fill(lr, okf)), 0, 255)
                 E = fill_holes(E, pr, O, mood(k), (x, y, w, h), ch, is_plain, ref_g, ref_gw, kk)
+                E = touch_up(E, O.get("expr_fix", {}).get(mood(k).lower(), []), (x, y, w, h), kk)
                 Image.fromarray(np.clip(E + 0.5, 0, 255).astype(np.uint8), "RGBA").save(OUT / layers[k]["file"], optimize=True)
+
+
+def touch_up(E, fixes, box, kk=1.0):
+    """12/10 夕：Codex の絵に残った、3倍に拡大してやっと見える小さなよごれを、art.json の outfits の
+    expr_fix＝{気分: [{"op", "box": [x0, y0, x1, y1]（画面の点）}]} で場所を決めて直す（昼も夜も）。
+    ・base：その四角では表情の層を消して、服の絵をそのまま見せる（目じりの上の灰色のにじみ・消えた毛先）
+    ・smooth：その四角の肌だけ、まわりのきれいな肌でならす（閉じた線の上の点々・ほほの細い斜線）。
+      まわりの肌から tol（ふつう 15）より離れた点（線・髪・まつげ）はさわらない"""
+    if not fixes:
+        return E
+    x, y, w, h = box
+    G = ndimage.gaussian_filter
+    for f in fixes:
+        x0, y0, x1, y1 = f["box"]
+        m = np.zeros((h, w), np.float32)
+        m[max(0, y0 - y):max(0, y1 - y), max(0, x0 - x):max(0, x1 - x)] = 1
+        m = G(m, f.get("feather", 0.8))
+        if f["op"] == "base":
+            E[..., 3] *= 1 - m
+            continue
+        rgb = E[..., :3]
+        sk = (rgb.mean(2) > 120 * kk) & (rgb[..., 0] > rgb[..., 2] + 20 * kk) & (E[..., 3] > 250)
+        r = f.get("r", 3)
+
+        def norm(mask):
+            num = G(rgb * mask[..., None], (r, r, 0))
+            return num / np.maximum(G(mask.astype(np.float32), r), 1e-3)[..., None]
+
+        sm = norm(sk)
+        clean = sk & (np.abs(rgb - sm).max(2) < 4 * kk) & (m < 0.05)  # 四角の外の、ならす元にするきれいな肌
+        clean |= sk & (np.abs(rgb - sm).max(2) < 2 * kk)
+        sm = norm(clean)
+        t = m * (sk & (np.abs(rgb - sm).max(2) < f.get("tol", 15) * kk))
+        E[..., :3] = rgb * (1 - t[..., None]) + sm * t[..., None]
+    return E
 
 
 def near_fill(lr, okf):
