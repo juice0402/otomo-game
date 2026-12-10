@@ -91,12 +91,16 @@ def tone_fix(er, base, d, changed, zone, skinish, cheeks):
     return np.clip(er * np.exp(f), 0, 255)
 
 
-def lash_specks(rgb, zone, v, u, max_px=16):
+def lash_specks(rgb, zone, v, u, max_px=12):
     """閉じた目の線（こい線）の中にかこまれた、小さな明るい点（12/10 しおりの部屋着の笑う -3：右目の線に灰色の点）。
     まわり（1 点の輪）のほとんどがこい線の物だけ。目の線の上（|v|＜8・目がしらと目じりのあいだ）だけ（目の外の髪のすき間は入れない）"""
     L = rgb.mean(2)
     dark = L < 90
-    holes = ndimage.binary_fill_holes(ndimage.binary_closing(dark, iterations=2)) & ~dark & zone & (np.abs(v) < 8) & (u > 0.05) & (u < 0.95)
+    # 線の中の、まわりの線より明るい所（12/10 しおりの休みの日・冬の笑う：線の中のつや〔L 70〜115・線は 40〜60〕は L < 90 でも点に見えた）
+    core = dark & (L < 70)
+    loc = ndimage.gaussian_filter(np.where(core, L, 0), 2) / np.maximum(ndimage.gaussian_filter(core.astype(np.float32), 2), 1e-3)
+    filled = ndimage.binary_fill_holes(ndimage.binary_closing(dark, iterations=2))
+    holes = filled & (L > loc + 20) & zone & (np.abs(v) < 8) & (u > 0.05) & (u < 0.95)
     lab, n = ndimage.label(holes, structure=np.ones((3, 3)))
     if not n:
         return np.zeros(L.shape, bool)
@@ -104,7 +108,10 @@ def lash_specks(rgb, zone, v, u, max_px=16):
     grown = ndimage.grey_dilation(lab, size=(3, 3)) * (lab == 0)
     ring_n = np.bincount(grown.ravel(), minlength=n + 1)
     ring_d = np.bincount(grown.ravel(), weights=dark.ravel().astype(np.float64), minlength=n + 1)
-    keep = (sz <= max_px) & (ring_d >= ring_n * 0.85)
+    # 小さくまるい点だけ（線のはしの細くなる所・線の中の長いつやは絵のうち＝そのまま）
+    sl = ndimage.find_objects(lab)
+    small_box = np.array([True] + [max(q[0].stop - q[0].start, q[1].stop - q[1].start) <= 5 for q in sl])
+    keep = (sz <= max_px) & (ring_d >= ring_n * 0.9) & small_box
     keep[0] = False
     return np.isin(lab, np.nonzero(keep)[0])
 
