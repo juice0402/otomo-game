@@ -1,6 +1,8 @@
 {
   "about": "しおり・春の午後の絵の作り方（tools/art/make_layers.py が読む）。座標はすべて KV（1536×1024）の上。書き方と測り方は docs/art-pipeline.md",
   "kv": "ch01-spring-kv3a",
+  "breath_line": 545,
+  "breath_line_about": "12/9 しょーくん「ペンタブとかも胎動してしまう」：本より下（本と手）は呼吸しない（_LOW 層）",
   "props": [
     {
       "id": "BG01_PROP_MUG",
@@ -43,7 +45,11 @@
   "face": {
     "eyes": { "left": [[798, 318], [846, 321]], "right": [[897, 300], [950, 287.5]] },
     "mouth": [[874.5, 383], [918, 374]],
+    "eye_zone": "eye_zone",
+    "ink_refs": ["CH01_READ_BLINK_03", "CH01_READ_LAUGH_EYES"],
+    "eye_zone_about": "12/9 20:17 しょーくん「髪の毛の部分に残ってることない？」：原画の目の線（上のまつげ・二重の線・目じりのはね）をさがす所。ink_refs（閉じた目の絵）で明るく原画で暗い所を、どの表情でも元の絵でぬりかえる",
     "shapes": {
+      "eye_zone": {"on": "eyes", "pad": 26, "up": 34, "down": 26},
       "eyes_inside": { "on": "eyes", "pad": 3, "up": 9, "down": [13, 17] },
       "blink": { "on": "eyes", "pad": 5, "up": 12, "down": [15, 19] },
       "open": { "on": "eyes", "pad": 5, "up": [16, 20], "down": [14, 18] },
@@ -63,16 +69,19 @@
       { "id": "CH01_READ_SOFT_MOUTH", "src": "ch01-read-soft", "shape": "mouth", "shift": [-3.5, 5.5] },
       { "id": "CH01_READ_SHY_EYES", "src": "ch01-read-shy", "shape": ["open", "cheeks"], "eye_core": "lashes", "eyes_in_src": { "left": [[797.75, 322.5], [845.75, 325.5]], "right": [[898.5, 306.25], [951.5, 293.75]] } },
       { "id": "CH01_READ_SHY_MOUTH", "src": "ch01-read-shy", "shape": "mouth", "shift": [0.0, -3.0] },
-      { "id": "CH01_READ_LAUGH_EYES", "src": "ch01-read-laugh", "shape": ["blink_big", "cheeks"], "eye_core": "blink_big", "no_hair_in": "blink_big", "eyes_in_src": { "left": [[798.25, 319.5], [846.25, 322.5]], "right": [[899.5, 300.25], [952.5, 287.75]] } },
+      { "id": "CH01_READ_LAUGH_EYES",
+        "specks": [[918, 298, 923, 302], [825, 322, 830, 326]], "src": "ch01-read-laugh", "shape": ["blink_big", "cheeks"], "eye_core": "blink_big", "no_hair_in": "blink_big", "eyes_in_src": { "left": [[798.25, 319.5], [846.25, 322.5]], "right": [[899.5, 300.25], [952.5, 287.75]] } },
       { "id": "CH01_READ_LAUGH_MOUTH", "src": "ch01-read-laugh", "shape": "mouth_open" }
     ]
   },
   "hair_from_base": {"hue": 45.5, "lmax": 52, "hmax": 62, "cmax": 21, "room": false, "reach": 24, "body_gap": 4, "ramp": 8},
   "outfits": [
-    { "id": "CH01_READ_ROOMWEAR", "src": "ch01-read-roomwear2", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8 },
-    { "id": "CH01_READ_SUMMER", "src": "ch01-read-summer2", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8 },
-    { "id": "CH01_READ_AUTUMN", "src": "ch01-read-autumn2", "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8 },
-    { "id": "CH01_READ_WINTER", "src": "ch01-read-winter2", "below": 404, "keep_face": 421, "band": 34, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8 }
+    {"id": "CH01_READ_SPRING", "src": "ch01-read-base2", "single": "ch01-read-spring-alpha", "expr": {"look": "ch01-read-spring-look", "closed": "ch01-read-spring-closed", "soft": "ch01-read-spring-soft", "shy": "ch01-read-spring-shy", "laugh": "ch01-read-spring-laugh"}, "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},
+    {"id": "CH01_READ_ROOMWEAR", "src": "ch01-read-roomwear2", "single": "ch01-read-bath-alpha-2", "expr": {"look": "ch01-read-roomwear-look", "closed": "ch01-read-roomwear-closed", "soft": "ch01-read-roomwear-soft", "shy": "ch01-read-roomwear-shy-4", "laugh": "ch01-read-roomwear-laugh-3"}, "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},
+    {"id": "CH01_READ_SUMMER", "src": "ch01-read-summer2", "single": "ch01-read-summer-alpha", "expr": {"look": "ch01-read-summer-look", "closed": "ch01-read-summer-closed", "soft": "ch01-read-summer-soft", "shy": "ch01-read-summer-shy", "laugh": "ch01-read-summer-laugh"}, "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},
+    {"id": "CH01_READ_AUTUMN", "src": "ch01-read-autumn2", "single": "ch01-read-autumn-alpha", "expr": {"look": "ch01-read-autumn-look", "closed": "ch01-read-autumn-closed", "soft": "ch01-read-autumn-soft", "shy": "ch01-read-autumn-shy", "laugh": "ch01-read-autumn-laugh"}, "below": 400, "keep_face": 421, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},
+    {"id": "CH01_READ_WINTER", "src": "ch01-read-winter2", "single": "ch01-read-winter-alpha", "expr": {"look": "ch01-read-winter-look", "closed": "ch01-read-winter-closed", "soft": "ch01-read-winter-soft", "shy": "ch01-read-winter-shy", "laugh": "ch01-read-winter-laugh-2"}, "below": 404, "keep_face": 421, "band": 34, "hair_rows": 470, "hair_qrg": 8, "tips_near": 8, "alpha": true},
+    {"id": "CH01_READ_HOLIDAY", "src": "ch01-read-holiday", "single": "ch01-read-holiday-alpha", "expr": {"look": "ch01-read-holiday-look", "closed": "ch01-read-holiday-closed", "soft": "ch01-read-holiday-soft", "shy": "ch01-read-holiday-shy", "laugh": "ch01-read-holiday-laugh-2"}, "below": 400, "keep_face": 421, "alpha": true}
   ],
   "motion": { "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）", "hair_below": 452, "hair_tail": 20, "hair_lum": 150, "chin": 412, "neck": [400, 455], "spill": 4, "soft": 3.0, "sway_rows": [240, 448], "still": [[780, 262, 975, 410]] },
   "web": { "quality": 86, "alpha_quality": 90, "lossless": ["_SHADOW"], "hq": ["CH01_"], "hq_quality": 96, "lo": ["BG01_WINDOW_"], "lo_scale": 0.75, "lo_quality": 75 },

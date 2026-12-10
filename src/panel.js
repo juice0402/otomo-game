@@ -96,7 +96,8 @@ OT.Panel = class extends OT.Sheet {
 
     const hour = this.q('[data-k="hour"]');
     const moved = () => { this.showHour(); this.daylight.apply(true); this.clock.render(); if (this.more.presence) this.more.presence.update(false); if (this.onChange) this.onChange(); };
-    hour.addEventListener("input", () => { OT.timeOverride = +hour.value; moved(); });
+    let movedRaf = 0; // つまみを動かしているあいだは1こまに1回だけ（12/9 総点検）
+    hour.addEventListener("input", () => { OT.timeOverride = +hour.value; cancelAnimationFrame(movedRaf); movedRaf = requestAnimationFrame(moved); });
     this.q("[data-now]").addEventListener("click", () => { OT.timeOverride = null; moved(); });
     this.showHour();
     // 季節・天気のためし（src/world.js）：「いま」は日付で決まる季節と天気
@@ -167,9 +168,13 @@ OT.Panel = class extends OT.Sheet {
   async applyWake() {
     if (!("wakeLock" in navigator)) return;
     try {
-      if (OT.settings.wake && !document.hidden && !this.lock) {
-        this.lock = await navigator.wakeLock.request("screen");
-        this.lock.addEventListener("release", () => (this.lock = null));
+      if (OT.settings.wake && !document.hidden && !this.lock && !this.locking) {
+        this.locking = true; // たのんでいるあいだに2回目をたのまない（12/9 総点検：2つ取ると切っても画面が消えなくなった）
+        try {
+          const l = await navigator.wakeLock.request("screen");
+          l.addEventListener("release", () => { if (this.lock === l) this.lock = null; });
+          if (!OT.settings.wake || document.hidden) await l.release(); else this.lock = l; // たのんでいるあいだに切った・裏にした
+        } finally { this.locking = false; }
       } else if (!OT.settings.wake && this.lock) {
         await this.lock.release();
         this.lock = null;

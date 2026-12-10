@@ -101,9 +101,11 @@ OT.Talk = class {
     this.text.textContent = text;
     this.box.hidden = false;
     this.box.style.opacity = "0";
-    OT.tween(0.5, (k) => (this.box.style.opacity = String(k)));
+    if (this.tw) this.tw.cancel(); // 前の字幕の消え方が、新しい字幕を消さないように（12/9 総点検）
+    this.tw = OT.tween(0.5, (k) => (this.box.style.opacity = String(k)));
     this.hideTimer = setTimeout(() => {
-      OT.tween(0.8, (k) => (this.box.style.opacity = String(1 - k)), () => (this.box.hidden = true));
+      if (this.tw) this.tw.cancel();
+      this.tw = OT.tween(0.8, (k) => (this.box.style.opacity = String(1 - k)), () => (this.box.hidden = true));
     }, ms);
   }
   // 自分からのひとこと（頻度は設定）

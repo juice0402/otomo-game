@@ -43,6 +43,39 @@ for c in chars:
         if off > KV_OFF_ROOM_MAX:
             stops.append(f"{c}：strand_day は使えない（KV のうしろが部屋の絵と {off:.0%} ちがう）→ cut の四角で")
 
+# 1b) 浮いた毛のかけら（12/8 しょーくん「切れてたり、ギザギザを無くすことを優先」）：人の層で、人とつながらず 2 点より離れたこい所（0.3 より上）。
+#     hair_from_base の服（hair_base の tidy_mask を通る）は 0 でないと止める・いつもの服は前からあるので ⚠️
+import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
+from scipy import ndimage  # noqa: E402
+
+
+def floating(png):
+    a = np.asarray(Image.open(png).convert("RGBA"))[..., 3] / 255.0
+    lab, k = ndimage.label(a > 0.3, structure=np.ones((3, 3)))
+    if not k:
+        return 0, 0
+    sz = np.bincount(lab.ravel())
+    sz[0] = 0
+    near = ndimage.binary_dilation(np.isin(lab, np.nonzero(sz >= 2000)[0]), iterations=2)
+    far = np.unique(lab[(lab > 0) & ~near])
+    far = [i for i in far if sz[i] >= 3]
+    return len(far), int(sum(sz[i] for i in far))
+
+
+LAY = json.loads((REPO / "art/layers/layers.json").read_text(encoding="utf-8"))["layers"]
+for c in chars:
+    cfg = json.loads((REPO / f"chars/{c}/art.json").read_text(encoding="utf-8"))
+    hb = bool(cfg.get("hair_from_base")) and cfg["hair_from_base"].get("tidy", True)
+    for i, pid in enumerate([cfg["person"]["id"]] + [o["id"] for o in cfg.get("outfits", [])]):
+        if pid not in LAY:
+            continue
+        n, px = floating(REPO / "art/layers" / LAY[pid]["file"])
+        if n and i and hb and cfg["outfits"][i - 1].get("hair_from_base", True):
+            stops.append(f"{pid}：浮いた毛のかけら {n} こ（{px} 点）")
+        elif n:
+            warns.append(f"{pid}：浮いた毛のかけら {n} こ（{px} 点・前から）")
+
 # 2) ビルド
 if not args.no_build:
     r = run(["node", "tools/build.mjs"])
@@ -62,7 +95,9 @@ if base and not same:
 
 
 def orig(root, out, cs, wears=None):
-    cmd = [sys.executable, "tools/check/check_orig.py", "--out", str(out), "--root", str(root), "--chars", ",".join(cs), "--move"]
+    # 12/9 髪と輪郭は動かさない（src/main.js の HEAD_MOTION）＝動きは撮らない
+    moving = "HEAD_MOTION = true" in (REPO / "src/main.js").read_text(encoding="utf-8")
+    cmd = [sys.executable, "tools/check/check_orig.py", "--out", str(out), "--root", str(root), "--chars", ",".join(cs)] + (["--move"] if moving else [])
     if wears:
         cmd += ["--wears=" + ",".join(wears)]
     return subprocess.Popen(cmd, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

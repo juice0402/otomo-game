@@ -1,0 +1,30 @@
+{
+  "name": "ch03-read-winter-closed-4",
+  "kind": "outfit",
+  "char": "ch03",
+  "date": "2026-12-10",
+  "title": "冬の服の表情：目だけ：やさしく全部とじる",
+  "from": "ch03-read-winter-alpha",
+  "from_note": "いまの冬の服の透明の絵（髪・顔・服・手はこのまま）",
+  "refs": [],
+  "asset_id": "CH03_READ_WINTER_CLOSED_4",
+  "change": "目だけ：やさしく全部とじる。目のまわりの髪の毛は1本も動かさず、目の前に描いたまま。目・まぶた（とほほの赤み）以外の点は、いまの絵とまったく同じ。背景は透明のまま",
+  "check": "PNG にアルファ（人の外は 0）／目（とほほの赤み）だけが変わり、髪の毛・まゆ・顔・口・服・位置はいまの絵と同じ（重ねてずれない）",
+  "english": "Edit this image. Change only her eyes and eyelids: both eyes are gently and fully closed, as at the bottom of a calm blink, shown as soft downward-curved upper lash lines with relaxed eyelids. Where the open eye used to be, there is now only smooth skin of the eyelid; leave no trace of the open eye, the iris, the white of the eye, the lower lashes or the outer corner flick of the eyeliner. Copy every other pixel of the image exactly as it is. Above all, every strand and lock of hair that crosses, touches or hangs near the eyes must stay in exactly the same place, with the same shape, width and colour, drawn in front of the eyes; do not redraw, move, add or remove any hair. The face outline, eyebrows, nose, ears, mouth, clothes, hands, anything she holds, the body position and the image size stay exactly the same. The locks of hair that cross in front of her eyes stay solid and fully opaque, the same colour as now, with the eye visible only between them; no white glow, haze or smudge on the hair around the eyes. Above her left eye (on the right side of the image) there is only smooth eyelid skin and one soft crease: no leftover short dark line or eyeliner fragment from the open eye near the lock of hair, and no pink dot near the inner corner of either eye.\n\nOutput it as a PNG file with a real alpha channel (RGBA), exactly like the source image: every pixel that is not part of the character is fully transparent (alpha 0). Do not paint any background colour, white, grey, green or a checkerboard pattern. Keep the hair outline and every lock tip clean, softly anti-aliased against the transparency.",
+  "avoid": "",
+  "fields": {
+    "label": "冬の服の表情 closed（透明）",
+    "background": "本当の透明（PNG の RGBA・人の外はアルファ 0）。この依頼だけ AGENTS.md の緑の例外。市松模様・白・緑をぬらない",
+    "transparency": "あり：本当のアルファチャンネル（RGBA の PNG）。色で描いた背景・市松模様はだめ",
+    "identity": "none",
+    "locked": "目とまぶた（とほほの赤み）以外のすべて（髪の毛1本1本・まゆ・顔・口・服・手・持ち物・位置・大きさ）",
+    "tail": "Keep the same soft, even lighting on the character, with no rim light or glowing edges. Keep the same canvas size, 1536x1024, with nothing moved, so the character lines up exactly with the original image.",
+    "avoid": "a checkerboard pattern; a white, grey, green or any painted background; green or white fringes or a halo around the hair; leftover green pixels; a laptop, a keyboard, a sticker, a mug, a book or any object in front of her; a desk, a chair, a floor or a room; a drop shadow; the body ending in a straight horizontal line; changes to the face, eyes, eyebrows, mouth, expression, hairstyle, clothes, hands or the body shape; thin stray single hairs; broken, interrupted, faded or semi-transparent locks; logos, letters or symbols; ",
+    "check": "顔・目・表情・髪型・服・手・位置・大きさはいまの絵と同じ／ノートパソコンがない／文字・ロゴがない"
+  },
+  "memo": [
+    "12/9 22:31 しょーくん「表情を変えた時に、まだ目尻が髪の毛に残ってたり、髪の位置が少し変わってたりする」→ 服ごとの絵から目だけ変えた絵（ためし ch02-read-spring-closed で髪が動かないのを確かめた）",
+    "12/10 前の絵は左目の目がしらに白目が残った → 元の文のまま描きなおし",
+    "12/10 10:17 前の絵は右目（絵の右）の上、髪の近くに開いた目の短い線が残る・目がしらの近くに赤い点 → 描きなおし"
+  ]
+}

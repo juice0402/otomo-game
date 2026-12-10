@@ -296,7 +296,7 @@ def night_factor(width, tint, anchor=None):
 
 
 def feature_patch(kv, layers, src, id_, regions, M=np.eye(2), t=(0.0, 0.0), keep_hair=None, specks=(), night=None,
-                  tint_regions=(), eye_core=None, sharp=None, fit_skip=None):
+                  tint_regions=(), eye_core=None, sharp=None, fit_skip=None, diff=None, force=None):
     """目・口だけの差分：元の絵を KV の顔の位置にうつして（M, t）、regions（lid_shape の重ね）だけを使う。
     輪郭・髪・耳・鼻は KV のまま。keep_hair を渡すと、その所（KV の髪の束）は KV を上に残す。
     eye_core（目とまつげの所）を渡すと、その外の元の絵の髪の束は使わない（顔がずれた絵の前髪が二重・切れて見えないように）。
@@ -324,6 +324,22 @@ def feature_patch(kv, layers, src, id_, regions, M=np.eye(2), t=(0.0, 0.0), keep
         hair_src = (alpha > 0.001) & (L < skin_l - 45) & (eye_core < 0.5)
         hair_src = ndimage.binary_dilation(ndimage.binary_opening(hair_src, iterations=1), iterations=1)
         alpha *= 1 - np.clip(ndimage.gaussian_filter(hair_src.astype(np.float32), 0.8) * 1.3, 0, 1)
+    if force is not None:  # ここは必ず元の絵（原画の目の線を残さない）
+        alpha = np.maximum(alpha, force)
+    if diff is not None:
+        # 12/9 20:17 しょーくん「髪の毛の部分に残ってることない？」：形（だ円）で切ると、原画の目のまつげのはし・二重の線が
+        #   形の外や髪のすきまに残った・元の絵の肌が原画の細い毛をうすくした → 形をやめ、元の絵と原画が「ちがう所」だけを使う
+        #   （ちがう所＝目・まつげ・描きかわった毛。同じ所は原画のままなので、さかいめが見えない）。diff＝{"zone": 一番大きい所, "thr": 色の差}
+        d = np.abs(rgb - kv).mean(2)
+        zone = diff["zone"]
+        m = (d > diff.get("thr", 20)) & (zone > 0.05)
+        m = ndimage.binary_closing(m, iterations=2)
+        lab, n = ndimage.label(m)
+        if n:
+            sz = ndimage.sum(m, lab, range(1, n + 1))
+            m = np.isin(lab, 1 + np.nonzero(sz >= diff.get("min_px", 12))[0])
+        m = ndimage.binary_fill_holes(ndimage.binary_dilation(m, iterations=diff.get("grow", 2)))
+        alpha = np.clip(ndimage.gaussian_filter(m.astype(np.float32), 1.0) * 1.4, 0, 1) * np.clip(zone * 3, 0, 1)
     if len(tint_regions):
         tr = np.maximum.reduce(list(tint_regions))
         kl = kv.mean(2)

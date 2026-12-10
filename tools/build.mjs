@@ -51,7 +51,9 @@ const scenes = SCENES.map((f) => {
       if (L.optional) return null; // まだ届いていない絵（夜・瞬き）はとばす
       throw new Error(`layers.json に ${L.id} がない（tools/art/make_layers.py を先に）`);
     }
-    const r = { ...L, anchor: meta.anchor, src: asset(`art/web/${L.id}.webp`) };
+    // 服ごとの目の差分は服ごとに1枚にまとめてある（tools/art/own_eyes.py の pack_sheets）：その絵の中の場所を # のあとに（src/bake.js が切りだす）
+    const src = meta.sheet ? asset(`art/web/${meta.sheet[0]}.webp`) + `#${meta.sheet[1]},${meta.sheet[2]}` : asset(`art/web/${L.id}.webp`);
+    const r = { ...L, anchor: meta.anchor, src };
     if (layers[`${L.id}_RIM`] && L.phase !== "night") r.rim = asset(`art/web/${L.id}_RIM.webp`); // 窓の光のふちだけの層（時間で強さと色を変える・src/bake.js）
     if (L.phase !== "night") Object.assign(r, back(L.id)); // ふちどりのうしろ（季節・天気で入れかえる・src/bake.js）
     return r;
@@ -97,13 +99,29 @@ const scenes = SCENES.map((f) => {
     }
     if (!Object.keys(s.face.parts).length) delete s.face;
   }
+  // 服ごとの目（12/10・tools/art/own_eyes.py の <服>_EYE_<気分>）：その服を着ているときは、共通の目の差分のかわりにこれを出す（src/face.js・blink.js）
+  if (s.face && s.outfits) {
+    const MOOD = { look: "lookEyes", soft: "softEyes", shy: "shyEyes", laugh: "laughEyes" };
+    for (const [k, o] of Object.entries(s.outfits.list)) {
+      const own = {};
+      for (const [m, key] of Object.entries(MOOD)) own[key] = part(`${o.id}_EYE_${m.toUpperCase()}`); // ない気分は null＝服の絵の目のまま（こはるの「こっちを見る」は服の絵がもうこっちを見ている）
+      const shut = part(`${o.id}_EYE_CLOSED`);
+      if (!Object.values(own).some(Boolean) && !shut) continue;
+      (s.face.wear = s.face.wear || {})[k] = own;
+      if (shut && s.blink) (s.blink.wear = s.blink.wear || {})[k] = [shut];
+    }
+  }
   // 服（src/wardrobe.js）：絵がまだない服はとばす
   if (s.outfits) {
     for (const [k, o] of Object.entries(s.outfits.list)) {
       const r = part(o.id);
       if (r) s.outfits.list[k] = { ...o, ...r };
       else delete s.outfits.list[k];
+      const low = r && part(`${o.id}_LOW`); // 手と持ち物の行（呼吸しない層・make_layers の breath_line）
+      if (low) s.outfits.list[k].low = low;
     }
+    const baseLow = part(`${s.outfits.on}_LOW`);
+    if (baseLow) s.outfits.low = baseLow;
   }
   return s;
 });
@@ -140,8 +158,18 @@ const css = ["src/style.css", "src/sheet.css"].map((f) => readFileSync(P(f), "ut
   .replace("{{FONT}}", font)
   .replace("{{LOGO_JA}}", asset("art/fonts/shippori-mincho-500-logo.woff2"))
   .replace("{{LOGO_EN}}", asset("art/fonts/eb-garamond-italic-logo.woff2"));
+// 1行まるごとのコメントは index.html に入れない（12/9 総点検：JS の 2 割＝約 58KB。テンプレート文字列の中の行は残す）
+const slim = (src) => {
+  let tpl = false;
+  return src.split("\n").filter((line) => {
+    const t = line.trim();
+    if (!tpl && t.startsWith("//")) return false;
+    if ((line.replace(/\\`/g, "").split("`").length - 1) % 2) tpl = !tpl;
+    return true;
+  }).join("\n");
+};
 const js = [
-  ...JS.map((f) => `// ---- ${f}\n` + readFileSync(P(f), "utf8")),
+  ...JS.map((f) => `// ---- ${f}\n` + slim(readFileSync(P(f), "utf8"))),
   // キャラのデータ（場面・生活・台本＝1人 約85KB）は assets/char-<キャラ>.<hash>.js に分けて、選んだキャラだけ読む（12/5 軽く・src/main.js）
   `// ---- chars（キャラの一覧。データは assets/ の char-*.js）\nOT.CHARS = {${SCENES.map((f, i) => {
     const c = f.split("/")[1], j = (n) => JSON.parse(readFileSync(P(`chars/${c}/${n}.json`), "utf8"));

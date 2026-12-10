@@ -8,7 +8,7 @@
 :root{color-scheme:dark;padding:0!important;--vw:1vw;--vh:1vh;--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--ink:#fbf4ea;--shade:rgba(43,34,29,.86);--edge:rgba(255,248,236,.45);--accent:#c9a27e}
 @font-face{font-family:"OtomoDigits";src:url("{{FONT}}") format("woff2");font-display:swap}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;background:#2b221d;overflow:hidden}
+html,body{height:100%;margin:0;background:#2b221d;overflow:hidden;touch-action:pan-x pan-y}
 body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #app{position:fixed;inset:0;overflow:hidden;background:#2b221d}
 .stage{position:absolute;left:0;top:0;transform-origin:0 0}

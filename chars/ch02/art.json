@@ -331,7 +331,11 @@
         388
       ]
     ],
+    "eye_zone": "eye_zone",
+    "ink_refs": ["CH02_READ_BLINK_03", "CH02_READ_LAUGH_EYES"],
+    "eye_zone_about": "12/9 20:17 しょーくん「髪の毛の部分に残ってることない？」：原画の目の線（上のまつげ・二重の線・目じりのはね）をさがす所。ink_refs（閉じた目の絵）で明るく原画で暗い所を、どの表情でも元の絵でぬりかえる",
     "shapes": {
+      "eye_zone": {"on": "eyes", "pad": 26, "up": 34, "down": 26},
       "eyes_inside": {
         "on": "eyes",
         "pad": 3,
@@ -361,6 +365,19 @@
           14,
           18
         ]
+      },
+      "open_tall": {
+        "on": "eyes",
+        "pad": 6,
+        "up": [
+          26,
+          30
+        ],
+        "down": [
+          14,
+          18
+        ],
+        "about": "12/9 17:18 しょーくん「照れ顔の左側の瞼二重」：伏せた目は、原画の開いた目の二重の線までおおう"
       },
       "mouth": {
         "on": "mouth",
@@ -407,13 +424,17 @@
     "parts": [
       {
         "id": "CH02_READ_BLINK_02",
+        "fit": "around",
         "src": "ch02-read-blink-02",
-        "shape": "blink"
+        "shape": "blink",
+        "keep_hair": false
       },
       {
         "id": "CH02_READ_BLINK_03",
+        "fit": "around",
         "src": "ch02-read-blink-03",
         "shape": "blink",
+        "keep_hair": false,
         "specks": [
           [
             766,
@@ -510,9 +531,11 @@
       },
       {
         "id": "CH02_READ_SHY_EYES",
-        "src": "ch02-read-shy",
+        "keep_hair": false,
+        "fit": "around",
+        "src": "ch02-read-shy-2",
         "shape": [
-          "open",
+          "open_tall",
           "cheeks"
         ],
         "eye_core": "lashes",
@@ -541,7 +564,7 @@
       },
       {
         "id": "CH02_READ_SHY_MOUTH",
-        "src": "ch02-read-shy",
+        "src": "ch02-read-shy-2",
         "shape": "mouth",
         "shift": [
           1.5,
@@ -591,10 +614,14 @@
       }
     ]
   },
-  "hair_from_base": {"hue": 45.5, "lmax": 62, "hmax": 60, "room": true, "reach": 24, "body_gap": 4, "ramp": 8},
+  "hair_from_base": {"hue": 45.5, "lmax": 62, "hmax": 60, "room": true, "reach": 24, "body_gap": 4, "ramp": 8, "part": "ch02-read-hair-2", "whole": "ch02-read-hair-2"},
+  "breath_line": 515,
   "outfits": [
+    {"id": "CH02_READ_SPRING", "single": "ch02-read-spring-alpha", "expr": {"closed": "ch02-read-spring-closed", "soft": "ch02-read-spring-soft", "shy": "ch02-read-spring-shy-3", "laugh": "ch02-read-spring-laugh-2"}, "src": "ch02-read-base", "below": 440, "band": 55, "keep_face": 436, "strands": true, "unmix": {"boxes": [{"rows": [330, 520], "x": [600, 800]}, {"rows": [385, 452], "x": [866, 942]}], "neckline": false}, "alpha": true},
     {
       "id": "CH02_READ_ROOMWEAR",
+      "single": "ch02-read-bath-alpha-3", "expr": {"closed": "ch02-read-roomwear-closed", "soft": "ch02-read-roomwear-soft", "shy": "ch02-read-roomwear-shy-4", "laugh": "ch02-read-roomwear-laugh"},
+      "alpha": true,
       "src": "ch02-read-roomwear",
       "below": 440,
       "band": 55,
@@ -608,51 +635,10 @@
         "neckline": false
       }
     },
-    {
-      "id": "CH02_READ_SUMMER",
-      "src": "ch02-read-summer",
-      "below": 440,
-      "band": 55,
-      "keep_face": 436,
-      "strands": true,
-      "unmix": {
-        "boxes": [
-          {"rows": [330, 520], "x": [600, 800]},
-          {"rows": [385, 452], "x": [866, 942]}
-        ],
-        "neckline": false
-      }
-    },
-    {
-      "id": "CH02_READ_AUTUMN",
-      "src": "ch02-read-autumn",
-      "below": 440,
-      "band": 55,
-      "keep_face": 436,
-      "strands": true,
-      "unmix": {
-        "boxes": [
-          {"rows": [330, 520], "x": [600, 800]},
-          {"rows": [385, 452], "x": [866, 942]}
-        ],
-        "neckline": false
-      }
-    },
-    {
-      "id": "CH02_READ_WINTER",
-      "src": "ch02-read-winter",
-      "below": 440,
-      "band": 55,
-      "keep_face": 436,
-      "strands": true,
-      "unmix": {
-        "boxes": [
-          {"rows": [330, 520], "x": [600, 800]},
-          {"rows": [385, 452], "x": [866, 942]}
-        ],
-        "neckline": false
-      }
-    }
+    {"id": "CH02_READ_SUMMER", "single": "ch02-read-summer-alpha", "expr": {"closed": "ch02-read-summer-closed", "soft": "ch02-read-summer-soft", "shy": "ch02-read-summer-shy", "laugh": "ch02-read-summer-laugh"}, "src": "ch02-read-summer", "below": 440, "band": 55, "keep_face": 436, "strands": true, "unmix": {"boxes": [{"rows": [330, 520], "x": [600, 800]}, {"rows": [385, 452], "x": [866, 942]}], "neckline": false}, "alpha": true},
+    {"id": "CH02_READ_AUTUMN", "single": "ch02-read-autumn-alpha", "expr": {"closed": "ch02-read-autumn-closed-2", "soft": "ch02-read-autumn-soft-3", "shy": "ch02-read-autumn-shy", "laugh": "ch02-read-autumn-laugh-3"}, "expr_fix": {"laugh": [{"op": "smooth", "box": [836, 296, 866, 303]}, {"op": "smooth", "box": [882, 296, 886, 301], "tol": 70}, {"op": "base", "box": [791, 313, 806, 326]}]}, "src": "ch02-read-autumn", "below": 440, "band": 55, "keep_face": 436, "strands": true, "unmix": {"boxes": [{"rows": [330, 520], "x": [600, 800]}, {"rows": [385, 452], "x": [866, 942]}], "neckline": false}, "alpha": true},
+    {"id": "CH02_READ_WINTER", "single": "ch02-read-winter-alpha", "expr": {"closed": "ch02-read-winter-closed", "soft": "ch02-read-winter-soft-2", "shy": "ch02-read-winter-shy-3", "laugh": "ch02-read-winter-laugh-3"}, "src": "ch02-read-winter", "below": 440, "band": 55, "keep_face": 436, "strands": true, "unmix": {"boxes": [{"rows": [330, 520], "x": [600, 800]}, {"rows": [385, 452], "x": [866, 942]}], "neckline": false}, "alpha": true},
+    {"id": "CH02_READ_HOLIDAY", "src": "ch02-read-holiday", "single": "ch02-read-holiday-alpha", "expr": {"closed": "ch02-read-holiday-closed-3", "soft": "ch02-read-holiday-soft", "shy": "ch02-read-holiday-shy", "laugh": "ch02-read-holiday-laugh-2"}, "below": 440, "band": 55, "keep_face": 436, "alpha": true}
   ],
   "motion": {
     "about": "顔・髪・首の動きの地図（tools/art/make_person_flex.py → src/motion.js）",

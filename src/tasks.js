@@ -9,7 +9,7 @@ const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); retur
 OT.Tasks = class {
   constructor() {
     this.list = [];
-    try { this.list = JSON.parse(localStorage.getItem(TASKS_KEY) || "[]"); } catch (e) { /* 何もしない */ }
+    try { const v = JSON.parse(localStorage.getItem(TASKS_KEY) || "[]"); this.list = Array.isArray(v) ? v.filter((t) => t && t.id) : []; } catch (e) { /* 何もしない */ }
     this.hooks = []; // (how, task) how＝"soon"・"done"・"all_done"・"change"
     this.carry();
     this.timer = 0;
@@ -76,6 +76,7 @@ OT.Tasks = class {
   // 予定の時刻になったら1回だけ知らせる（開いたときに過ぎていたら、30分以内のものだけ）
   check(first) {
     if (OT.CHECK) return;
+    if (this.day !== OT.isoDay()) { this.day = OT.isoDay(); this.carry(); } // 開いたまま日がかわったときも（12/9 総点検）
     const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), today = OT.isoDay(now);
     let changed = false;
     for (const t of this.list) {

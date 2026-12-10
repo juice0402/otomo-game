@@ -62,6 +62,7 @@ OT.fxFps = () => (OT.settings.calm ? 12 : 24);
 OT.tweens = [];
 OT.tween = (sec, fn, done) => {
   const tw = { t: 0, d: Math.max(0.001, sec), fn, done };
+  tw.cancel = () => { tw.fn = () => {}; tw.done = null; }; // 止める（あとから done が走らない・12/9 総点検）
   OT.tweens.push(tw);
   if (document.hidden) OT.stepTweens(1e9);
   return tw;
@@ -83,10 +84,12 @@ OT.CHECK = /[?&]check\b/.test(location.search); // 点検（tools/check）：は
 OT.painted = new Promise((ok) => (OT.markPainted = ok));
 OT.afterPaint = (f) => (OT.CHECK ? f() : OT.painted.then(f)); // 点検はすぐ（撮りくらべるため）
 
+// 2本指で画面が大きくならないように（iOS Safari は viewport の user-scalable を見ないため・12/9 総点検）
+document.addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("visibilitychange", () => {
   const hidden = document.hidden;
   document.documentElement.classList.toggle("is-hidden", hidden);
   if (hidden) OT.stepTweens(1e9);
   OT.loops.forEach((l) => (hidden ? l.stop() : l.start()));
-  OT.visHooks.forEach((f) => f(hidden));
+  OT.visHooks.forEach((f) => { try { f(hidden); } catch (e) { console.error(e); } }); // 1つがこけても、ほかは動かす（12/9 総点検）
 });

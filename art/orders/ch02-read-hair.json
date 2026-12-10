@@ -1,0 +1,28 @@
+{
+  "name": "ch02-read-hair",
+  "kind": "outfit",
+  "char": "ch02",
+  "date": "2026-12-08",
+  "title": "こはる・描く：髪だけのパーツ（ほかは緑・毛束は切れない・毛先はまとまった束）",
+  "from": "ch02-read-base",
+  "from_note": "承認済みの基準ポーズ（この絵の髪だけを残す）",
+  "refs": [],
+  "asset_id": "CH02_READ_HAIR",
+  "change": "髪だけを残し、顔・耳・首・体・パーカー・フード・ひも・Tシャツ・手・本は全部緑にする。毛束は頭から毛先までつながった形に描きなおし、毛先はまとまった束でとがらせる（原画どおりでなくてよい・切れやギザギザがないことがいちばん）",
+  "fields": {
+    "label": "髪だけ（ほかは緑）",
+    "asset_type": "キャラクター（髪のパーツ・どの服の上にものせる）",
+    "identity": "none",
+    "base_pose": "基準ポーズの髪のまま（位置と大きさ）",
+    "locked": "髪の位置・大きさ・色・形のあらまし",
+    "check": "髪のほか（顔・目・耳・首・肌・体・パーカー・フード・ひも・Tシャツ・手・本）は全部緑／毛束は頭から毛先までとちゅうで切れない・うすくならない／毛先はまとまった束でとがる・はみ出した細い1本毛やうすいもやがない／髪の位置と大きさは元の絵とほぼ同じ／髪のふちに光るふちや緑のにじみがない",
+    "tail": "Keep the hair in the same position and at the same size as in this image, with the same hair colour. Keep the background and every area that is not hair flat solid pure green (#00FF00), with no shadows, gradients or texture on the green. Same size 1536x1024, nothing moved.",
+    "avoid": "any face, eyes, skin, ears, neck, body, clothing, hood, drawstrings, hands or book left in the image; new hair invented where the face or neck was; thin stray single hairs; flyaway wisps; broken, interrupted, faded or semi-transparent locks; blurry or smudged hair edges; rim light or glowing edges on the hair; "
+  },
+  "english": "Edit this image. Turn it into a hair-only layer of the same girl: keep only her hair, and make everything that is not hair flat solid pure green (#00FF00), including her face, eyes, ears, neck, skin, body, the terracotta hoodie with its hood and white drawstrings, the white T-shirt, her hands and the book. Keep her hairstyle, hair colour, position and size as in this image: the bangs, the hair on top of her head, the hair gathered at the back, and the long side locks that hang down beside her face, beside her neck and onto her shoulders on both sides. Where her face, neck, hood and clothes used to be, leave flat green; do not invent new hair there. Redraw every lock so that it is clean and unbroken: each lock is one continuous, solid shape from the head all the way down to its tip, with no gaps, breaks, missing pieces or faded parts along its length, including the long locks that used to lie in front of the hood. Each lock ends in a clean, softly tapered point made of a few gathered strands, with a crisp, smooth edge against the green. No single thin stray hairs, no flyaway strands, no loose wisps floating away from the locks, and no blurry, smudged or semi-transparent hair edges.",
+  "avoid": "",
+  "memo": [
+    "12/8 しょーくん「完璧に原画通りじゃなくても全然OK」「切れてたりギザギザを無くすことを優先」「Codexに頼んでしっかり直して」：いつもの服でない服で、原画ではフードの前にあった毛束が、あごの下と首の横で切れて見える（コードでは原画の毛とフードの色を分けられない）→ 髪だけのパーツを作り、ほかの服の上にのせる",
+    "合格なら、しおりも同じ頼み方で（ボブの毛先の下の灰色のすじ）"
+  ]
+}

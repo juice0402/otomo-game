@@ -1,0 +1,22 @@
+{
+  "about": "こはるの表情（しおりと同じ7つ・12/3 夜）。元の絵は人だけの基準ポーズ（docs/recipe.md の expression）",
+  "name": "ch02-read-shy-2",
+  "kind": "expression",
+  "char": "ch02",
+  "date": "2026-12-03",
+  "title": "こはる・表情の描きなおし：照れ（目はやさしく下へ・黒目は目の真ん中に）",
+  "from": "ch02-read-base",
+  "from_note": "こはるの人だけの基準ポーズ",
+  "refs": [
+    [
+      "ch02_ref",
+      "承認済みの設定画のこはるの列"
+    ]
+  ],
+  "asset_id": "CH02_READ_SHY_2",
+  "change": "目と頬と口：目はやさしく下を見る（黒目は目の真ん中のまま・横の目じりにはよせない・まぶたを少し下げる）・はにかんだ口・うすい頬の赤み",
+  "english": "Edit this image. Change only her eyes, her cheeks and her mouth. Her eyes look gently downward, as if she has just met the viewer's eyes and become a little shy: lower her upper eyelids a little and move both irises slightly down, keeping each iris near the middle of its eye, fully visible and round, with the same size and shape as now. Do not move the irises sideways and do not push them into the corners of the eyes. Keep each upper eyelash line a single clean line, with no doubled lashes. Her mouth forms a small, bashful, closed-lip smile. Add a light, natural pink blush on her cheeks, softly blended, with no lines or hatching. A quiet, subtle expression, not exaggerated. Keep everything else exactly the same: face shape, eye position and size, eyebrow shape, nose, head angle, hair, hoodie, hands, stylus, tablet and the green background.",
+  "memo": [
+    "12/9 16:52 しょーくん「目がえぐい方向むいちゃってる」：前の照れ（ch02-read-shy）は黒目が横の目じりまでよっていて、ゲームの中で不自然に見えた → 黒目は真ん中のまま、やさしく下を見る"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "ch02-read-winter-shy-2",
+  "kind": "outfit",
+  "char": "ch02",
+  "date": "2026-12-10",
+  "title": "冬のニットの表情：目とほほ：やさしく下を見る（黒目は真ん中のまま少し下・まぶたを少し下げる）・うすい頬の赤み・口は変えない",
+  "from": "ch02-read-winter-alpha",
+  "from_note": "いまの冬のニットの透明の絵（髪・顔・服・手はこのまま）",
+  "refs": [],
+  "asset_id": "CH02_READ_WINTER_SHY_2",
+  "change": "目とほほ：やさしく下を見る（黒目は真ん中のまま少し下・まぶたを少し下げる）・うすい頬の赤み・口は変えない。目のまわりの髪の毛は1本も動かさず、目の前に描いたまま。目・まぶた（とほほの赤み）以外の点は、いまの絵とまったく同じ。背景は透明のまま",
+  "check": "PNG にアルファ（人の外は 0）／目（とほほの赤み）だけが変わり、髪の毛・まゆ・顔・口・服・位置はいまの絵と同じ（重ねてずれない）",
+  "english": "Edit this image. Change only her eyes and add a light blush: her eyes look gently downward, as if she has just met the viewer's eyes and become a little shy. Lower her upper eyelids a little and move both irises slightly down, keeping each iris near the middle of its eye, round and partly visible, with the same colour. Do not move the irises sideways and do not push them into the corners of the eyes. Keep each upper lash line a single clean line, with no doubled lashes. Add a very faint, natural pink blush on her cheeks, softly blended, with no lines or hatching. Do not change her mouth. Copy every other pixel of the image exactly as it is. Above all, every strand and lock of hair that crosses, touches or hangs near the eyes must stay in exactly the same place, with the same shape, width and colour, drawn in front of the eyes; do not redraw, move, add or remove any hair. The face outline, eyebrows, nose, ears, mouth, clothes, hands, anything she holds, the body position and the image size stay exactly the same. The locks of hair that cross in front of her eyes stay solid and fully opaque, the same colour as now, with the eye visible only between them; no white glow, haze or smudge on the hair around the eyes. At the outer corner of her left eye (on the right side of the image), where the eyeliner wing meets the lock of hair, there is only skin and the eyeliner: no leftover white of the old eye, no white dot or speck.\n\nOutput it as a PNG file with a real alpha channel (RGBA), exactly like the source image: every pixel that is not part of the character is fully transparent (alpha 0). Do not paint any background colour, white, grey, green or a checkerboard pattern. Keep the hair outline and every lock tip clean, softly anti-aliased against the transparency.",
+  "avoid": "",
+  "fields": {
+    "label": "冬のニットの表情 shy（透明）",
+    "background": "本当の透明（PNG の RGBA・人の外はアルファ 0）。この依頼だけ AGENTS.md の緑の例外。市松模様・白・緑をぬらない",
+    "transparency": "あり：本当のアルファチャンネル（RGBA の PNG）。色で描いた背景・市松模様はだめ",
+    "identity": "none",
+    "locked": "目とまぶた（とほほの赤み）以外のすべて（髪の毛1本1本・まゆ・顔・口・服・手・持ち物・位置・大きさ）",
+    "tail": "Keep the same soft, even lighting on the character, with no rim light or glowing edges. Keep the same canvas size, 1536x1024, with nothing moved, so the character lines up exactly with the original image.",
+    "avoid": "a checkerboard pattern; a white, grey, green or any painted background; green or white fringes or a halo around the hair; leftover green pixels; a pen tablet, a board, a stand, a laptop, a book or any object in front of her; a desk, a chair, a floor or a room; a drop shadow; the body ending in a straight horizontal line; changes to the face, eyes, eyebrows, mouth, expression, hairstyle, clothes, hands or the body shape; thin stray single hairs; broken, interrupted, faded or semi-transparent locks; logos, letters or symbols; ",
+    "check": "顔・目・表情・髪型・服・手・位置・大きさはいまの絵と同じ／ペンタブがない（台・影も）／文字・ロゴがない"
+  },
+  "memo": [
+    "12/9 22:31 しょーくん「表情を変えた時に、まだ目尻が髪の毛に残ってたり、髪の位置が少し変わってたりする」→ 服ごとの絵から目だけ変えた絵（ためし ch02-read-spring-closed で髪が動かないのを確かめた）",
+    "12/10 11:50 前の絵は右目（絵の右）の目じり、髪のそばに前の白目の白い点が残った → 描きなおし"
+  ]
+}

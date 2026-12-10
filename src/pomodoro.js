@@ -65,13 +65,17 @@ OT.Pomodoro = class {
     r.end += this.len(r.phase);
     this.save();
     if (!quiet) this.emit(how);
+    return how;
   }
   wake() {
     clearInterval(this.timer);
     if (!this.run) return this.render();
     if (this.run.left == null) {
       // 裏にいたあいだ・閉じていたあいだに過ぎた区切りは、だまって進める（鈴とセリフなし）
-      for (let i = 0; i < 500 && Date.now() >= this.run.end; i++) this.step(true);
+      // 裏にいたあいだに終えた集中は、はじめの1回だけ数える（親密度・思い出。鈴とセリフなし・12/9 総点検。あとは自動で進んだだけなので数えない）
+      let counted = false;
+      for (let i = 0; i < 500 && Date.now() >= this.run.end; i++) if (this.step(true) === "focus_end" && !counted) { counted = true; this.emit("focus_end_quiet"); }
+      if (Date.now() >= this.run.end) this.run.end = Date.now() + this.len(this.run.phase); // とても長くあいたとき：毎秒鳴りつづけないように（12/9 総点検）
     }
     this.render();
     this.timer = setInterval(() => this.tick(), 1000);

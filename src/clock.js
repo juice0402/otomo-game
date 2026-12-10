@@ -5,6 +5,7 @@ OT.Clock = class {
     this.time = OT.el("div", "clock-time", this.el);
     this.date = OT.el("div", "clock-date", this.el);
     this.timer = 0;
+    OT.visHooks.push((hidden) => (hidden ? clearTimeout(this.timer) : this.start())); // スリープから戻ったらすぐ今の時刻に（12/9 総点検）
   }
   render() {
     const d = new Date();

@@ -69,14 +69,17 @@ OT.Bake = class {
     return new Promise((ok) => {
       const img = new Image();
       img.decoding = "async";
-      const draw = () => {
+      // 「絵#x,y」＝何枚かをまとめた絵の中の場所（服ごとの目の差分・12/10 tools/art/own_eyes.py）
+      const hm = /#(\d+),(\d+)$/.exec(src), off = hm ? [+hm[1], +hm[2]] : [0, 0];
+      const draw = () => { try { draw0(); } catch (e) { ok(null); } }; // 12/9 総点検：ここで落ちると読み終わらず、焼くのが止まったままになった
+      const draw0 = () => {
         const c = this.scratch || (this.scratch = document.createElement("canvas"));
         c.width = it.iw; c.height = it.ih;
         const g = c.getContext("2d", { willReadFrequently: true });
         g.clearRect(0, 0, it.iw, it.ih);
         if (it.glass) g.drawImage(img, 0, 0, it.iw, it.ih); // 窓の外は小さく書き出してある → 大きさを戻す
-        else g.drawImage(img, 0, 0);
-        try { ok(g.getImageData(it.sx, it.sy, it.w, it.h).data); } catch (e) { it.fallback = img; ok(null); } // file:// などで読めないときは色なしで出す
+        else g.drawImage(img, -off[0], -off[1]);
+        try { ok(g.getImageData(it.sx, it.sy, it.w, it.h).data); } catch (e) { it.fallback = img; it.fallOff = off; ok(null); } // file:// などで読めないときは色なしで出す
       };
       const fail = () => ok(null), wait = () => { img.onload = draw; img.onerror = fail; };
       img.src = src;
@@ -110,9 +113,11 @@ OT.Bake = class {
             it[k] = k === "bk" || k === "bkn" ? this.sparse(it, d) : d;
             if (k === "day" || k === "cl") it.clg = this.gainOf(it);
             if (k === "day" && d && !it.out) it.out = it.ctx.createImageData(it.w, it.h);
-            if (k === "day" && !d && it.fallback) it.ctx.drawImage(it.fallback, -it.sx, -it.sy);
+            if (k === "day" && !d && it.fallback) it.ctx.drawImage(it.fallback, -it.sx - it.fallOff[0], -it.sy - it.fallOff[1]);
             it.sig++;
           }
+          if (!d && !it.fallback && it.urls[k] === url && (it.retry = (it.retry || 0) + 1) <= 3) // 読めなかった（ネットが切れた）ら、少しして読みなおす（3回まで・12/9 総点検）
+            setTimeout(() => { if (it.urls[k] === url && !it[k] && !it.lazy) { it.urls[k] = null; this.fill(); } }, 20000 * it.retry);
           if (!it.pend && !it.day) this.flush(it); // 読めなかった層は待たせない
           this.kick();
         });
@@ -171,7 +176,7 @@ OT.Bake = class {
     let i = 0, y = 0;
     const budget = this.painted ? 8 : 40; // はじめて出すまでは大きく区切る（まだ何も動いていない）
     const step = () => {
-      if (this.want.key !== key || todo.some((it, j) => this.keyOf(it) !== keys[j])) { this.busy = false; return this.kick(); } // とちゅうで色や絵が変わったら、やりなおす
+      if (this.want.key !== key || todo.some((it, j) => it.lazy || !it.day || !it.out || this.keyOf(it) !== keys[j])) { this.busy = false; return this.kick(); } // とちゅうで色や絵が変わった・着がえて捨てた（drop）ら、やりなおす
       const t0 = performance.now();
       try {
         while (i < todo.length && performance.now() - t0 < budget) {

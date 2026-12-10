@@ -34,9 +34,14 @@ OT.start = () => {
   let gaze = null; // 自分からこっちを見る（下で、色を決めてから作る）
   // 服（夜の部屋着・季節の服・好みの服。src/wardrobe.js）。絵を読む前に重ねる
   const wardrobe = scene.outfits && Object.keys(scene.outfits.list).length ? new OT.Wardrobe(st, scene.outfits) : null;
+  if (wardrobe && face) wardrobe.hooks.push((k) => face.prepare(k));
+  if (wardrobe && blink) wardrobe.hooks.push((k) => blink.prepare(k, st.bake));
   // 顔・髪・首の動き（src/motion.js）：服・顔の差分を重ねたあとに作る。点検（?check）では止める（同じ所で撮りくらべるため・OT.motionOff）
-  if (scene.motion) OT.pose = new OT.Pose(scene.motion.pose); // しぐさ（src/pose.js）：頭の動きが出ているときだけ
-  const motion = scene.motion ? new OT.Motion(st, scene.motion, wardrobe) : null;
+  // 12/9 しょーくん「髪の毛や輪郭は動かすのをあきらめて服別に1枚絵にしよ」：首のかたむき・髪のゆれ・しぐさ（頭の上下）は止める。
+  // 動くのは目と口（まばたき・目線・表情）と呼吸だけ。もどすときは HEAD_MOTION を true に
+  const HEAD_MOTION = false;
+  if (scene.motion && HEAD_MOTION) OT.pose = new OT.Pose(scene.motion.pose); // しぐさ（src/pose.js）：頭の動きが出ているときだけ
+  const motion = scene.motion && HEAD_MOTION ? new OT.Motion(st, scene.motion, wardrobe) : null;
   if (OT.CHECK) OT.motionOff = true;
 
   // 生活のしん：生活リズム → いる・いない → セリフ・音・ポモドーロ・タスク（中身はデータ OT.LIFE と OT.LINES）
@@ -83,7 +88,7 @@ OT.start = () => {
   pomo.hooks.push((how) => {
     if (how === "tick") return;
     if (how === "focus_end" || how === "break_end") sound.chime();
-    if (how === "focus_end") { bond.gain("focus"); memory.focus(); }
+    if (how === "focus_end" || how === "focus_end_quiet") { bond.gain("focus"); memory.focus(); }
     presence.update(false);
     if (how === "start") talk.say("focus_start");
     if ((how === "focus_end" || how === "break_end") && presence.present && !(presence.cur && presence.cur.away)) { // 出かけるときは、そのひとことだけ
@@ -121,7 +126,11 @@ OT.start = () => {
 
   OT.onFit = (view) => fx.forEach((f) => f.resize(view.scale));
   st.fit();
-  window.addEventListener("resize", () => st.fit());
+  // 大きさが変わったら1こまにまとめて合わせる。回したあとは iOS の大きさが遅れて変わるので、少しあとにもう一度（12/9 総点検）
+  let fitRaf = 0;
+  const refit = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => st.fit()); };
+  window.addEventListener("resize", refit);
+  window.addEventListener("orientationchange", () => { refit(); setTimeout(refit, 250); });
   daylight.start();
   clock.start();
   pomo.wake();
