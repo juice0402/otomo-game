@@ -46,7 +46,7 @@ def dashes(rgb, zone, v, cut, max_px, pale=False):
     band = (v > -cut) & (v < -5)
     edge = ndimage.binary_dilation(~zone, iterations=1)
 
-    def small(mask):
+    def small(mask, on_skin=0.0):
         lab, n = ndimage.label(mask, structure=np.ones((3, 3)))
         if not n:
             return np.zeros(L.shape, bool)
@@ -54,13 +54,21 @@ def dashes(rgb, zone, v, cut, max_px, pale=False):
         touch = np.zeros(n + 1, bool); touch[np.unique(lab[edge & (lab > 0)])] = True
         inband = ndimage.sum(band, lab, np.arange(n + 1)) >= sz * 0.9  # ほとんど全部が目の上の帯の中
         keep = (sz <= max_px) & ~touch & inband
+        if on_skin:
+            # まわり（2 点の輪）が肌の明るさの物だけ（12/10：しおりの部屋着で、毛束の明るい所〔髪のつや〕を肌でうめて毛束に穴があいた）
+            grown = ndimage.grey_dilation(lab, size=(5, 5)) * (lab == 0)
+            ring_n = np.bincount(grown.ravel(), minlength=n + 1)
+            ring_sk = np.bincount(grown.ravel(), weights=(L > loc - 25).ravel().astype(np.float64), minlength=n + 1)
+            keep = keep & (ring_sk >= ring_n * on_skin)
         keep[0] = False
         return np.isin(lab, np.nonzero(keep)[0])
 
     out = small(dark)
     if pale:  # 暗い線とは別に数える（白いすじが髪の毛にふれていると、髪とつながって外された）
         s = rgb[..., 0] - rgb[..., 2]
-        out = out | small(zone & (L > 140) & (s < G(np.where(skin, s, 0)) / wsk - 25))
+        locs = G(np.where(skin, s, 0)) / wsk
+        # 白いすじ（赤みがずっとうすい）と、そのふちの灰色の線（少し暗くて赤みがうすい＝白いすじを消したあとに残った）
+        out = out | small(zone & (L > 140) & ((s < locs - 25) | ((L < loc - 8) & (s < locs - 12))), on_skin=0.7)
     return out
 
 
