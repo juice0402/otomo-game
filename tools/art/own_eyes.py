@@ -33,11 +33,53 @@ def face_shapes(F, shape, name):
             for i, c in enumerate(eyes)]
 
 
+def dashes(rgb, zone, v, cut, max_px):
+    """目の上（v が −cut〜−5）の、はなれた小さな暗い線・点（max_px 点まで）。髪の毛（目のまわりの外までつづく物・大きい物）は入れない"""
+    L = rgb.mean(2)
+    skin = zone & (L > 170)
+    loc = ndimage.gaussian_filter(np.where(skin, L, 0), 6) / np.maximum(ndimage.gaussian_filter(skin.astype(np.float32), 6), 1e-3)
+    dark = zone & (L < loc - 20)
+    band = (v > -cut) & (v < -5)
+    lab, n = ndimage.label(dark, structure=np.ones((3, 3)))
+    out = np.zeros(L.shape, bool)
+    if not n:
+        return out
+    sz = np.bincount(lab.ravel())
+    edge = ndimage.binary_dilation(~zone, iterations=1)
+    touch = np.zeros(n + 1, bool); touch[np.unique(lab[edge & (lab > 0)])] = True
+    inband = ndimage.sum(band, lab, np.arange(n + 1)) >= sz * 0.9  # ほとんど全部が目の上の帯の中
+    keep = (sz <= max_px) & ~touch & inband
+    keep[0] = False
+    return np.isin(lab, np.nonzero(keep)[0])
+
+
+def fill_skin(rgb, mask, zone):
+    """mask の所を、まわりの肌の色（ぼかした平均）でうめる"""
+    L = rgb.mean(2)
+    good = zone & ~ndimage.binary_dilation(mask, iterations=2) & (L > 160)
+    w = ndimage.gaussian_filter(good.astype(np.float32), 4)
+    col = np.stack([ndimage.gaussian_filter(rgb[..., c] * good, 4) for c in range(3)], -1) / np.maximum(w, 1e-3)[..., None]
+    m = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(mask, iterations=1).astype(np.float32), 0.8) * 1.5, 0, 1)[..., None]
+    return rgb * (1 - m) + col * m
+
+
 def own_eyes(O, rgba, fld, zw, skinish, ez, F, shape, layers, night):
     """O＝art.json の服・rgba＝服の透明の絵（そのまま）・fld と zw＝服の色の比（服の層＝絵×exp(fld×zw)）・ez＝目のまわりと頬
     表情の絵は、目のまわりの肌（閉じたまぶたなど・服の絵では目だった所）にも比をかける（12/10：かけないと、まぶたが白っぽいしみに見えた）"""
     zone = ndimage.binary_dilation(ez, iterations=4)
     cheeks = np.maximum.reduce(face_shapes(F, shape, "cheeks")) > 0.05
+    # 12/10 8:00 しょーくん「表情変えたら、眉毛が二重になってたり、段がズレてたりする」：Codex が表情の絵で眉も少し動かしていて、
+    #   差分が眉の一部だけをぬった → 眉は服の絵のまま（目じりと目がしらを結ぶ線から brow_cut 点より上は差分に入れない・4 点でぼかす）
+    yy, xx = np.mgrid[0:shape[0], 0:shape[1]].astype(np.float32)
+    eyes = [F["eyes"]["left"], F["eyes"]["right"]]
+    mids = [((a[0] + b[0]) / 2) for a, b in eyes]
+    near = np.argmin(np.stack([np.abs(xx - m) for m in mids]), 0)
+    v = np.zeros(shape, np.float32)
+    for i, ((x0, y0), (x1, y1)) in enumerate(eyes):
+        ang = np.arctan2(y1 - y0, x1 - x0); cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        vi = -(xx - cx) * np.sin(ang) + (yy - cy) * np.cos(ang)  # 線より上がマイナス
+        v = np.where(near == i, vi, v)
+    below = np.clip((v + F.get("brow_cut", 24)) / 4.0, 0, 1)
     for mood, name in O["expr"].items():
         e = np.asarray(Image.open(SRC / f"{name}.png").convert("RGBA")).astype(np.float32)
         if e.shape != rgba.shape:
@@ -49,18 +91,46 @@ def own_eyes(O, rgba, fld, zw, skinish, ez, F, shape, layers, night):
         if n:
             sz = np.bincount(lab.ravel()); sz[0] = 0
             m = np.isin(lab, np.nonzero(sz >= 15)[0])
+        # 12/10 しょーくん「段がズレてたり」：服の絵の二重の線（うすい線）は、表情の絵で消えていても、ちがいが小さくて差分に入らず残った
+        #   → 目の上の帯（眉より下）の肌の所は、小さなちがい（8 より上）も入れる（髪の毛のような こい所は入れない）
+        Lb = rgba[..., :3].mean(2)
+        skb = zone & (Lb > 170)
+        locb = ndimage.gaussian_filter(np.where(skb, Lb, 0), 6) / np.maximum(ndimage.gaussian_filter(skb.astype(np.float32), 6), 1e-3)
+        lidz = np.maximum.reduce([lid_shape(shape, c, 6, F.get("brow_cut", 24), 6) for c in eyes]) > 0.05  # 目のすぐ上（眉より下）だけ
+        low = (ndimage.gaussian_filter(d, 0.7) > 8) & lidz & (Lb > locb - 32) & (e[..., :3].mean(2) > locb - 32)  # 髪の毛（こい所）は入れない
+        m = m | low
         m = ndimage.binary_fill_holes(ndimage.binary_closing(m, iterations=2))
         m = ndimage.binary_dilation(m, iterations=3) & zone
         a = np.clip(ndimage.gaussian_filter(m.astype(np.float32), 1.0) * 1.5, 0, 1)
-        # 頬の赤み（色がうすく変わる所）：ぼかしたちがいで
-        ds = ndimage.gaussian_filter(np.abs(e[..., :3] - rgba[..., :3]).mean(2), 3.0)
-        blush = (ds > 3.0) & cheeks & zone
-        if blush.any():
-            a = np.maximum(a, np.clip(ndimage.gaussian_filter(blush.astype(np.float32), 3.0) * 1.5, 0, 1))
-        a = a * (rgba[..., 3] > 250) * (e[..., 3] > 250)  # 人の中だけ
-        er = e[..., :3]
+        er = e[..., :3].copy()
+        # 12/10 8:00 しょーくん「段がズレてたり」：目を閉じた・細めた絵の目の上に、開いた目の二重の線のかけら（短い線・点）が残っていた
+        #   → 目の上（眉より下）の、はなれた小さな暗い線は、まわりの肌の色でうめる（髪の毛＝大きい・目のまわりの外とつながる物は残す）
+        fix = dashes(er, zone, v, F.get("brow_cut", 24), 150 if mood in ("closed", "laugh") else 40) if mood in ("closed", "laugh", "shy") else np.zeros(v.shape, bool)
+        if fix.any():
+            er = fill_skin(er, fix, zone)
+            a = np.maximum(a, np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(fix, iterations=2).astype(np.float32), 1.0) * 1.5, 0, 1))
+            print(f"  {mood}：目の上の線のかけら {int(fix.sum())} 点を肌に")
+        inside = (rgba[..., 3] > 250) * (e[..., 3] > 250)
+        a = a * inside * below  # 人の中だけ・眉より下だけ
+        # 色の比：服の層と同じ（zw）。服の絵では目だった所（閉じたまぶたの肌など）だけ、肌の比も足す
+        #   （12/10 しょーくん「段がズレてたり」：肌の所にも足していたので、目の下のほほが服の層と色がちがい、だ円の段に見えた）
         sk = np.clip(ndimage.gaussian_filter(skinish(er).astype(np.float32), 1.0), 0, 1) * np.clip(ndimage.gaussian_filter(ez.astype(np.float32), 3.0), 0, 1)
-        rgb = np.clip(er * np.exp(fld * np.maximum(zw, sk[..., None])), 0, 255)
+        sk_b = np.clip(ndimage.gaussian_filter(skinish(rgba[..., :3]).astype(np.float32), 1.0), 0, 1)
+        w_e = zw + np.clip(sk[..., None] - zw, 0, None) * (1 - sk_b[..., None])
+        rgb = np.clip(er * np.exp(fld * w_e), 0, 255)
+        if mood in ("soft", "shy", "laugh"):
+            # 頬の赤み：表情の絵の色を貼らず、色の変わり方（大きくぼかした比・赤くなる向きだけ）を服の層の色にかける＝ふちの段が出ない
+            base_rgb = np.clip(rgba[..., :3] * np.exp(fld * zw), 0, 255)
+            G = lambda x: ndimage.gaussian_filter(x, 5)
+            ok = (cheeks & zone & (skinish(rgba[..., :3]) & skinish(er))).astype(np.float32)
+            ratio = np.stack([G(ok * er[..., c]) / np.maximum(G(ok * rgba[..., c]), 1e-3) for c in range(3)], -1)
+            ratio = np.clip(np.nan_to_num(ratio, nan=1.0), 0.8, 1.02)
+            red = np.clip((ratio[..., 0] - ratio[..., 1] - 0.01) / 0.04, 0, 1)  # 緑が赤より下がった所＝赤み
+            t_a = np.clip(G(red * cheeks.astype(np.float32)) * 1.4, 0, 1) * np.clip(G(ok), 0, 1) * inside
+            t_rgb = np.clip(base_rgb * ratio, 0, 255)
+            use = (a >= t_a)[..., None]
+            rgb = np.where(use, rgb, t_rgb)
+            a = np.maximum(a, t_a)
         pid = f"{O['id']}_EYE_{mood.upper()}"
         save(pid, rgb, a, layers)
         if night is not None:
