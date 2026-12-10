@@ -63,6 +63,9 @@ OT.Panel = class {
       const k = row.dataset.l, v = pomo.cfg[k] + +b.dataset.d * +row.dataset.d;
       if (v < +row.dataset.min || v > +row.dataset.max) return;
       pomo.cfg[k] = v;
+      // 動いている区切りの長さを短くしたときは、のこりも新しい長さまでに（12/10 総デバッグ：のこりが長さより多くなった）
+      const r = pomo.run;
+      if (r && r.phase === k) { const L = pomo.len(k); if (r.left != null) r.left = Math.min(r.left, L); else r.end = Math.min(r.end, Date.now() + L); }
       pomo.save();
       pomo.render();
       this.renderSteps();

@@ -1,8 +1,12 @@
 // タイマー（12/10 UI の刷新・1枚目のイメージ）：板の「タイマー」＝集中・休憩・長い休憩・輪の時計・リセット・スキップ・はじめる／止める・今日の作業と次の休憩
 // 12/10 夜 しょーくん「文字情報が多くて読みづらい」：いまのキャラの行はなくした（左下の札と同じ）
-// 集中中（2枚目のイメージ・しょーくん「ポモドーロが開始したあとは画面を邪魔しないタスクの1行だけ」）：右上の時計の下に1行 → さわると大きい時計（src/ui.js が出し入れ）
+// 集中中（2枚目のイメージ・しょーくん「ポモドーロが開始したあとは画面を邪魔しないタスクの1行だけ」）：右上の時計の下に1行 → さわると時計（src/ui.js が出し入れ）
+// 12/10 22:05 しょーくん「キャラクターに被るのはなんとかしてほしい・右下に小さく」→ 時計は右下の小さなまとまり。「集中中は変・普通に集中で」
+// 1秒ごとの書きかえは、変わった所だけ（ボタンの中身を毎秒入れかえると、押したときに外れることがある・12/10 総デバッグ）
 const RR = 94, RLEN = 2 * Math.PI * RR; // 板の輪
-const BR = 47, BLEN = 2 * Math.PI * BR; // 大きい時計の輪（viewBox 100）
+const BR = 45, BLEN = 2 * Math.PI * BR; // 右下の時計の輪（viewBox 100）
+const put = (el, key, html) => { if (el.dataset.k !== key) { el.dataset.k = key; el.innerHTML = html; } }; // 変わったときだけ中身を入れかえる
+const txt = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 const PH = { focus: ["leaf", "集中"], short: ["cup", "休憩"], long: ["sofa", "長い休憩"] };
 
 OT.Timer = class {
@@ -41,23 +45,24 @@ OT.Timer = class {
     this.q("[data-to-today]").addEventListener("click", () => menu.open("today"));
     this.q("[data-tnow]").addEventListener("click", (e) => this.taskAct(e));
 
-    // 集中中の1行と大きい時計（右上の時計の下と、画面の右半分）
+    // 集中中の1行（右上の時計の下）と、さわると出る時計（右下）
     this.line = OT.el("button", "fline ui", clock.el);
     this.line.type = "button";
     this.line.innerHTML = `<svg class="fl-ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><circle class="fg" cx="10" cy="10" r="8" stroke-dasharray="50.27"/></svg><b class="fl-time"></b><span class="fl-task"></span>`;
     this.line.addEventListener("click", () => ui.big(true));
     this.bigEl = OT.el("div", "fbig ui", menu.root);
     this.bigEl.innerHTML = `
-      <svg class="fb-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="fb-bg" cx="50" cy="50" r="${BR}"/><circle class="fb-fg" cx="50" cy="50" r="${BR}" stroke-dasharray="${BLEN.toFixed(2)}"/><circle class="fb-head" r="1.1"/></svg>
-      <div class="fb-text">
-        <span class="fb-ic"></span><span class="fb-phase"><i></i><span></span><i></i></span>
-        <button type="button" class="fb-time" aria-label="タイマーを開く"></button>
-        <span class="fb-task"><i></i>${OT.icon("note")}<span></span><i></i></span>
-        <div class="fb-ctl"><span class="fb-dots" aria-hidden="true"><i></i><i></i><i></i></span><button type="button" class="fb-go"></button><span class="fb-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
-        <span class="fb-next"><i></i>${OT.icon("cup")}<span></span><i></i></span>
+      <div class="fb-dial">
+        <svg class="fb-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="fb-bg" cx="50" cy="50" r="${BR}"/><circle class="fb-fg" cx="50" cy="50" r="${BR}" stroke-dasharray="${BLEN.toFixed(2)}"/><circle class="fb-head" r="2.8"/></svg>
+        <button type="button" class="fb-in" aria-label="タイマーを開く"><span class="fb-phase"><span class="fb-ic"></span><span class="fb-ph"></span></span><b class="fb-time"></b></button>
+      </div>
+      <div class="fb-side">
+        <span class="fb-task">${OT.icon("note")}<span></span></span>
+        <span class="fb-next"><span class="fb-nic"></span><span class="fb-nt"></span></span>
+        <button type="button" class="fb-go"></button>
       </div>`;
     this.b = (s) => this.bigEl.querySelector(s);
-    this.b(".fb-time").addEventListener("click", () => menu.open("timer"));
+    this.b(".fb-in").addEventListener("click", () => menu.open("timer"));
     this.b(".fb-go").addEventListener("click", () => { if (pomo.run && pomo.run.left != null) pomo.resume(); else pomo.pause(); });
 
     pomo.hooks.push(() => this.render());
@@ -72,7 +77,12 @@ OT.Timer = class {
     else if (p.run.left != null) { p.resume(); this.later(); }
     else p.pause();
   }
-  later() { clearTimeout(this.tm); this.tm = setTimeout(() => this.pomo.run && this.menu.close(), OT.reduced() ? 300 : 900); }
+  // 始めたあと板を閉じる。そのあいだに板の中をさわったら（タブを変えるなど）閉じない（12/10 総デバッグ）
+  later() {
+    clearTimeout(this.tm);
+    this.tm = setTimeout(() => this.pomo.run && this.menu.cur === "timer" && this.menu.close(), OT.reduced() ? 300 : 900);
+    this.menu.box.addEventListener("pointerdown", () => clearTimeout(this.tm), { once: true });
+  }
   taskAct(e) {
     const t = this.tasks.current();
     if (e.target.closest("[data-add]")) return this.menu.open("today");
@@ -88,7 +98,7 @@ OT.Timer = class {
     const left = r ? p.left() : p.len(phase), frac = OT.clamp(left / p.len(phase), 0, 1);
     const t = this.tasks.current();
     this.ui.state(); // 集中の1行・大きい時計を出すか（src/ui.js）
-    const name = paused ? "一時停止" : r ? (phase === "focus" ? "集中中" : `${PH[phase][1]}中`) : PH[phase][1];
+    const name = paused ? "一時停止" : PH[phase][1]; // 「集中中」はおかしい → 集中・休憩・長い休憩（12/10 22:05）
     const nextL = phase === "focus" ? "次の休憩" : "次の集中";
     const nextA = !r ? `${p.cfg[phase]}<small>分後</small>` : paused ? "<small>止めています</small>" : `${OT.hm(new Date(r.end).getHours() * 60 + new Date(r.end).getMinutes())}<small>ごろ</small>`;
     // 集中の1行と大きい時計
@@ -96,18 +106,20 @@ OT.Timer = class {
       this.line.classList.toggle("is-paused", paused);
       this.line.classList.toggle("is-break", phase !== "focus");
       this.line.querySelector(".fg").style.strokeDashoffset = (50.27 * (1 - frac)).toFixed(2);
-      this.line.querySelector(".fl-time").textContent = p.text();
-      this.line.querySelector(".fl-task").textContent = phase === "focus" ? (t ? t.name : "") : PH[phase][1];
-      this.line.setAttribute("aria-label", `${name} のこり ${p.text()}${t && phase === "focus" ? `、${t.name}` : ""}。大きく見る`);
+      txt(this.line.querySelector(".fl-time"), p.text());
+      txt(this.line.querySelector(".fl-task"), phase === "focus" ? (t ? t.name : "") : PH[phase][1]);
+      this.line.setAttribute("aria-label", `${name} のこり ${p.text()}${t && phase === "focus" ? `、${t.name}` : ""}。時計を出す`);
       if (this.ui.isBig) {
-        this.b(".fb-ic").innerHTML = OT.icon(PH[phase][0]);
-        this.b(".fb-phase span").textContent = name;
-        this.b(".fb-time").textContent = p.text();
-        this.b(".fb-task span").textContent = t ? t.name : "";
+        put(this.b(".fb-ic"), phase, OT.icon(PH[phase][0]));
+        txt(this.b(".fb-ph"), name);
+        txt(this.b(".fb-time"), p.text());
+        txt(this.b(".fb-task span"), t ? t.name : "");
         this.b(".fb-task").hidden = phase !== "focus" || !t;
-        this.b(".fb-go").innerHTML = OT.icon(paused ? "play" : "pause");
+        put(this.b(".fb-go"), paused ? "play" : "pause", OT.icon(paused ? "play" : "pause"));
         this.b(".fb-go").setAttribute("aria-label", paused ? "つづける" : "一時停止");
-        this.b(".fb-next span").innerHTML = `${nextL}　<b>${nextA}</b>`;
+        put(this.b(".fb-nic"), phase, OT.icon(phase === "focus" ? "cup" : "leaf"));
+        put(this.b(".fb-nt"), nextL + nextA, `${nextL}　<b>${nextA}</b>`);
+        this.bigEl.classList.toggle("is-paused", paused);
         this.b(".fb-fg").style.strokeDashoffset = (BLEN * (1 - frac)).toFixed(2);
         const ba = frac * 2 * Math.PI;
         this.b(".fb-head").setAttribute("cx", (50 + BR * Math.sin(ba)).toFixed(2));
@@ -120,10 +132,10 @@ OT.Timer = class {
     this.pane.classList.toggle("is-paused", paused);
     this.pane.classList.toggle("is-idle", !r);
     this.q(".phases").querySelectorAll("[data-ph]").forEach((b) => { const on = b.dataset.ph === phase; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
-    this.q("[data-ric]").innerHTML = OT.icon(PH[phase][0]);
-    this.q("[data-rph]").textContent = name;
-    this.q("[data-rt]").textContent = p.text(left);
-    this.q("[data-rl]").textContent = `${p.cfg[phase]}:00`;
+    put(this.q("[data-ric]"), phase, OT.icon(PH[phase][0]));
+    txt(this.q("[data-rph]"), name);
+    txt(this.q("[data-rt]"), p.text(left));
+    txt(this.q("[data-rl]"), `${p.cfg[phase]}:00`);
     this.q("[data-rf]").style.strokeDashoffset = (RLEN * (1 - frac)).toFixed(1);
     const a = frac * 2 * Math.PI;
     this.q("[data-rh]").setAttribute("cx", (100 + RR * Math.sin(a)).toFixed(2));
@@ -132,11 +144,11 @@ OT.Timer = class {
     if (dots.childElementCount !== every) dots.innerHTML = "<i></i>".repeat(every);
     [...dots.children].forEach((d, i) => { d.classList.toggle("on", i < done); d.classList.toggle("cur", i === done && phase === "focus"); });
     const go = this.q("[data-go]");
-    go.innerHTML = OT.icon(r && !paused ? "pause" : "play");
+    put(go, r && !paused ? "pause" : "play", OT.icon(r && !paused ? "pause" : "play"));
     go.setAttribute("aria-label", !r ? "はじめる" : paused ? "つづける" : "一時停止");
     const reset = this.q("[data-reset]");
     reset.disabled = !r;
-    reset.innerHTML = paused ? `${OT.icon("close")}<span>やめる</span>` : `${OT.icon("reset")}<span>リセット</span>`;
+    put(reset, paused ? "stop" : "reset", paused ? `${OT.icon("close")}<span>やめる</span>` : `${OT.icon("reset")}<span>リセット</span>`);
     this.q("[data-skip]").disabled = !r;
     // 今日の作業・次の休憩
     const now = this.q("[data-tnow]");
@@ -148,7 +160,7 @@ OT.Timer = class {
         : `<button type="button" class="tc-add" data-add>${OT.icon("plus")}<span>やることを足す</span></button>`;
       if (t) now.querySelector(".tc-name").textContent = t.name;
     }
-    this.q("[data-nl]").innerHTML = `${OT.icon(phase === "focus" ? "cup" : "leaf")}${nextL}`;
-    this.q("[data-na]").innerHTML = nextA;
+    put(this.q("[data-nl]"), nextL, `${OT.icon(phase === "focus" ? "cup" : "leaf")}${nextL}`);
+    put(this.q("[data-na]"), nextA, nextA);
   }
 };

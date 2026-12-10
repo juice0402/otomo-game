@@ -54,6 +54,8 @@ OT.Pomodoro = class {
     if (!this.run || this.run.left != null) return;
     this.run.left = Math.max(0, this.run.end - Date.now());
     this.save();
+    clearInterval(this.timer); // 止めているあいだは毎秒うごかない（12/10 総デバッグ・軽く）
+    this.render();
     this.emit("pause");
   }
   resume() {
@@ -99,7 +101,7 @@ OT.Pomodoro = class {
       if (Date.now() >= this.run.end) this.run.end = Date.now() + this.len(this.run.phase); // とても長くあいたとき：毎秒鳴りつづけないように（12/9 総点検）
     }
     this.render();
-    this.timer = setInterval(() => this.tick(), 1000);
+    if (this.run.left == null) this.timer = setInterval(() => this.tick(), 1000); // 止めているときは動かさない
   }
   tick() {
     if (!this.run) return clearInterval(this.timer);

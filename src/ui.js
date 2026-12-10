@@ -24,6 +24,7 @@ OT.UI = class {
       this.tap();
     });
     root.addEventListener("pointerdown", (e) => { if (this.isBig && e.target.closest(".fbig")) this.arm(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.isBig) this.big(false); });
     menu.hooks.push((how) => { if (how === "open") this.big(false); if (how !== "close") this.renderStatus(); this.state(); });
     presence.hooks.push(() => { this.renderStatus(); return 0; });
     clock.hooks.push(() => { this.renderStatus(); this.renderSky(); });
@@ -69,7 +70,7 @@ OT.UI = class {
   // 板の上の天気：いまの天気と、次に変わる時刻（窓の外の天気・src/world.js）
   renderSky() {
     const W = OT.world, el = this.menu.q("[data-sky]");
-    if (!W || !el) return;
+    if (!W || !el || !W.kind) return;
     const name = { clear: "晴れ", cloudy: "くもり", rain: "雨", snow: "雪" };
     let text = W.storm > 0 ? "雷雨" : name[W.kind];
     if (!W.test.weather && !W.flat()) {
@@ -77,7 +78,7 @@ OT.UI = class {
       const nx = W.plan(d).find(([hh, k], i) => i && hh > h && k !== W.kind);
       if (nx) text += ` → ${OT.hm(nx[0] * 60)}から${name[nx[1]]}`;
     }
-    const html = OT.icon(W.storm > 0 ? "thunder" : W.kind) + `<span>${text}</span>`;
-    if (el.innerHTML !== html) el.innerHTML = html;
+    const icon = W.storm > 0 ? "thunder" : W.kind;
+    if (el.dataset.k !== icon + text) { el.dataset.k = icon + text; el.innerHTML = OT.icon(icon) + `<span>${text}</span>`; } // 変わったときだけ
   }
 };

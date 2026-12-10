@@ -42,35 +42,38 @@
 .fl-ring{width:1.25em;height:1.25em;flex:none;transform:rotate(-90deg)}
 .fl-ring circle{fill:none;stroke-width:2.4}
 .fl-ring circle:first-child{stroke:rgba(251,244,234,.24)}
-.fl-ring .fg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.fl-ring .fg{stroke:var(--accent);stroke-linecap:round}
 .fl-time{font-family:var(--num);font-weight:400;white-space:nowrap}
 .fline.is-paused .fl-time{opacity:.55}
 .fl-task{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:.65em;border-left:1px solid rgba(251,244,234,.3)}
 .fl-task:empty{display:none}
 
-/* 集中中の大きい時計（2枚目のイメージ・右半分） */
-.fbig{position:fixed;z-index:1;right:var(--sar);top:calc(4.6em + var(--sat));bottom:calc(1em + var(--sab));width:calc(48*var(--vw));display:grid;place-items:center;text-shadow:var(--sh);opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s;background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(var(--glass),.42),rgba(var(--glass),0) 100%)}
-.ui-big .fbig{opacity:1;visibility:visible;transition:opacity .6s,visibility 0s}
-.fb-ring{position:absolute;width:min(21em,calc(44*var(--vw)));height:min(21em,calc(44*var(--vw)));transform:rotate(-90deg);overflow:visible;pointer-events:none}
+/* 集中中に1行をさわると出る時計（2枚目のイメージを小さく・12/10 22:05 しょーくん「キャラクターに被るのはなんとかして・右下に小さく」）
+   右下に、輪の時計（7em）と、作業・次の休憩・一時停止。地の色はうすい影だけ。15 秒さわらないと1行にもどる（src/ui.js） */
+.fbig{position:fixed;z-index:2;right:calc(max(calc(4*var(--vw)),16px) + var(--sar));bottom:calc(1em + var(--sab));display:flex;align-items:center;gap:1em;padding:.8em 1em .8em .8em;border-radius:5em 1.4em 1.4em 5em;background:radial-gradient(ellipse 70% 80% at 40% 50%,rgba(var(--glass),.55),rgba(var(--glass),0) 100%);text-shadow:var(--sh);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .45s,transform .45s var(--ease),visibility 0s .45s}
+.ui-big .fbig{opacity:1;visibility:visible;transform:none;transition:opacity .45s,transform .45s var(--ease),visibility 0s}
+.fb-dial{position:relative;flex:none;width:7em;height:7em}
+.fb-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible;pointer-events:none}
 .fb-ring circle{fill:none}
-.fb-bg{stroke:rgba(251,244,234,.16);stroke-width:.3}
-.fb-fg{stroke:rgba(251,244,234,.72);stroke-width:.45;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
-.fb-head{fill:#fff8ec;filter:drop-shadow(0 0 1.4px #fff8ec)}
-.fb-text{position:relative;display:flex;flex-direction:column;align-items:center;gap:.45em;letter-spacing:.12em}
-.fb-ic{color:var(--accent);font-size:1.1em;line-height:1;height:1.15em}
-.fb-phase,.fb-task,.fb-next{display:flex;align-items:center;gap:.6em;font-size:.95em;white-space:nowrap}
-.fb-phase i,.fb-task>i,.fb-next>i{width:1.4em;height:1px;background:rgba(251,244,234,.45)}
+.fb-bg{stroke:rgba(251,244,234,.2);stroke-width:1.3}
+.fb-fg{stroke:var(--accent);stroke-width:2.2;stroke-linecap:round}
+.fb-head{fill:#fff8ec}
+.fb-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font:inherit;text-shadow:var(--sh);cursor:pointer}
+.fb-phase{display:flex;align-items:center;gap:.3em;font-size:max(10px,.72em);letter-spacing:.14em;white-space:nowrap}
+.fb-ic{display:flex;color:var(--accent)}
+.fb-ic .ic{width:1em;height:1em}
+.fb-time{font-family:var(--num);font-weight:400;font-size:1.85em;line-height:1;letter-spacing:.01em}
+.fbig.is-paused .fb-time{opacity:.55}
+.fb-side{display:flex;flex-direction:column;align-items:flex-start;gap:.35em;min-width:0;max-width:12em;font-size:max(11px,.86em);letter-spacing:.06em}
+.fb-task,.fb-next{display:flex;align-items:center;gap:.4em;max-width:100%;white-space:nowrap}
 .fb-task[hidden]{display:none}
-.fb-task>span{max-width:12em;overflow:hidden;text-overflow:ellipsis}
-.fb-time{min-height:0;padding:0;border:0;background:transparent;color:inherit;font-family:var(--num);font-size:5.4em;line-height:1;letter-spacing:.02em;text-shadow:var(--sh);cursor:pointer}
-.fb-next b{font-weight:400;color:var(--accent)}
-.fb-next b small{font-size:.85em;color:#fbf4ea}
-.fb-ctl{display:flex;align-items:center;gap:1em;margin:.2em 0}
-.fb-dots{display:flex;gap:.45em}
-.fb-dots i{width:.24em;height:.24em;min-width:4px;min-height:4px;border-radius:50%;background:rgba(251,244,234,.6)}
-.fb-go{display:grid;place-items:center;width:3.2em;height:3.2em;padding:0;border-radius:50%;border:1px solid rgba(251,244,234,.6);background:rgba(251,244,234,.14);color:inherit;font-size:1em;cursor:pointer;box-shadow:0 4px 20px rgba(20,12,6,.3);transition:transform .2s var(--ease)}
-.fb-go .ic{width:1.3em;height:1.3em}
+.fb-task>span,.fb-nt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fb-nic{display:flex}
+.fb-next b{font-family:var(--num);font-weight:400;color:var(--accent)}
+.fb-next b small{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:max(10px,.85em);color:#fbf4ea}
+.fb-go{display:grid;place-items:center;width:2.5em;height:2.5em;margin-top:.15em;padding:0;border-radius:50%;border:1px solid rgba(251,244,234,.55);background:rgba(251,244,234,.12);color:inherit;font-size:1em;cursor:pointer;transition:transform .2s var(--ease)}
 .fb-go:active{transform:scale(.94)}
+.ui-big .say{left:calc((100 * var(--vw) - 22em) / 2);max-width:calc(100 * var(--vw) - 24em)}
 
 /* 板（1枚目のイメージ）：右に1枚と、右はしの縦のメニュー。左のはしは部屋にとける */
 .menu{position:fixed;z-index:4;top:0;right:0;bottom:0;width:calc(var(--menu) + var(--sar));display:flex;color:#fbf4ea;line-height:1.5;letter-spacing:.04em;animation:menu-in .5s var(--ease) both}
@@ -177,16 +180,16 @@
 .menu .phases button+button::before{content:"";position:absolute;left:-1px;top:30%;bottom:30%;width:1px;background:rgba(251,244,234,.22)}
 .menu .phases button.on::before,.menu .phases button.on+button::before{display:none}
 .menu .phases button.on{background:var(--accent-deep);border-color:var(--accent);box-shadow:0 0 14px -4px var(--accent)}
-.dial{display:flex;align-items:center;justify-content:center;gap:1.1em;margin-bottom:2.3em}
-.menu .dial .side{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15em;width:3.6em;height:3.6em;min-height:0;padding:0;border-radius:50%;border:1px solid var(--edge2);background:rgba(251,244,234,.03);font-size:1em}
-.dial .side span{font-size:max(9px,.56em);letter-spacing:.02em}
+.dial{display:flex;align-items:center;justify-content:center;gap:1em;margin-bottom:2.3em}
+.menu .dial .side{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15em;width:4em;height:4em;min-height:0;padding:0;border-radius:50%;border:1px solid var(--edge2);background:rgba(251,244,234,.03);font-size:1em}
+.dial .side span{font-size:max(10px,.6em);letter-spacing:0;white-space:nowrap}
 .menu .dial .side:disabled{opacity:.45}
 .ring-box{position:relative;flex:none;width:10.5em;height:10.5em}
 .ring-box::after{content:"";position:absolute;left:-30%;right:-30%;bottom:0;height:1px;background:linear-gradient(to right,rgba(251,244,234,0),rgba(251,244,234,.26) 20%,rgba(251,244,234,.26) 34%,rgba(251,244,234,0) 38%,rgba(251,244,234,0) 62%,rgba(251,244,234,.26) 66%,rgba(251,244,234,.26) 80%,rgba(251,244,234,0));pointer-events:none}
 .ring{width:100%;height:100%;overflow:visible}
 .ring-bg{fill:none;stroke:rgba(251,244,234,.13);stroke-width:2.2}
-.ring-fg{fill:none;stroke:var(--accent);stroke-width:3.2;stroke-linecap:round;transform:rotate(-90deg);transform-origin:100px 100px;transition:stroke-dashoffset 1s linear;filter:drop-shadow(0 0 3px var(--accent))}
-.ring-head{fill:#fffaf0;filter:drop-shadow(0 0 4px #fffaf0)}
+.ring-fg{fill:none;stroke:var(--accent);stroke-width:3.2;stroke-linecap:round;transform:rotate(-90deg);transform-origin:100px 100px}
+.ring-head{fill:#fffaf0;stroke:rgba(255,250,240,.28);stroke-width:5}
 .is-idle .ring-fg{opacity:.55}
 .ring-text{position:absolute;inset:0 0 .8em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15em}
 .ring-ic{display:flex;color:var(--accent)}
@@ -268,7 +271,7 @@
 .todo-empty{padding:1.4em .5em;font-size:max(11px,.82em);line-height:1.8;color:var(--accent);opacity:.8;text-align:center}
 
 /* はじめて開いたとき・関係のカード（板と同じガラス・右下に＝顔にかぶらない） */
-.setup{position:fixed;inset:0;z-index:6;display:flex;align-items:flex-end;justify-content:flex-end;padding:calc(1em + var(--sat)) calc(max(calc(4*var(--vw)),16px) + var(--sar)) calc(1.2em + var(--sab)) 16px;background:linear-gradient(to right,rgba(var(--glass),0) 30%,rgba(var(--glass),.5));color:#fbf4ea;line-height:1.5;letter-spacing:.04em}
+.setup{position:fixed;inset:0;z-index:6;font-size:var(--f);display:flex;align-items:flex-end;justify-content:flex-end;padding:calc(1em + var(--sat)) calc(max(calc(4*var(--vw)),16px) + var(--sar)) calc(1.2em + var(--sab)) 16px;background:linear-gradient(to right,rgba(var(--glass),0) 30%,rgba(var(--glass),.5));color:#fbf4ea;line-height:1.5;letter-spacing:.04em}
 .setup-card{width:min(19em,calc(100 * var(--vw) - 32px));max-height:100%;overflow:auto;padding:1.1em 1.3em 1.2em;border-radius:1.1em;background:rgba(var(--glass),.93);border:1px solid var(--edge2);box-shadow:0 28px 70px -20px rgba(8,4,2,.75);animation:menu-in .6s var(--ease) both}
 .setup-logo{display:flex;justify-content:center;margin-bottom:.6em}
 .setup-lead{margin:0 0 .6em;font-size:1.02em;letter-spacing:.1em;text-align:center}
@@ -325,6 +328,7 @@
   .menu.is-closing,.is-leaving{animation:fade-out .12s both!important}
   .splash .logo-steam,.is-paused .ring-time,.todo-add.is-empty{animation:none}
   .fline,.fbig,.say,.clock{transition:none}
+  .fbig{transform:none}
 }
 @keyframes fade{from{opacity:0}}
 @keyframes fade-out{to{opacity:0}}
