@@ -91,6 +91,33 @@ def tone_fix(er, base, d, changed, zone, skinish, cheeks):
     return np.clip(er * np.exp(f), 0, 255)
 
 
+def lash_specks(rgb, zone, v, u, max_px=16):
+    """閉じた目の線（こい線）の中にかこまれた、小さな明るい点（12/10 しおりの部屋着の笑う -3：右目の線に灰色の点）。
+    まわり（1 点の輪）のほとんどがこい線の物だけ。目の線の上（|v|＜8・目がしらと目じりのあいだ）だけ（目の外の髪のすき間は入れない）"""
+    L = rgb.mean(2)
+    dark = L < 90
+    holes = ndimage.binary_fill_holes(ndimage.binary_closing(dark, iterations=2)) & ~dark & zone & (np.abs(v) < 8) & (u > 0.05) & (u < 0.95)
+    lab, n = ndimage.label(holes, structure=np.ones((3, 3)))
+    if not n:
+        return np.zeros(L.shape, bool)
+    sz = np.bincount(lab.ravel())
+    grown = ndimage.grey_dilation(lab, size=(3, 3)) * (lab == 0)
+    ring_n = np.bincount(grown.ravel(), minlength=n + 1)
+    ring_d = np.bincount(grown.ravel(), weights=dark.ravel().astype(np.float64), minlength=n + 1)
+    keep = (sz <= max_px) & (ring_d >= ring_n * 0.85)
+    keep[0] = False
+    return np.isin(lab, np.nonzero(keep)[0])
+
+
+def fill_dark(rgb, mask):
+    """mask の所を、まわりのこい線の色（ぼかした平均）でうめる"""
+    dk = (rgb.mean(2) < 90) & ~mask
+    w = ndimage.gaussian_filter(dk.astype(np.float32), 2)
+    col = np.stack([ndimage.gaussian_filter(rgb[..., c] * dk, 2) for c in range(3)], -1) / np.maximum(w, 1e-3)[..., None]
+    m = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(mask, iterations=1).astype(np.float32), 0.7) * 1.5, 0, 1)[..., None]
+    return rgb * (1 - m) + col * m
+
+
 def fill_skin(rgb, mask, zone):
     """mask の所を、まわりの肌の色（ぼかした平均）でうめる"""
     L = rgb.mean(2)
@@ -113,10 +140,13 @@ def own_eyes(O, rgba, fld, zw, skinish, ez, F, shape, layers, night):
     mids = [((a[0] + b[0]) / 2) for a, b in eyes]
     near = np.argmin(np.stack([np.abs(xx - m) for m in mids]), 0)
     v = np.zeros(shape, np.float32)
+    u = np.zeros(shape, np.float32)  # 目がしら→目じりの向きの位置（0〜1）
     for i, ((x0, y0), (x1, y1)) in enumerate(eyes):
         ang = np.arctan2(y1 - y0, x1 - x0); cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         vi = -(xx - cx) * np.sin(ang) + (yy - cy) * np.cos(ang)  # 線より上がマイナス
         v = np.where(near == i, vi, v)
+        ln = max(np.hypot(x1 - x0, y1 - y0), 1.0)
+        u = np.where(near == i, ((xx - x0) * (x1 - x0) + (yy - y0) * (y1 - y0)) / ln ** 2, u)
     below = np.clip((v + F.get("brow_cut", 24)) / 4.0, 0, 1)
     for mood, name in O["expr"].items():
         e = np.asarray(Image.open(SRC / f"{name}.png").convert("RGBA")).astype(np.float32)
@@ -148,6 +178,12 @@ def own_eyes(O, rgba, fld, zw, skinish, ez, F, shape, layers, night):
             er = fill_skin(er, fix, zone)
             a = np.maximum(a, np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(fix, iterations=2).astype(np.float32), 1.0) * 1.5, 0, 1))
             print(f"  {mood}：目の上の線のかけら {int(fix.sum())} 点を肌に")
+        if mood in ("closed", "laugh"):
+            sp = lash_specks(er, zone, v, u)
+            if sp.any():
+                er = fill_dark(er, sp)
+                a = np.maximum(a, np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(sp, iterations=2).astype(np.float32), 1.0) * 1.5, 0, 1))
+                print(f"  {mood}：閉じた目の線の中の明るい点 {int(sp.sum())} 点をうめた")
         inside = (rgba[..., 3] > 250) * (e[..., 3] > 250)
         a = a * inside * below  # 人の中だけ・眉より下だけ
         # 色の比：服の層と同じ（zw）。服の絵では目だった所（閉じたまぶたの肌など）だけ、肌の比も足す
