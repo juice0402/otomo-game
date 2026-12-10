@@ -1,4 +1,4 @@
-// ポモドーロ：集中 25 分・休憩 5 分・4 回ごとに長い休憩 15 分（設定で変えられる）。時計の下の残りは src/now-chip.js（12/7）
+// ポモドーロ：集中 25 分・休憩 5 分・4 回ごとに長い休憩 15 分（設定で変えられる）。画面はタイマーの板と集中の1行（src/ui-timer.js・12/10）
 // 12/2 しょーくん：集中中は話さない・離れない。休憩に入ったら「そろそろ休憩にしない？」。
 // 寝る時刻をすぎても、集中中なら終わるまで起きてる（区切りで生活を見なおす＝src/presence.js）
 // 時刻は壁の時計で持つ（裏にいても進む・開きなおしても続く）。区切りは自動で次へ進む
@@ -23,11 +23,32 @@ OT.Pomodoro = class {
   }
   focusing() { return !!(this.run && this.run.phase === "focus" && this.run.left == null); }
   len(phase) { return this.cfg[phase] * 60000; }
-  start() {
-    this.run = { phase: "focus", end: Date.now() + this.len("focus"), n: 0 };
+  start() { this.begin("focus"); }
+  // 12/10 UI の刷新：集中・休憩・長い休憩のどれからでも始める（とちゅうで切りかえたときは、終えた集中の数はそのまま）
+  begin(phase = "focus") {
+    this.run = { phase, end: Date.now() + this.len(phase), n: this.run ? this.run.n : 0 };
     this.save();
     this.wake();
-    this.emit("start");
+    this.emit(phase === "focus" ? "start" : "begin");
+  }
+  // いまの区切りを、はじめからやりなおす（止めていたら止めたまま）
+  reset() {
+    const r = this.run;
+    if (!r) return;
+    if (r.left != null) r.left = this.len(r.phase); else r.end = Date.now() + this.len(r.phase);
+    this.save();
+    this.render();
+    this.emit("reset");
+  }
+  // 次の区切りへとばす（とばした集中は、親密度・思い出には数えない＝"skip"）
+  skip() {
+    const r = this.run;
+    if (!r) return;
+    if (r.phase === "focus") { r.n++; r.phase = r.n % this.cfg.every === 0 ? "long" : "short"; } else r.phase = "focus";
+    if (r.left != null) r.left = this.len(r.phase); else r.end = Date.now() + this.len(r.phase);
+    this.save();
+    this.render();
+    this.emit("skip");
   }
   pause() {
     if (!this.run || this.run.left != null) return;

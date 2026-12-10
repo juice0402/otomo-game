@@ -1,7 +1,7 @@
-// 設定の「生活」と「話す・音」のタブ（src/panel.js から呼ぶ）
-// 生活：いまのようす・関係（育つもの＝src/bond.js。段と呼び名だけ見せる・親密度の数は見せない）・平日と休日の7つの時刻（§4）・休みの曜日
-// 話す・音：自分から話す頻度（12/2 しょーくん：最初は控えめ）・音を出す・3つの音量・BGM のリズムと「裏でも鳴らす」
-OT.lifePanel = (panel, lifePane, talkPane) => {
+// 板の「暮らし」と、「設定」の話す・音（src/panel.js から呼ぶ・12/10 UI の刷新で板のタブに）
+// 暮らし：いまのようす・関係（育つもの＝src/bond.js。段と呼び名だけ見せる・親密度の数は見せない）・平日と休日の7つの時刻（§4）・休みの曜日
+// 話す・音：自分から話す頻度（12/2 しょーくん：最初は控えめ）・裏でも鳴らす。音を出す・3つの音量・BGM のリズムは板の上のチップ「音」「環境音」の札（pops）
+OT.lifePanel = (panel, lifePane, talkPane, pops) => {
   const { presence, talk, sound, bond } = panel.more;
   const S = OT.lifeSettings;
   const name = (presence && presence.cfg.name) || "";
@@ -10,7 +10,7 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
   const chars = Object.entries(OT.CHARS || {});
   const who = chars.length > 1 ? `<h3 class="pane-head">いっしょに過ごす人</h3><div class="row col"><div class="seg" data-char>${chars.map(([k, c]) => `<button type="button" data-v="${k}"${k === OT.CHAR ? ' class="on"' : ""}>${c.name}</button>`).join("")}</div></div>
     <p class="note">関係や覚えている話は、それぞれの人ごとに育ちます</p>` : "";
-  lifePane.innerHTML = who + `
+  lifePane.innerHTML = `<div class="cascade">${who}` + `
     <h3 class="pane-head">${name}とのこと</h3>
     <p class="now"><span>いまの${name}</span><b data-now></b></p>
     <p class="now"><span>${name}との関係</span><b data-rel></b></p>
@@ -18,12 +18,12 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
     <button type="button" class="tell" data-tell hidden>${name}に気持ちを伝える</button>
     <label class="row" data-wear-row hidden><span>お休みの日の服</span><select data-wear></select></label>
     <div class="row col" data-diary-row hidden><span>思い出の日</span><ul class="diary" data-diary></ul></div>
-    <h3 class="pane-head">暮らしの時刻</h3>
+    </div><div class="cascade"><h3 class="pane-head">暮らしの時刻</h3>
     <div class="seg" role="tablist"><button type="button" data-day="weekday">平日</button><button type="button" data-day="holiday">休日</button></div>
     <div class="times">${OT.RHYTHM_KEYS.map(([k, label]) => `<label class="row"><span>${label}</span><input type="time" data-t="${k}"></label>`).join("")}</div>
     <p class="note" data-hnote></p>
     <div class="row col"><span>休みの曜日</span><div class="days">${"日月火水木金土".split("").map((d, i) => `<label><input type="checkbox" data-off="${i}"><span>${d}</span></label>`).join("")}</div></div>
-    <p class="note">${name}は、この時刻に合わせて暮らします（毎日すこしずれます）</p>`;
+    <p class="note">${name}は、この時刻に合わせて暮らします（毎日すこしずれます）</p></div>`;
   const q = (s) => lifePane.querySelector(s);
   const cs = q("[data-char]");
   if (cs) cs.addEventListener("click", (e) => {
@@ -67,7 +67,7 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
   if (bond) bond.hooks.push(showBond);
   showBond();
   // ためし（設定の「ためし」）：関係を1日分ずつ進める・はじめにもどす
-  const test = panel.q('[data-pane="test"]');
+  const test = panel.q('[data-sec="test"]');
   if (bond && test) {
     const row = OT.el("div", "row col", test);
     row.innerHTML = `<span>関係のためし <b data-bt></b></span><div class="btns"><button type="button" data-bday>1日分ふやす</button><button type="button" data-breset>はじめにもどす</button></div>`;
@@ -106,28 +106,36 @@ OT.lifePanel = (panel, lifePane, talkPane) => {
 
   talkPane.innerHTML = `
     <h3 class="pane-head">話す</h3>
-    <label class="row"><span>自分から話す</span><select data-talk>${opts(OT.TALK_LEVELS, OT.settings.talk || "calm")}</select></label>
-    <p class="note">作業の区切り・休憩・タスクが終わったときは、「話さない」でなければ話します。集中のあいだは話しません</p>
+    <div class="seg" data-talk role="group" aria-label="自分から話す">${OT.TALK_LEVELS.map(([k, label]) => `<button type="button" data-v="${k}">${label}</button>`).join("")}</div>
+    <p class="note">自分から話す回数です。作業の区切り・休憩・タスクが終わったときは、「話さない」でなければ話します。集中のあいだは話しません</p>
     <h3 class="pane-head">音</h3>
-    <label class="row"><span>音を出す</span><input type="checkbox" data-snd></label>
-    <div class="row col"><span>BGM <small>（昼はピアノ・夜はエレピ）</small></span><input type="range" min="0" max="1" step="0.05" data-v="bgm"></div>
-    <label class="row"><span>リズム</span><input type="checkbox" data-bgm="bgmRhythm"></label>
     <label class="row"><span>裏でも BGM を鳴らす</span><input type="checkbox" data-bgm="bgmBack"></label>
-    <p class="note">ほかのアプリを使っているあいだも BGM だけ鳴ります（環境音と生活音は止まります）</p>
-    <div class="row col"><span>環境音 <small>（部屋・鳥）</small></span><input type="range" min="0" max="1" step="0.05" data-v="amb"></div>
-    <div class="row col"><span>生活音 <small>（${OT.LIFE && OT.LIFE.hand === "pen" ? "ペン" : OT.LIFE && OT.LIFE.hand === "keys" ? "キーボード" : "ページ"}・カップ・椅子）</small></span><input type="range" min="0" max="1" step="0.05" data-v="life"></div>`; // クレジットは設定のいちばん下（src/panel.js の about・12/7）
-  const t = (s) => talkPane.querySelector(s);
-  t("[data-talk]").addEventListener("change", (e) => { OT.settings.talk = e.target.value; OT.saveSettings(); if (talk) talk.restart(); });
-  const snd = t("[data-snd]");
-  snd.checked = !!OT.settings.sound;
-  snd.addEventListener("change", () => { if (sound) sound.toggle(snd.checked); if (panel.more.onSound) panel.more.onSound(); });
-  panel.syncSound = () => (snd.checked = !!OT.settings.sound);
+    <p class="note">ほかのアプリを使っているあいだも BGM だけ鳴ります（環境音と生活音は止まります）。音の大きさは、上の「音」「環境音」から</p>`;
+  pops.snd.innerHTML = `
+    <label class="row"><span>音を出す</span><input type="checkbox" data-snd></label>
+    <div class="row col"><span>BGM <small>昼はピアノ・夜はエレピ</small></span><input type="range" min="0" max="1" step="0.05" data-v="bgm" aria-label="BGM の大きさ"></div>
+    <label class="row"><span>リズム</span><input type="checkbox" data-bgm="bgmRhythm"></label>`;
+  pops.amb.innerHTML = `
+    <div class="row col"><span>環境音 <small>部屋・鳥・雨</small></span><input type="range" min="0" max="1" step="0.05" data-v="amb" aria-label="環境音の大きさ"></div>
+    <div class="row col"><span>生活音 <small>${OT.LIFE && OT.LIFE.hand === "pen" ? "ペン" : OT.LIFE && OT.LIFE.hand === "keys" ? "キーボード" : "ページ"}・カップ・椅子</small></span><input type="range" min="0" max="1" step="0.05" data-v="life" aria-label="生活音の大きさ"></div>`; // クレジットは設定のいちばん下（src/panel.js の about・12/7）
+  const all = [talkPane, pops.snd, pops.amb];
+  const each = (sel, f) => all.forEach((r) => r.querySelectorAll(sel).forEach(f));
+  const ts = talkPane.querySelector("[data-talk]");
+  const showTalk = () => ts.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === (OT.settings.talk || "calm")));
+  ts.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; OT.settings.talk = b.dataset.v; OT.saveSettings(); showTalk(); if (talk) talk.restart(); });
+  showTalk();
+  const snd = pops.snd.querySelector("[data-snd]");
+  const showSnd = () => { snd.checked = !!OT.settings.sound; if (panel.sndChip) panel.sndChip.setIcon(OT.settings.sound ? "sound" : "mute"); };
+  snd.addEventListener("change", () => { if (sound) sound.toggle(snd.checked); showSnd(); if (panel.more.onSound) panel.more.onSound(); });
+  panel.syncSound = showSnd;
+  showSnd();
   // BGM のリズム（はじめはオフ）と、裏でも鳴らすか（はじめはオン）。src/bgm.js
-  talkPane.querySelectorAll("[data-bgm]").forEach((c) => {
+  each("[data-bgm]", (c) => {
     c.checked = !!OT.settings[c.dataset.bgm];
     c.addEventListener("change", () => { OT.settings[c.dataset.bgm] = c.checked; OT.saveSettings(); if (sound && sound.bgm) sound.bgm.setting(); });
   });
-  talkPane.querySelectorAll("[data-v]").forEach((r) => {
+  each("[data-v]", (r) => {
+    if (r.type !== "range") return;
     r.value = OT.settings.vol ? OT.settings.vol[r.dataset.v] : 0.6;
     r.addEventListener("input", () => { OT.settings.vol[r.dataset.v] = +r.value; if (sound) sound.volume(); });
     r.addEventListener("change", () => OT.saveSettings());
