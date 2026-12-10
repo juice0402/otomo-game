@@ -16,6 +16,9 @@ from scipy import ndimage
 from lib import OUT, SRC, WEB, lid_shape, save
 
 
+ER_FIXED = {}  # <服>_EYE_<気分> → コードで直したあとの表情の絵（差分の四角で切った物）
+
+
 def pick(v, i):
     return v[i] if isinstance(v, list) else v
 
@@ -186,6 +189,10 @@ def own_eyes(O, rgba, fld, zw, skinish, ez, F, shape, layers, night):
         #   ちがいの形のままでこぼこで、目の下のうすい明るさ〔涙袋〕をそこで切っていた）。ふちの所は2枚の絵がほぼ同じなので広くぼかしてよい
         m = (ndimage.gaussian_filter(m.astype(np.float32), 3.0) > 0.35) & zone
         a = np.clip(ndimage.gaussian_filter(m.astype(np.float32), 1.6) * 1.5, 0, 1)
+        # 肌の所は、ふちをもっと広くぼかす（12/10 こはるの笑う「目の下に うすい色のかたまり」：表情の絵と服の層の色の数 % のちがいが、
+        #   差分のふちで段になって見えた。肌どうしはほぼ同じなので、ゆっくりまぜると段が消える）。髪の所は今までどおり
+        sk2 = np.clip(ndimage.gaussian_filter((skinish(rgba[..., :3]) & skinish(e[..., :3])).astype(np.float32), 2.0), 0, 1)
+        a = np.maximum(a, np.clip(ndimage.gaussian_filter(m.astype(np.float32), 5.0) * 1.3, 0, 1) * sk2)
         # 12/10 8:00 しょーくん「段がズレてたり」：目を閉じた・細めた絵の目の上に、開いた目の二重の線のかけら（短い線・点）が残っていた
         #   → 目の上（眉より下）の、はなれた小さな暗い線は、まわりの肌の色でうめる（髪の毛＝大きい・目のまわりの外とつながる物は残す）
         fix = dashes(er, zone, v, F.get("brow_cut", 24), 150 if mood in ("closed", "laugh") else 40, pale=mood in ("closed", "laugh")) if mood in ("closed", "laugh", "shy") else np.zeros(v.shape, bool)
@@ -227,6 +234,8 @@ def own_eyes(O, rgba, fld, zw, skinish, ez, F, shape, layers, night):
             a = np.maximum(a, t_a)
         pid = f"{O['id']}_EYE_{mood.upper()}"
         save(pid, rgb, a, layers)
+        bx, by, bw, bh = layers[pid]["anchor"]
+        ER_FIXED[pid] = er[by:by + bh, bx:bx + bw].astype(np.float32).copy()  # コードで直した表情の絵（fill_holes が使う）
         if night is not None:
             save(pid + "_NIGHT", rgb * night, a, layers)
         print(f"  {pid}：{name}（ちがう所 {int((a > 0.5).sum())} 点）")
@@ -250,8 +259,10 @@ def fill_holes(E, pr, O, mood, box, ch, is_plain, ref_g, ref_gw):
     （make_layers の比は原画と服の絵の肌どうしで測る）大きくぼかした比になって、まわりより うすい色になった →
     「表情の絵 → できあがり」の色の比を、まわりの肌（服の層も肌の所）で測って、目だった所へうめなおす"""
     x, y, w, h = box
-    src = SRC / f"{O['expr'][mood.lower()]}.png"
-    er = np.asarray(Image.open(src).convert("RGB")).astype(np.float32)[y:y + h, x:x + w]
+    er = ER_FIXED.get(f"{O['id']}_EYE_{mood}")
+    if er is None or er.shape[:2] != (h, w):
+        src = SRC / f"{O['expr'][mood.lower()]}.png"
+        er = np.asarray(Image.open(src).convert("RGB")).astype(np.float32)[y:y + h, x:x + w]
     ea = E[..., 3] / 255.0
     skin = lambda c: (c.mean(2) > 120) & (c[..., 0] > c[..., 2] + 20)
     g = np.log(np.maximum(E[..., :3], 1) / np.maximum(er, 1))
@@ -270,20 +281,11 @@ def fill_holes(E, pr, O, mood, box, ch, is_plain, ref_g, ref_gw):
     if relf.sum() < 80:
         return E
     gf = _fill(gl, relf)
-    # 目が動いて肌になった所ぜんぶ（服の層が肌でない所だけだと、元の黒目〔茶色＝肌とみなされる〕の所がぬけて、元の目の形の輪が出た）
-    changed = ~(skin(pr) & (np.abs(E[..., :3] - pr).max(2) < 30))
-    hole = (ea > 0.3) & skin(er) & changed
-    hole = ndimage.binary_dilation(hole, iterations=2) & (ea > 0.3) & skin(er) & ~rel
+    # 測れなかった肌ぜんぶ（目が動いた所・差分のふちのすけている所）を、まわりで測った比 × 表情の絵（コードで直したあと）でぬりなおす。
+    #   12/10：比の差だけをかける形だと、まわりとちがう色のかたまり（元の目の所）がそのまま残った。表情の絵の色に頬の赤みがあるので赤みは消えない
+    hole = (ea > 0.3) & skin(er) & ~rel
     hm = np.clip(ndimage.gaussian_filter(hole.astype(np.float32), 1.2) * 1.6, 0, 1)[..., None]
-    # 色の比だけを直す（絵そのものは いまの差分のまま）。12/10：表情の絵の元の色でぬりなおすと、コードで消した
-    #   白いすじ・線のかけら・線の中の点が元にもどった → いまの比（g）をなめらかにした物と、うめた比（gf）の差だけかける
-    hz = ndimage.binary_dilation(hole, iterations=3)
-    gm = ndimage.median_filter(g, size=(5, 5, 1))
-    okg = (hz & (np.abs(g - gm).max(2) < 0.08)).astype(np.float32)
-    wg = ndimage.gaussian_filter(okg, 3)
-    gs = np.stack([ndimage.gaussian_filter(g[..., c] * okg, 3) for c in range(3)], -1) / np.maximum(wg, 1e-4)[..., None]
-    gs = np.where((wg > 0.02)[..., None], gs, gf)
-    E[..., :3] = np.clip(E[..., :3] * np.exp(np.clip(gf - gs, -0.2, 0.2) * hm), 0, 255)
+    E[..., :3] = E[..., :3] * (1 - hm) + np.clip(er * np.exp(gf), 0, 255) * hm
     return E
 
 
