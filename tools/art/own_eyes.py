@@ -212,6 +212,48 @@ def own_eyes(O, rgba, fld, zw, skinish, ez, F, shape, layers, night):
         print(f"  {pid}：{name}（ちがう所 {int((a > 0.5).sum())} 点）")
 
 
+def match_eyes(layers, cfg):
+    """12/10 しおりの部屋着の soft「目の下のはしに明るいかたまり」：目のまわりのふち（ez のふち）では、服の層に原画の顔の色が
+    まざっていて、差分のふちが明るい段になった → できあがった服の層（昼・夜）と差分をくらべ、変わっていない肌（ちがい 30 より下・
+    ほほはのぞく＝頬の赤みは消さない）で色の比を測って大きくぼかし、差分にかけてから書きなおす"""
+    F = cfg["face"]
+    cheeks = None
+    for O in cfg.get("outfits", []):
+        if not O.get("expr"):
+            continue
+        for sfx in ("", "_NIGHT"):
+            pk = O["id"] + sfx
+            if pk not in layers:
+                continue
+            P = np.asarray(Image.open(OUT / layers[pk]["file"]).convert("RGBA")).astype(np.float32)
+            px, py = layers[pk]["anchor"][:2]
+            if cheeks is None:
+                cheeks = np.maximum.reduce(face_shapes(F, (1024, 1536), "cheeks")) > 0.05
+            keys = [k for k in layers if k.startswith(O["id"] + "_EYE_") and k.endswith("_NIGHT") == bool(sfx)]
+            for k in keys:
+                x, y, w, h = layers[k]["anchor"]
+                E = np.asarray(Image.open(OUT / layers[k]["file"]).convert("RGBA")).astype(np.float32)
+                pr = np.zeros((h, w, 3), np.float32)
+                y0, x0 = y - py, x - px
+                ys, xs = slice(max(y0, 0), y0 + h), slice(max(x0, 0), x0 + w)
+                sub = P[ys, xs, :3]
+                pr[max(-y0, 0):max(-y0, 0) + sub.shape[0], max(-x0, 0):max(-x0, 0) + sub.shape[1]] = sub
+                er, ea = E[..., :3], E[..., 3] / 255.0
+                skin = lambda c: (c.mean(2) > 120) & (c[..., 0] > c[..., 2] + 20)
+                ok = (ea > 0.98) & skin(er) & skin(pr) & (np.abs(er - pr).max(2) < 30) & ~cheeks[y:y + h, x:x + w]
+                if ok.sum() < 80:
+                    continue
+                lr = np.log(np.maximum(pr, 1) / np.maximum(er, 1)) * ok[..., None]
+                okf = ok.astype(np.float32)
+                ws, wb = ndimage.gaussian_filter(okf, 6), ndimage.gaussian_filter(okf, 18)
+                fs = np.stack([ndimage.gaussian_filter(lr[..., c], 6) for c in range(3)], -1) / np.maximum(ws, 1e-4)[..., None]
+                fb = np.stack([ndimage.gaussian_filter(lr[..., c], 18) for c in range(3)], -1) / np.maximum(wb, 1e-4)[..., None]
+                t = np.clip(ws / 0.15, 0, 1)[..., None]
+                f = np.clip(fs * t + fb * (1 - t), -0.12, 0.12)
+                E[..., :3] = np.clip(er * np.exp(f), 0, 255)
+                Image.fromarray(np.clip(E + 0.5, 0, 255).astype(np.uint8), "RGBA").save(OUT / layers[k]["file"], optimize=True)
+
+
 def pack_sheets(layers, cfg):
     """服ごとの目の差分（<服>_EYE_*・夜も）を1枚の WebP にまとめる。layers[k]["sheet"]＝[まとめた名前, x, y]"""
     web = cfg.get("web", {})

@@ -22,7 +22,7 @@ from scipy import ndimage
 
 from lib import (OUT, ROOT, SRC, despill, edge_from_inside, export_web, feature_patch, fit_color, glass_box, hair_near, hair_holes, kv_off_room, KV_OFF_ROOM_MAX, bar_map, apply_bar_map, mirror_bottom, extract_strands, crisp,
                  lid_shape, load, match_stats, matte, fit_ab, night_factor, night_person, prop_shadow, save, similarity, soften)
-from own_eyes import face_shapes, own_eyes, pack_sheets
+from own_eyes import face_shapes, match_eyes, own_eyes, pack_sheets
 
 
 def pick(v, i):
@@ -1293,6 +1293,7 @@ def main(cfg_path):
     meta["scenes"] = {**old.get("scenes", {}), char: here}
     meta["layers"] = {**old.get("layers", {}), **layers}
     (OUT / "layers.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    match_eyes(layers, cfg)  # 服ごとの目の差分の色を、できあがった服の層にそろえる（12/10）
     export_web(layers, cfg.get("web", {}))
     pack_sheets(layers, cfg)  # 服ごとの目の差分は服ごとに1枚に（tools/art/own_eyes.py）
     # 12/7 原画くらべ：しおりの人の層の四角が変わったのに、動きの地図（make_person_flex）が前の大きさのままだった → 大きさがちがえば知らせる
