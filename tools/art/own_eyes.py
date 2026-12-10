@@ -254,7 +254,7 @@ def _fill(lr, okf, scales=(3, 6, 12, 24, 48), thr=0.04):
     return f
 
 
-def fill_holes(E, pr, O, mood, box, ch, is_plain, ref_g, ref_gw):
+def fill_holes(E, pr, O, mood, box, ch, is_plain, ref_g, ref_gw, kk=1.0):
     """12/10 しおりの休みの日の look「目の下にでこぼこの うすい色の帯」：服の絵では目だった所（いまは肌）は、色の比を測れず
     （make_layers の比は原画と服の絵の肌どうしで測る）大きくぼかした比になって、まわりより うすい色になった →
     「表情の絵 → できあがり」の色の比を、まわりの肌（服の層も肌の所）で測って、目だった所へうめなおす"""
@@ -264,9 +264,10 @@ def fill_holes(E, pr, O, mood, box, ch, is_plain, ref_g, ref_gw):
         src = SRC / f"{O['expr'][mood.lower()]}.png"
         er = np.asarray(Image.open(src).convert("RGB")).astype(np.float32)[y:y + h, x:x + w]
     ea = E[..., 3] / 255.0
-    skin = lambda c: (c.mean(2) > 120) & (c[..., 0] > c[..., 2] + 20)
+    # kk＝この層の明るさ（昼 1・夜は暗い）。12/10 夜の層は肌が「明るさ 120 より上」にならず、何も測れずに夜だけ色のかたまりが残った
+    skin = lambda c, k=1.0: (c.mean(2) > 120 * k) & (c[..., 0] > c[..., 2] + 20 * k)
     g = np.log(np.maximum(E[..., :3], 1) / np.maximum(er, 1))
-    rel = (ea > 0.98) & skin(E[..., :3]) & skin(er) & skin(pr) & (np.abs(E[..., :3] - pr).max(2) < 30)
+    rel = (ea > 0.98) & skin(E[..., :3], kk) & skin(er) & skin(pr, kk) & (np.abs(E[..., :3] - pr).max(2) < 30 * kk)
     if not is_plain:
         rel = rel & ~ch
     relf = rel.astype(np.float32)
@@ -327,7 +328,10 @@ def match_eyes(layers, cfg):
                 pr = P[y:y + h, x:x + w]
                 ch, ld = cheeks[y:y + h, x:x + w], lids[y:y + h, x:x + w]
                 is_plain = mood(k) in plain
-                ok = (ea > 0.98) & skin(er) & skin(pr) & (np.abs(er - pr).max(2) < 30) & ~ld
+                lp = pr.mean(2)[ea > 0.5]
+                kk = float(np.clip(np.percentile(lp, 75) / 200.0, 0.3, 1.1)) if lp.size else 1.0  # 夜は暗い（12/10）
+                skin = lambda c: (c.mean(2) > 120 * kk) & (c[..., 0] > c[..., 2] + 20 * kk)
+                ok = (ea > 0.98) & skin(er) & skin(pr) & (np.abs(er - pr).max(2) < 30 * kk) & ~ld
                 if not is_plain:
                     ok = ok & ~ch
                 lr = np.log(np.maximum(pr, 1) / np.maximum(er, 1)) * ok[..., None]
@@ -341,22 +345,24 @@ def match_eyes(layers, cfg):
                     norm = np.maximum(rw, 1e-4)
                     lr = lr + rn / norm[..., None] * (rw > 0)[..., None]
                     okf = np.maximum(okf, (rw > 0).astype(np.float32))
-                if okf.sum() < 80:
-                    continue
-                # 近くの肌の比でうめる（小さいぼかしから順に。12/10：大きくぼかした比にすぐ切りかえると、目が動いて
-                #   服の絵では肌でなかった所〔目の下〕に近くの比がとどかず、うすい色の帯が残った）
-                f = np.zeros(lr.shape, np.float32)
-                left = np.ones(okf.shape, np.float32)
-                for sg in (4, 8, 16, 32):
-                    wsg = ndimage.gaussian_filter(okf, sg)
-                    fsg = np.stack([ndimage.gaussian_filter(lr[..., c], sg) for c in range(3)], -1) / np.maximum(wsg, 1e-5)[..., None]
-                    t = np.clip(wsg / 0.04, 0, 1) * left
-                    f += fsg * t[..., None]
-                    left = left - t
-                f = np.clip(f, -0.12, 0.12)
-                E[..., :3] = np.clip(er * np.exp(f), 0, 255)
-                E = fill_holes(E, pr, O, mood(k), (x, y, w, h), ch, is_plain, ref_g, ref_gw)
+                if okf.sum() >= 80:
+                    E[..., :3] = np.clip(er * np.exp(near_fill(lr, okf)), 0, 255)
+                E = fill_holes(E, pr, O, mood(k), (x, y, w, h), ch, is_plain, ref_g, ref_gw, kk)
                 Image.fromarray(np.clip(E + 0.5, 0, 255).astype(np.uint8), "RGBA").save(OUT / layers[k]["file"], optimize=True)
+
+
+def near_fill(lr, okf):
+    """match_eyes の色の比（okf の所で測った lr）を、近くの肌から順に（小さいぼかしから）うめる。
+    12/10：大きくぼかした比にすぐ切りかえると、目が動いて服の絵では肌でなかった所（目の下）に近くの比がとどかず、うすい色の帯が残った"""
+    f = np.zeros(lr.shape, np.float32)
+    left = np.ones(okf.shape, np.float32)
+    for sg in (4, 8, 16, 32):
+        wsg = ndimage.gaussian_filter(okf, sg)
+        fsg = np.stack([ndimage.gaussian_filter(lr[..., c], sg) for c in range(3)], -1) / np.maximum(wsg, 1e-5)[..., None]
+        t = np.clip(wsg / 0.04, 0, 1) * left
+        f += fsg * t[..., None]
+        left = left - t
+    return np.clip(f, -0.12, 0.12)
 
 
 def pack_sheets(layers, cfg):
