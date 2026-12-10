@@ -174,6 +174,11 @@ def own_eyes(O, rgba, fld, zw, skinish, ez, F, shape, layers, night):
         lidz = np.maximum.reduce([lid_shape(shape, c, 6, F.get("brow_cut", 24), 18) for c in eyes]) > 0.05  # 目のすぐ上（眉より下）と目の下（12/10：目の下の うすいちがいを入れないと、差分のふちがでこぼこの段に見えた）
         low = (ndimage.gaussian_filter(d, 0.7) > 8) & lidz & (Lb > locb - 32) & (e[..., :3].mean(2) > locb - 32)  # 髪の毛（こい所）は入れない
         m = m | low
+        # 元の目の細い線（下まつげ・目の下の線）が肌になった所も入れる（12/10 こはるの笑う「目の下にうすいだ円」：細い線は
+        #   上の opening で消えて差分に入らず、服の絵の元の目の下の線が うすく見えた）。表情の絵で肌の所だけ（髪は入れない）
+        Le = e[..., :3].mean(2)
+        sk_e = (Le > 150) & (e[..., 0] - e[..., 2] > 25)
+        m = m | ((ndimage.gaussian_filter(d, 0.5) > 22) & lidz & sk_e & (Lb < locb - 25))
         er = tone_fix(e[..., :3], rgba[..., :3], d, m, zone, skinish, cheeks)  # 肌の明るさのゆるいずれをそろえる（12/10 10:17）
         m = ndimage.binary_fill_holes(ndimage.binary_closing(m, iterations=2))
         m = ndimage.binary_dilation(m, iterations=3)
@@ -198,8 +203,8 @@ def own_eyes(O, rgba, fld, zw, skinish, ez, F, shape, layers, night):
         a = a * inside * below  # 人の中だけ・眉より下だけ
         # 色の比：服の層と同じ（zw）。服の絵では目だった所（閉じたまぶたの肌など）だけ、肌の比も足す
         #   （12/10 しょーくん「段がズレてたり」：肌の所にも足していたので、目の下のほほが服の層と色がちがい、だ円の段に見えた）
-        sk = np.clip(ndimage.gaussian_filter(skinish(er).astype(np.float32), 1.0), 0, 1) * np.clip(ndimage.gaussian_filter(ez.astype(np.float32), 3.0), 0, 1)
-        sk_b = np.clip(ndimage.gaussian_filter(skinish(rgba[..., :3]).astype(np.float32), 1.0), 0, 1)
+        sk = np.clip(ndimage.gaussian_filter(skinish(er).astype(np.float32), 4.0), 0, 1) * np.clip(ndimage.gaussian_filter(ez.astype(np.float32), 3.0), 0, 1)
+        sk_b = np.clip(ndimage.gaussian_filter(skinish(rgba[..., :3]).astype(np.float32), 4.0), 0, 1)  # 12/10 1→4：細かいと元の目の形の輪が色に出た（こはるの笑う「目の下のだ円」）
         w_e = zw + np.clip(sk[..., None] - zw, 0, None) * (1 - sk_b[..., None])
         rgb = np.clip(er * np.exp(fld * w_e), 0, 255)
         if mood in ("soft", "shy", "laugh"):
@@ -209,11 +214,15 @@ def own_eyes(O, rgba, fld, zw, skinish, ez, F, shape, layers, night):
             ok = (cheeks & zone & (skinish(rgba[..., :3]) & skinish(er))).astype(np.float32)
             ratio = np.stack([G(ok * er[..., c]) / np.maximum(G(ok * rgba[..., c]), 1e-3) for c in range(3)], -1)
             ratio = np.clip(np.nan_to_num(ratio, nan=1.0), 0.8, 1.02)
-            red = np.clip((ratio[..., 0] - ratio[..., 1] - 0.01) / 0.04, 0, 1)  # 緑が赤より下がった所＝赤み
-            t_a = np.clip(G(red * cheeks.astype(np.float32)) * 1.4, 0, 1) * np.clip(G(ok), 0, 1) * inside
+            # 頬の赤みは、ほほの形の中ぜんぶに比のままかける（赤みのない所は比が 1 なので変わらない）。12/10 こはるの笑う「目の下にだ円」：
+            #   赤みが強い所だけにかけていたので、差分（表情の絵の赤みがそのまま）のふちで赤みの強さが段になり、だ円に見えた
+            t_a = np.clip(G((cheeks & zone).astype(np.float32)) * 1.5, 0, 1) * inside
             t_rgb = np.clip(base_rgb * ratio, 0, 255)
             # 12/10 こはるの笑う「目の下にうすいだ円のふち」：表情の絵の色と服の絵の色を、すけ具合の大小できっぱり切りかえていた → なめらかにまぜる
-            wc = np.clip(ndimage.gaussian_filter((a - t_a) / 0.3 + 0.5, 1.5), 0, 1)[..., None]
+            # 差分の中（a >= t_a）は表情の絵の色、外は服の絵の色×比。服の絵が肌でない所（元の目の線・白目）は表情の絵の色
+            #   （12/10 こはるの笑う：服の絵の元の目の下の線が うすく出た）。さかいは少しだけぼかす
+            nb = ~ndimage.binary_erosion(skinish(rgba[..., :3]), iterations=1)
+            wc = np.clip(ndimage.gaussian_filter(((a >= t_a) | nb).astype(np.float32), 0.8), 0, 1)[..., None]
             rgb = rgb * wc + t_rgb * (1 - wc)
             a = np.maximum(a, t_a)
         pid = f"{O['id']}_EYE_{mood.upper()}"
@@ -261,7 +270,9 @@ def fill_holes(E, pr, O, mood, box, ch, is_plain, ref_g, ref_gw):
     if relf.sum() < 80:
         return E
     gf = _fill(gl, relf)
-    hole = (ea > 0.3) & skin(er) & ~skin(pr) & ~rel
+    # 目が動いて肌になった所ぜんぶ（服の層が肌でない所だけだと、元の黒目〔茶色＝肌とみなされる〕の所がぬけて、元の目の形の輪が出た）
+    changed = ~(skin(pr) & (np.abs(E[..., :3] - pr).max(2) < 30))
+    hole = (ea > 0.3) & skin(er) & changed
     hole = ndimage.binary_dilation(hole, iterations=2) & (ea > 0.3) & skin(er) & ~rel
     hm = np.clip(ndimage.gaussian_filter(hole.astype(np.float32), 1.2) * 1.6, 0, 1)[..., None]
     # 色の比だけを直す（絵そのものは いまの差分のまま）。12/10：表情の絵の元の色でぬりなおすと、コードで消した
