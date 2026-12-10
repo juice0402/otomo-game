@@ -15,9 +15,7 @@ OT.Panel = class {
       <div class="cascade">
         <h3 class="pane-head">画面</h3>
         <label class="row"><span>置き時計モード</span><input type="checkbox" data-k="calm"></label>
-        <p class="note">粒を減らして、動きをゆっくりにします（電池にやさしい）</p>
         <label class="row"><span>風のゆれ</span><input type="checkbox" data-k="light"></label>
-        <p class="note">陽だまりと窓の外の木が風でゆれ、窓のまわりに空気の粒が浮かびます</p>
         <label class="row"><span>画面を消さない</span><input type="checkbox" data-k="wake"></label>
         <p class="note" data-wake-note></p>
       </div>

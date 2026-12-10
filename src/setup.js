@@ -10,12 +10,12 @@ OT.setup = (root, cfg, done) => {
   box.innerHTML = `
     <form class="setup-card">
       <div class="setup-logo">${OT.logo("small")}</div>
-      <p class="setup-lead">${name}と、いっしょに過ごす前に</p>
-      <fieldset class="setup-times"><legend>いつもの時刻</legend>
+      <p class="setup-lead">いつもの時刻を教えてください</p>
+      <fieldset class="setup-times"><legend class="sr">いつもの時刻</legend>
         <label><span>起きる</span><input type="time" name="wake" required></label>
         <label><span>寝る</span><input type="time" name="sleep" required></label>
       </fieldset>
-      <p class="note">${name}は、この時刻に合わせて暮らします。ごはんや作業の時刻・休日は、あとで部屋をさわって出るメニューの「暮らし」から変えられます</p>
+      <p class="note">あとで「暮らし」から変えられます</p>
       <button type="submit" class="setup-go">はじめる</button>
     </form>`;
   const f = box.querySelector("form");

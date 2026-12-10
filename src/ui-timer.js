@@ -1,4 +1,5 @@
-// タイマー（12/10 UI の刷新・1枚目のイメージ）：板の「タイマー」＝集中・休憩・長い休憩・輪の時計・リセット・スキップ・はじめる／止める・今日の作業と次の休憩・いまのキャラ
+// タイマー（12/10 UI の刷新・1枚目のイメージ）：板の「タイマー」＝集中・休憩・長い休憩・輪の時計・リセット・スキップ・はじめる／止める・今日の作業と次の休憩
+// 12/10 夜 しょーくん「文字情報が多くて読みづらい」：いまのキャラの行はなくした（左下の札と同じ）
 // 集中中（2枚目のイメージ・しょーくん「ポモドーロが開始したあとは画面を邪魔しないタスクの1行だけ」）：右上の時計の下に1行 → さわると大きい時計（src/ui.js が出し入れ）
 const RR = 94, RLEN = 2 * Math.PI * RR; // 板の輪
 const BR = 47, BLEN = 2 * Math.PI * BR; // 大きい時計の輪（viewBox 100）
@@ -26,7 +27,6 @@ OT.Timer = class {
           <i class="tc-bar" aria-hidden="true"></i>
           <button type="button" class="tc-next" data-to-today aria-label="今日のことを開く"><span class="tc-label" data-nl></span><b class="tc-at" data-na></b>${OT.icon("next", "tc-go")}</button>
         </div>
-        <div class="tc-who" data-who></div>
       </div>`;
     this.q = (s) => pane.querySelector(s);
     this.q(".phases").addEventListener("click", (e) => {
@@ -40,7 +40,6 @@ OT.Timer = class {
     this.q("[data-skip]").addEventListener("click", () => pomo.skip());
     this.q("[data-to-today]").addEventListener("click", () => menu.open("today"));
     this.q("[data-tnow]").addEventListener("click", (e) => this.taskAct(e));
-    this.ui.whoRow(this.q("[data-who]"));
 
     // 集中中の1行と大きい時計（右上の時計の下と、画面の右半分）
     this.line = OT.el("button", "fline ui", clock.el);
