@@ -68,7 +68,7 @@ def dashes(rgb, zone, v, cut, max_px, pale=False):
         s = rgb[..., 0] - rgb[..., 2]
         locs = G(np.where(skin, s, 0)) / wsk
         # 白いすじ（赤みがずっとうすい）と、そのふちの灰色の線（少し暗くて赤みがうすい＝白いすじを消したあとに残った）
-        out = out | small(zone & (L > 140) & ((s < locs - 25) | ((L < loc - 8) & (s < locs - 12))), on_skin=0.7)
+        out = out | small(zone & (L > 140) & ((s < locs - 25) | ((L < loc - 8) & (s < locs - 8))), on_skin=0.7)
     return out
 
 
@@ -212,8 +212,9 @@ def own_eyes(O, rgba, fld, zw, skinish, ez, F, shape, layers, night):
             red = np.clip((ratio[..., 0] - ratio[..., 1] - 0.01) / 0.04, 0, 1)  # 緑が赤より下がった所＝赤み
             t_a = np.clip(G(red * cheeks.astype(np.float32)) * 1.4, 0, 1) * np.clip(G(ok), 0, 1) * inside
             t_rgb = np.clip(base_rgb * ratio, 0, 255)
-            use = (a >= t_a)[..., None]
-            rgb = np.where(use, rgb, t_rgb)
+            # 12/10 こはるの笑う「目の下にうすいだ円のふち」：表情の絵の色と服の絵の色を、すけ具合の大小できっぱり切りかえていた → なめらかにまぜる
+            wc = np.clip(ndimage.gaussian_filter((a - t_a) / 0.3 + 0.5, 1.5), 0, 1)[..., None]
+            rgb = rgb * wc + t_rgb * (1 - wc)
             a = np.maximum(a, t_a)
         pid = f"{O['id']}_EYE_{mood.upper()}"
         save(pid, rgb, a, layers)
@@ -263,7 +264,15 @@ def fill_holes(E, pr, O, mood, box, ch, is_plain, ref_g, ref_gw):
     hole = (ea > 0.3) & skin(er) & ~skin(pr) & ~rel
     hole = ndimage.binary_dilation(hole, iterations=2) & (ea > 0.3) & skin(er) & ~rel
     hm = np.clip(ndimage.gaussian_filter(hole.astype(np.float32), 1.2) * 1.6, 0, 1)[..., None]
-    E[..., :3] = E[..., :3] * (1 - hm) + np.clip(er * np.exp(gf), 0, 255) * hm
+    # 色の比だけを直す（絵そのものは いまの差分のまま）。12/10：表情の絵の元の色でぬりなおすと、コードで消した
+    #   白いすじ・線のかけら・線の中の点が元にもどった → いまの比（g）をなめらかにした物と、うめた比（gf）の差だけかける
+    hz = ndimage.binary_dilation(hole, iterations=3)
+    gm = ndimage.median_filter(g, size=(5, 5, 1))
+    okg = (hz & (np.abs(g - gm).max(2) < 0.08)).astype(np.float32)
+    wg = ndimage.gaussian_filter(okg, 3)
+    gs = np.stack([ndimage.gaussian_filter(g[..., c] * okg, 3) for c in range(3)], -1) / np.maximum(wg, 1e-4)[..., None]
+    gs = np.where((wg > 0.02)[..., None], gs, gf)
+    E[..., :3] = np.clip(E[..., :3] * np.exp(np.clip(gf - gs, -0.2, 0.2) * hm), 0, 255)
     return E
 
 
