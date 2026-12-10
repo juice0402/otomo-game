@@ -48,6 +48,7 @@ OT.Menu = class {
     this.root.classList.add("ui-open");
     const moved = tab !== this.cur || !was;
     this.cur = tab;
+    this.box.dataset.tab = tab; // タイマーは上下の端をうすくしない（ui.css）
     this.box.querySelectorAll("[data-tab]").forEach((b) => {
       const on = b.dataset.tab === tab;
       b.classList.toggle("on", on);

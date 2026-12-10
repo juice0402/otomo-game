@@ -81,7 +81,7 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .ct-sep{margin:0 .5em;font-size:.8em;opacity:.75}
 
 /* 字幕：板を開いているときは、部屋の見えている所のまん中に */
-.say{max-width:min(calc(56*var(--vw)),560px);transition:left .45s var(--ease)}
+.say{bottom:calc(2.9 * var(--f) + var(--sab));max-width:min(calc(56*var(--vw)),560px);transition:left .45s var(--ease)} /* 左下の札の上（12/10 総デバッグ：字幕が札に重なった） */
 .ui-open .say{left:calc((100 * var(--vw) - var(--menu)) / 2);max-width:calc(100 * var(--vw) - var(--menu) - 32px)}
 
 /* 集中中の1行（右上の時計の下） */
@@ -112,7 +112,7 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .fb-ic .ic{width:1em;height:1em}
 .fb-time{font-family:var(--num);font-weight:400;font-size:1.85em;line-height:1;letter-spacing:.01em}
 .fbig.is-paused .fb-time{opacity:.55}
-.fb-side{display:flex;flex-direction:column;align-items:flex-start;gap:.35em;min-width:0;max-width:12em;font-size:max(11px,.86em);letter-spacing:.06em}
+.fb-side{display:flex;flex-direction:column;align-items:flex-start;gap:.35em;min-width:0;max-width:12em;font-size:max(11.5px,.9em);letter-spacing:.06em}
 .fb-task,.fb-next{display:flex;align-items:center;gap:.4em;max-width:100%;white-space:nowrap}
 .fb-task[hidden]{display:none}
 .fb-task>span,.fb-nt{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -121,7 +121,7 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .fb-next b small{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:max(10px,.85em);color:#fbf4ea}
 .fb-go{display:grid;place-items:center;width:2.5em;height:2.5em;margin-top:.15em;padding:0;border-radius:50%;border:1px solid rgba(251,244,234,.55);background:rgba(251,244,234,.12);color:inherit;font-size:1em;cursor:pointer;transition:transform .2s var(--ease)}
 .fb-go:active{transform:scale(.94)}
-.ui-big .say{left:calc((100 * var(--vw) - 22em) / 2);max-width:calc(100 * var(--vw) - 24em)}
+.ui-big .say{left:calc((100 * var(--vw) - 22 * var(--f)) / 2);max-width:calc(100 * var(--vw) - 24 * var(--f))} /* 字幕の em は --f ではない（12/10 総デバッグ：縦持ちの iPad で右下の時計に重なった） */
 
 /* 板（1枚目のイメージ）：右に1枚と、右はしの縦のメニュー。左のはしは部屋にとける */
 .menu{position:fixed;z-index:4;top:0;right:0;bottom:0;width:calc(var(--menu) + var(--sar));display:flex;color:#fbf4ea;line-height:1.5;letter-spacing:.04em;animation:menu-in .5s var(--ease) both}
@@ -146,11 +146,15 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .chip[aria-expanded=true] .caret{transform:rotate(180deg)}
 .menu-body{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 .3em}
 .menu-body::-webkit-scrollbar{display:none}
+.menu-body{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 .8em,#000 calc(100% - 1.6em),transparent);mask-image:linear-gradient(to bottom,transparent,#000 .8em,#000 calc(100% - 1.6em),transparent)}
+.pane{padding:.5em 0 1.8em}
+.pane-timer{padding:0}
+.menu[data-tab=timer] .menu-body{-webkit-mask-image:none;mask-image:none}
 .pane[hidden]{display:none}
 .rail{position:relative;flex:none;width:calc(4.6em + var(--sar));padding:1em calc(.4em + var(--sar)) 1em .4em;display:flex;flex-direction:column;justify-content:center;gap:.5em;border-left:1px solid rgba(251,244,234,.12);background:rgba(var(--glass),.4)}
 .menu .rail button{display:flex;flex-direction:column;align-items:center;gap:.3em;min-height:0;padding:.65em 0;border:0;border-radius:.8em;background:transparent;font-size:1em;opacity:.8}
 .rail .ic{width:1.5em;height:1.5em;stroke-width:1.4}
-.rail span{font-size:max(10px,.66em);letter-spacing:.02em;white-space:nowrap}
+.rail span{font-size:max(10.5px,.7em);letter-spacing:.02em;white-space:nowrap}
 .menu .rail button.on{background:var(--accent-deep);opacity:1;box-shadow:inset 0 0 0 1px rgba(251,244,234,.16)}
 .is-rising>*{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*36ms + 90ms)}
 @keyframes rise{from{opacity:0;transform:translateX(24px)}}
@@ -176,7 +180,7 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .row b{min-width:0;font-weight:400;text-align:right;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row small{opacity:.6;font-size:.8em;margin-left:.4em}
 :where(.menu,.setup) :where(input[type=time],input[type=text],select){font:inherit;font-size:.95em;height:2.3em;min-width:0;padding:0 .7em;border-radius:.6em;border:1px solid var(--line);background:var(--fill);color:inherit;color-scheme:dark;transition:border-color .2s,background-color .2s}
-.menu .row input[type=time]{width:8.4em;text-align:center}
+.menu .row input[type=time]{flex:none;width:8.8em;text-align:center}
 .menu .row input[type=text]{width:12em;text-align:right}
 .menu select{background:rgb(var(--glass))}
 .menu .row select{width:9em}
@@ -286,7 +290,7 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .todo-add input[type=text]::placeholder{color:rgba(251,244,234,.45)}
 .add-time{display:none}
 .with-time .add-time{display:block;animation:rise .3s var(--ease) both}
-.menu .add-time input{height:1.9em;width:5.6em;padding:0 .4em;font-size:.85em;border-radius:999px}
+.menu .add-time input{height:1.9em;width:7em;padding:0 .4em;font-size:.85em;border-radius:999px}
 .menu .add-clock,.menu .add-go{flex:none;display:grid;place-items:center;width:2.1em;height:2.1em;min-height:0;padding:0;border:0;font-size:1em}
 .menu .add-clock{background:transparent;opacity:.65}
 .menu .with-time .add-clock{opacity:1;color:var(--accent)}
@@ -305,12 +309,12 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .is-done .todo-name,.is-checking .todo-name{background-size:100% 1px;opacity:.48}
 .todo-meta{font-size:max(11px,.72em);color:var(--accent);opacity:.85}
 .todo-meta:empty{display:none}
-.menu .todo-more{display:grid;place-items:center;width:2em;height:2em;min-height:0;padding:0;border:0;background:transparent;font-size:1em;opacity:.55}
+.menu .todo-more{display:grid;place-items:center;width:2em;height:2em;min-height:0;padding:0;border:0;background:transparent;font-size:1em;opacity:.8}
 .menu .is-open .todo-more{opacity:1;background:var(--fill)}
 .todo-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:.4em;padding:.2em 0 .7em 2.05em;animation:drop .3s var(--ease) both}
 @keyframes drop{from{opacity:0;transform:translateY(-6px)}}
 .menu .todo-acts button{min-height:2em;padding:0 .9em;font-size:.82em}
-.menu .todo-acts input[type=time]{height:2em;width:5.8em;padding:0 .4em;font-size:.85em;border-radius:999px}
+.menu .todo-acts input[type=time]{height:2em;width:7em;padding:0 .4em;font-size:.85em;border-radius:999px}
 .todo-bell{display:flex;align-items:center;gap:.35em;font-size:.82em;white-space:nowrap}
 .menu .todo-bell input{width:2.3em;height:1.35em;background-size:1.05em 1.05em;background-image:radial-gradient(circle,#fbf4ea .42em,transparent calc(.42em + 1px))}
 .is-new{animation:rise .45s var(--ease) both}
@@ -320,13 +324,13 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 
 /* はじめて開いたとき・関係のカード（板と同じガラス・右下に＝顔にかぶらない） */
 .setup{position:fixed;inset:0;z-index:6;font-size:var(--f);display:flex;align-items:flex-end;justify-content:flex-end;padding:calc(1em + var(--sat)) calc(max(calc(4*var(--vw)),16px) + var(--sar)) calc(1.2em + var(--sab)) 16px;background:linear-gradient(to right,rgba(var(--glass),0) 30%,rgba(var(--glass),.5));color:#fbf4ea;line-height:1.5;letter-spacing:.04em}
-.setup-card{width:min(19em,calc(100 * var(--vw) - 32px));max-height:100%;overflow:auto;padding:1.1em 1.3em 1.2em;border-radius:1.1em;background:rgba(var(--glass),.93);border:1px solid var(--edge2);box-shadow:0 28px 70px -20px rgba(8,4,2,.75);animation:menu-in .6s var(--ease) both}
+.setup-card{width:min(20.5em,calc(100 * var(--vw) - 32px));max-height:100%;overflow:auto;padding:1.1em 1.3em 1.2em;border-radius:1.1em;background:rgba(var(--glass),.93);border:1px solid var(--edge2);box-shadow:0 28px 70px -20px rgba(8,4,2,.75);animation:menu-in .6s var(--ease) both}
 .setup-logo{display:flex;justify-content:center;margin-bottom:.6em}
-.setup-lead{margin:0 0 .6em;font-size:1.02em;letter-spacing:.1em;text-align:center}
+.setup-lead{margin:0 0 .6em;font-size:1.02em;letter-spacing:.06em;text-align:center;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
 .setup fieldset{border:0;margin:0;padding:0}
 .setup-times{display:flex;flex-direction:column}
 .setup-times label{display:flex;align-items:center;justify-content:space-between;gap:1em;min-height:2.8em;border-bottom:1px solid var(--line);white-space:nowrap}
-.setup-times input{width:8.4em;text-align:center}
+.setup-times input{width:8.8em;text-align:center}
 .setup .note{margin:.6em 0 .9em;text-align:center}
 .setup-go,.card-btns .setup-go{display:block;width:100%;min-height:2.6em;border-radius:999px;border:1.5px solid var(--accent);background:var(--accent-deep);box-shadow:0 0 18px -6px var(--accent)}
 .bond-card{background:linear-gradient(to right,rgba(var(--glass),0) 40%,rgba(var(--glass),.35))}
@@ -4144,6 +4148,7 @@ OT.Menu = class {
     this.root.classList.add("ui-open");
     const moved = tab !== this.cur || !was;
     this.cur = tab;
+    this.box.dataset.tab = tab; // タイマーは上下の端をうすくしない（ui.css）
     this.box.querySelectorAll("[data-tab]").forEach((b) => {
       const on = b.dataset.tab === tab;
       b.classList.toggle("on", on);
@@ -4384,7 +4389,7 @@ OT.Timer = class {
         put(this.b(".fb-go"), paused ? "play" : "pause", OT.icon(paused ? "play" : "pause"));
         this.b(".fb-go").setAttribute("aria-label", paused ? "つづける" : "一時停止");
         put(this.b(".fb-nic"), phase, OT.icon(phase === "focus" ? "cup" : "leaf"));
-        put(this.b(".fb-nt"), nextL + nextA, `${nextL}　<b>${nextA}</b>`);
+        put(this.b(".fb-nt"), paused ? "p" : nextL + nextA, paused ? "止めています" : `${nextL}　<b>${nextA}</b>`); // 止めているときは短く（「止めてい…」と切れた）
         this.bigEl.classList.toggle("is-paused", paused);
         this.b(".fb-fg").style.strokeDashoffset = (BLEN * (1 - frac)).toFixed(2);
         const ba = frac * 2 * Math.PI;

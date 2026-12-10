@@ -118,7 +118,7 @@ OT.Timer = class {
         put(this.b(".fb-go"), paused ? "play" : "pause", OT.icon(paused ? "play" : "pause"));
         this.b(".fb-go").setAttribute("aria-label", paused ? "つづける" : "一時停止");
         put(this.b(".fb-nic"), phase, OT.icon(phase === "focus" ? "cup" : "leaf"));
-        put(this.b(".fb-nt"), nextL + nextA, `${nextL}　<b>${nextA}</b>`);
+        put(this.b(".fb-nt"), paused ? "p" : nextL + nextA, paused ? "止めています" : `${nextL}　<b>${nextA}</b>`); // 止めているときは短く（「止めてい…」と切れた）
         this.bigEl.classList.toggle("is-paused", paused);
         this.b(".fb-fg").style.strokeDashoffset = (BLEN * (1 - frac)).toFixed(2);
         const ba = frac * 2 * Math.PI;
