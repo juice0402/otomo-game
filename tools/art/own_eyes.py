@@ -33,24 +33,54 @@ def face_shapes(F, shape, name):
             for i, c in enumerate(eyes)]
 
 
-def dashes(rgb, zone, v, cut, max_px):
-    """目の上（v が −cut〜−5）の、はなれた小さな暗い線・点（max_px 点まで）。髪の毛（目のまわりの外までつづく物・大きい物）は入れない"""
+def dashes(rgb, zone, v, cut, max_px, pale=False):
+    """目の上（v が −cut〜−5）の、はなれた小さな暗い線・点（max_px 点まで）。髪の毛（目のまわりの外までつづく物・大きい物）は入れない
+    pale：白っぽい・灰色の線（肌より赤みがうすい）も（12/10 10:17 しょーくん「こはるの秋の笑う右目のはしの白いすじ」：Codex が閉じた目の上に
+    開いた目の上まつげのかけらを白っぽく残していた。閉じた目だけ＝開いた目では白目がこの帯に入るので使わない）"""
     L = rgb.mean(2)
     skin = zone & (L > 170)
-    loc = ndimage.gaussian_filter(np.where(skin, L, 0), 6) / np.maximum(ndimage.gaussian_filter(skin.astype(np.float32), 6), 1e-3)
+    G = lambda x: ndimage.gaussian_filter(x, 6)
+    wsk = np.maximum(G(skin.astype(np.float32)), 1e-3)
+    loc = G(np.where(skin, L, 0)) / wsk
     dark = zone & (L < loc - 20)
     band = (v > -cut) & (v < -5)
-    lab, n = ndimage.label(dark, structure=np.ones((3, 3)))
-    out = np.zeros(L.shape, bool)
-    if not n:
-        return out
-    sz = np.bincount(lab.ravel())
     edge = ndimage.binary_dilation(~zone, iterations=1)
-    touch = np.zeros(n + 1, bool); touch[np.unique(lab[edge & (lab > 0)])] = True
-    inband = ndimage.sum(band, lab, np.arange(n + 1)) >= sz * 0.9  # ほとんど全部が目の上の帯の中
-    keep = (sz <= max_px) & ~touch & inband
-    keep[0] = False
-    return np.isin(lab, np.nonzero(keep)[0])
+
+    def small(mask):
+        lab, n = ndimage.label(mask, structure=np.ones((3, 3)))
+        if not n:
+            return np.zeros(L.shape, bool)
+        sz = np.bincount(lab.ravel())
+        touch = np.zeros(n + 1, bool); touch[np.unique(lab[edge & (lab > 0)])] = True
+        inband = ndimage.sum(band, lab, np.arange(n + 1)) >= sz * 0.9  # ほとんど全部が目の上の帯の中
+        keep = (sz <= max_px) & ~touch & inband
+        keep[0] = False
+        return np.isin(lab, np.nonzero(keep)[0])
+
+    out = small(dark)
+    if pale:  # 暗い線とは別に数える（白いすじが髪の毛にふれていると、髪とつながって外された）
+        s = rgb[..., 0] - rgb[..., 2]
+        out = out | small(zone & (L > 140) & (s < G(np.where(skin, s, 0)) / wsk - 25))
+    return out
+
+
+def tone_fix(er, base, d, changed, zone, skinish, cheeks):
+    """12/10 10:17 しょーくん「あおいの秋のこっちを見る右目の下が少し明るい」：Codex の表情の絵は、肌の明るさが服の絵と少しちがう
+    （目のまわりで −2〜+8）ことがあり、差分のふちで段になった → 変わっていない肌（両方の絵で肌・ちがいが小さい・差分から 3 点はなす・
+    ほほはのぞく＝頬の赤みは別）で色の比を測り、大きくぼかして表情の絵にかける（変わった所は、まわりの比でうめる）。
+    まぶたの所そのものでは測らない（12/10 朝：そこで明るさをそろえると、まぶたが灰色になった）"""
+    near = ndimage.binary_dilation(zone, iterations=12)
+    ok = near & skinish(er) & skinish(base) & (d < 30) & ~ndimage.binary_dilation(changed, iterations=3) & ~cheeks
+    if ok.sum() < 200:
+        return er
+    lr = np.log(np.maximum(base, 1) / np.maximum(er, 1)) * ok[..., None]
+    okf = ok.astype(np.float32)
+    w, wb = ndimage.gaussian_filter(okf, 8), ndimage.gaussian_filter(okf, 24)
+    f_s = np.stack([ndimage.gaussian_filter(lr[..., c], 8) for c in range(3)], -1) / np.maximum(w, 1e-4)[..., None]
+    f_b = np.stack([ndimage.gaussian_filter(lr[..., c], 24) for c in range(3)], -1) / np.maximum(wb, 1e-4)[..., None]
+    t = np.clip(w / 0.15, 0, 1)[..., None]
+    f = np.clip(f_s * t + f_b * (1 - t), -0.1, 0.1)
+    return np.clip(er * np.exp(f), 0, 255)
 
 
 def fill_skin(rgb, mask, zone):
@@ -99,13 +129,13 @@ def own_eyes(O, rgba, fld, zw, skinish, ez, F, shape, layers, night):
         lidz = np.maximum.reduce([lid_shape(shape, c, 6, F.get("brow_cut", 24), 6) for c in eyes]) > 0.05  # 目のすぐ上（眉より下）だけ
         low = (ndimage.gaussian_filter(d, 0.7) > 8) & lidz & (Lb > locb - 32) & (e[..., :3].mean(2) > locb - 32)  # 髪の毛（こい所）は入れない
         m = m | low
+        er = tone_fix(e[..., :3], rgba[..., :3], d, m, zone, skinish, cheeks)  # 肌の明るさのゆるいずれをそろえる（12/10 10:17）
         m = ndimage.binary_fill_holes(ndimage.binary_closing(m, iterations=2))
         m = ndimage.binary_dilation(m, iterations=3) & zone
         a = np.clip(ndimage.gaussian_filter(m.astype(np.float32), 1.0) * 1.5, 0, 1)
-        er = e[..., :3].copy()
         # 12/10 8:00 しょーくん「段がズレてたり」：目を閉じた・細めた絵の目の上に、開いた目の二重の線のかけら（短い線・点）が残っていた
         #   → 目の上（眉より下）の、はなれた小さな暗い線は、まわりの肌の色でうめる（髪の毛＝大きい・目のまわりの外とつながる物は残す）
-        fix = dashes(er, zone, v, F.get("brow_cut", 24), 150 if mood in ("closed", "laugh") else 40) if mood in ("closed", "laugh", "shy") else np.zeros(v.shape, bool)
+        fix = dashes(er, zone, v, F.get("brow_cut", 24), 150 if mood in ("closed", "laugh") else 40, pale=mood in ("closed", "laugh")) if mood in ("closed", "laugh", "shy") else np.zeros(v.shape, bool)
         if fix.any():
             er = fill_skin(er, fix, zone)
             a = np.maximum(a, np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(fix, iterations=2).astype(np.float32), 1.0) * 1.5, 0, 1))
