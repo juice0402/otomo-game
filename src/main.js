@@ -107,6 +107,8 @@ OT.start = () => {
     }
   });
 
+  OT.appLink = new OT.AppLink({ pomo, tasks, talk, presence, name: lifeCfg.name }); // アプリのつなぎ：通知・評価のお願い（src/app.js・包みの関数があるときだけ）
+
   // ようすを見る（設定を開いているときだけ表示）
   let frames = 0, since = performance.now();
   const loop = OT.loop((dt) => {
@@ -141,6 +143,7 @@ OT.start = () => {
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
   if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
   OT.debug = { world, st, fx, blink, face, gaze, daylight, clock, menu, ui, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, memory, wardrobe, motion, thunder };
+  if (OT.SHOT) OT.shotRun(); // ストアのスクショの場面（src/shot.js）
 };
 
 OT.boot = () => {

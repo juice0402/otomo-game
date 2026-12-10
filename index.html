@@ -150,7 +150,7 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .pane{padding:.5em 0 1.8em}
 .pane-timer{padding:0}
 .menu[data-tab=timer] .menu-body{-webkit-mask-image:none;mask-image:none}
-.pane[hidden]{display:none}
+.pane[hidden],.row[hidden]{display:none}
 .rail{position:relative;flex:none;width:calc(4.6em + var(--sar));padding:1em calc(.4em + var(--sar)) 1em .4em;display:flex;flex-direction:column;justify-content:center;gap:.5em;border-left:1px solid rgba(251,244,234,.12);background:rgba(var(--glass),.4)}
 .menu .rail button{display:flex;flex-direction:column;align-items:center;gap:.3em;min-height:0;padding:.65em 0;border:0;border-radius:.8em;background:transparent;font-size:1em;opacity:.8}
 .rail .ic{width:1.5em;height:1.5em;stroke-width:1.4}
@@ -467,6 +467,14 @@ OT.stepTweens = (dt) => {
   }
 };
 OT.CHECK = /[?&]check\b/.test(location.search); // 点検（tools/check）：はじめの設定・生活・セリフ・音を止めて、いつもいる
+OT.SHOT = OT.CHECK && new URLSearchParams(location.search).get("shot");
+if (OT.SHOT) {
+  const R = Date, base = new R(new URLSearchParams(location.search).get("at") || "").getTime(), t0 = performance.now();
+  if (isFinite(base)) {
+    const now = () => base + (performance.now() - t0);
+    window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(now()); } static now() { return now(); } };
+  }
+}
 OT.painted = new Promise((ok) => (OT.markPainted = ok));
 OT.afterPaint = (f) => (OT.CHECK ? f() : OT.painted.then(f)); // 点検はすぐ（撮りくらべるため）
 
@@ -2726,7 +2734,8 @@ OT.Wardrobe = class {
   }
   prepare(life) {
     this.life = life;
-    const k = OT.CHECK ? "base" : this.want(); // 点検は、いつもの服のまま（前と同じ）
+    const sw = OT.SHOT && new URLSearchParams(location.search).get("wear"); // スクショの場面は服を決められる（src/shot.js）
+    const k = OT.CHECK ? (sw && this.items[sw] ? sw : "base") : this.want(); // 点検は、いつもの服のまま（前と同じ）
     if (k !== "base") { this.bake.drop(this.baseIt); if (this.lowBase) this.bake.drop(this.lowBase.bakeItem); } // いつもの服は読まない
     this.wear(k);
     const pref = this.pref.holiday; // 恋人のお休みの日の好みの服（関係はまだ読んでいないので、お休みの日なら先に読んでおく）
@@ -4028,6 +4037,89 @@ OT.Bond = class {
   label() { return (OT.RELATIONS.find((r) => r[0] === this.s.stage) || [, ""])[1]; }
 };
 
+// ---- src/app.js
+OT.app = {
+  get notify() { return typeof window.APP_NOTIFY_SET === "function"; },
+  get awake() { return typeof window.APP_KEEP_AWAKE === "function"; },
+  keepAwake(on) { try { window.APP_KEEP_AWAKE(!!on); } catch (e) { /* 何もしない */ } },
+};
+
+OT.APP_NOTE = { turns: 4, hours: 48, max: 24, reviewAt: 3, reviewDelay: 6000 }; // 先の区切りは4つまで・タスクは48時間先まで・ぜんぶで24まで
+
+OT.AppLink = class {
+  constructor({ pomo, tasks, talk, presence, name }) {
+    Object.assign(this, { pomo, tasks, talk, presence, name: name || "むかいの席" });
+    this.timer = 0;
+    if (OT.CHECK) return;
+    if (OT.app.notify) {
+      pomo.hooks.push((how) => how !== "tick" && this.later());
+      tasks.hooks.push(() => this.later());
+      OT.visHooks.push((hidden) => hidden && this.send()); // 裏に行く前に、いまの形で送りなおす
+      this.later();
+    }
+    if (typeof window.APP_REVIEW === "function") pomo.hooks.push((how) => how === "focus_end" && this.review());
+  }
+  later() { clearTimeout(this.timer); this.timer = setTimeout(() => this.send(), 400); }
+  send() {
+    clearTimeout(this.timer);
+    let list = [];
+    if (OT.settings.notify !== false) { try { list = this.build(Date.now()); } catch (e) { console.error(e); } }
+    try { window.APP_NOTIFY_SET(list); } catch (e) { /* 何もしない */ }
+  }
+  line(when, extra, plain, used) {
+    if (this.talk.level()[0] === "off" || !this.presence.present) return plain;
+    const c = this.talk.ctx(extra);
+    let text = "";
+    for (let i = 0; i < 6; i++) { // 1回に送る中で、同じ文が続かないように
+      const L = this.talk.choose(when, extra);
+      if (!L) break;
+      text = L.text.replace(/\{(\w+)\}/g, (m, k) => (c[k] != null ? c[k] : "")).trim();
+      if (!used.has(text)) break;
+    }
+    if (!text) return plain;
+    used.add(text);
+    return text;
+  }
+  build(now) {
+    const out = [], used = new Set(), N = OT.APP_NOTE, title = this.presence.present ? this.name : "むかいの席";
+    const r = this.pomo.run;
+    if (r && r.left == null) { // 動いているタイマーだけ（止めているときは知らせない）
+      const cfg = this.pomo.cfg;
+      let phase = r.phase, n = r.n, at = r.end;
+      for (let i = 0; i < N.turns && at > now; i++) {
+        const end = phase === "focus";
+        out.push({ id: `pomo-${i}`, at, title, body: end ? this.line("focus_end", {}, "集中の時間が終わりました。ひと息つきましょう。", used) : this.line("break_end", {}, "休憩の時間が終わりました。", used) });
+        if (end) { n++; phase = n % cfg.every === 0 ? "long" : "short"; } else phase = "focus";
+        at += cfg[phase] * 60000;
+      }
+    }
+    for (const t of this.tasks.list) {
+      if (t.done || t.told || !t.time || t.notify === false) continue;
+      const [h, m] = t.time.split(":").map(Number);
+      const d = new Date(`${t.day}T00:00:00`);
+      d.setHours(h, m, 0, 0);
+      const at = d.getTime();
+      if (!(at > now) || at - now > N.hours * 3600000) continue;
+      out.push({ id: `task-${t.id}`, at, title, body: this.line("task_soon", { task: t.name }, `${t.time} ・ ${t.name}`, used) });
+    }
+    return out.sort((a, b) => a.at - b.at).slice(0, N.max);
+  }
+  review() {
+    const s = OT.settings;
+    if (s.reviewAsked) return;
+    s.focusDone = (s.focusDone || 0) + 1;
+    OT.saveSettings();
+    if (s.focusDone < OT.APP_NOTE.reviewAt) return;
+    clearTimeout(this.rv);
+    this.rv = setTimeout(() => { // 裏にいたら、次に集中を終えたときに
+      if (document.hidden || s.reviewAsked) return;
+      s.reviewAsked = true;
+      OT.saveSettings();
+      try { window.APP_REVIEW(); } catch (e) { /* 何もしない */ }
+    }, OT.APP_NOTE.reviewDelay);
+  }
+};
+
 // ---- src/logo.js
 OT.LOGO_MUG = `<svg class="logo-mug" viewBox="0 0 40 38" aria-hidden="true"><path class="logo-steam" d="M15 12c-3-3 3-5 0-9"/><path class="logo-steam s2" d="M22 12c-3-3 3-5 0-9"/><path class="logo-cup" d="M9 16h20v10a7 7 0 0 1-7 7h-6a7 7 0 0 1-7-7z"/><path class="logo-handle" d="M29 19h2.5a3.5 3.5 0 0 1 0 7H29"/></svg>`;
 OT.logo = (cls = "") => `<div class="logo ${cls}" role="img" aria-label="むかいの席 Across the Desk">${OT.LOGO_MUG}<div class="logo-ja">むかいの席</div><div class="logo-en">Across the Desk</div></div>`;
@@ -4688,6 +4780,7 @@ OT.Panel = class {
         <label class="row"><span>風のゆれ</span><input type="checkbox" data-k="light"></label>
         <label class="row"><span>画面を消さない</span><input type="checkbox" data-k="wake"></label>
         <p class="note" data-wake-note></p>
+        <label class="row" data-notify-row hidden><span>タイマーとタスクの通知</span><input type="checkbox" data-k="notify"></label>
       </div>
       <div class="cascade" data-sec="test">
         <h3 class="pane-head">ためし</h3>
@@ -4749,15 +4842,21 @@ OT.Panel = class {
     const wake = this.q('[data-k="wake"]');
     wake.checked = !!OT.settings.wake;
     wake.addEventListener("change", () => { OT.settings.wake = wake.checked; OT.saveSettings(); this.applyWake(); });
-    if (!("wakeLock" in navigator)) { wake.disabled = true; this.q("[data-wake-note]").textContent = "この端末では使えません"; }
+    if (!("wakeLock" in navigator) && !OT.app.awake) { wake.disabled = true; this.q("[data-wake-note]").textContent = "この端末では使えません"; }
     this.applyWake();
     OT.visHooks.push((hidden) => !hidden && this.applyWake());
+    if (OT.app.notify) { // アプリのときだけ：閉じていても、タイマーの区切りとタスクの時刻をキャラのひとことで（src/app.js）
+      const nt = this.q('[data-k="notify"]');
+      this.q("[data-notify-row]").hidden = false;
+      nt.checked = OT.settings.notify !== false;
+      nt.addEventListener("change", () => { OT.settings.notify = nt.checked; OT.saveSettings(); if (OT.appLink) OT.appLink.send(); });
+    }
 
     this.pops = { snd: OT.el("div", "pop-snd", null), amb: OT.el("div", "pop-amb", null) };
     this.sndChip = menu.chip("snd", "音", { pop: this.pops.snd, title: "音" });
     menu.chip("amb", "環境音", { pop: this.pops.amb, title: "環境音" }).setIcon("leaf");
     const de = document.documentElement;
-    if (document.fullscreenEnabled && de.requestFullscreen) { // Android は全画面のあいだ横に固定できる（アーティファクトの中や iPhone では出ない）
+    if (document.fullscreenEnabled && de.requestFullscreen && window.APP_PLATFORM !== "ios") { // アプリ（ios-kobo）はいつも全画面なので出さない（12/11） // Android は全画面のあいだ横に固定できる（アーティファクトの中や iPhone では出ない）
       const full = menu.chip("full", "全画面", { act: () => {
         if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
         de.requestFullscreen({ navigationUI: "hide" }).then(() => (screen.orientation && screen.orientation.lock ? screen.orientation.lock("landscape") : null)).catch(() => {});
@@ -4830,6 +4929,7 @@ OT.Panel = class {
     if (this.calmChip) this.calmChip.classList.toggle("on", !!OT.settings.calm);
   }
   async applyWake() {
+    if (OT.app.awake) return OT.app.keepAwake(OT.settings.wake && !document.hidden); // アプリは包みで（src/app.js）
     if (!("wakeLock" in navigator)) return;
     try {
       if (OT.settings.wake && !document.hidden && !this.lock && !this.locking) {
@@ -4889,6 +4989,49 @@ OT.setup = (root, cfg, done) => {
     root.classList.remove("ui-setup");
     done();
   });
+};
+
+// ---- src/shot.js
+OT.SHOTS = {
+  desk: { char: "ch01", at: "2026-10-20T15:10:00", season: "autumn", weather: "clear", say: "そっちは順調？ むりしてない？" },
+  focus: { char: "ch03", at: "2026-12-15T16:20:00", season: "winter", weather: "clear", run: [18, 24], big: true },
+  timer: { char: "ch02", at: "2026-11-12T19:10:00", season: "autumn", weather: "rain", run: [12, 8], open: "timer" },
+  today: { char: "ch01", at: "2026-04-08T08:40:00", season: "spring", weather: "clear", open: "today",
+    tasks: [["英単語を30こ", "", true], ["資料の見なおし", "10:00"], ["メールの返信", "13:30"], ["夜ごはんの買い物", "18:00"]] },
+  snow: { char: "ch02", at: "2027-01-20T13:20:00", season: "winter", weather: "snow", say: "カフェオレ、いい感じにぬるくなってきた〜。" },
+  night: { char: "ch03", at: "2026-12-03T21:00:00", season: "winter", weather: "clear", say: "……一緒に仕事してると、なんだか捗るんだよね。" },
+};
+OT.SHOT_WAIT = 1200; // 絵が出てから形を決めるまで（読みのこりの絵・字幕の出方を待つ）
+
+{
+  const go = () => {
+    if (!navigator.webdriver || OT.SHOT) return;
+    const m = /shot=([\w-]+)/.exec(location.hash), S = m && OT.SHOTS[m[1]];
+    if (!S) return;
+    const q = new URLSearchParams({ shot: m[1], char: S.char, at: S.at, season: S.season, weather: S.weather });
+    if (S.wear) q.set("wear", S.wear);
+    location.replace(`${location.pathname}?check&${q}`);
+  };
+  window.addEventListener("hashchange", go);
+  go();
+}
+
+OT.shotRun = () => {
+  const S = OT.SHOTS[OT.SHOT], D = OT.debug;
+  if (!S || !D) return;
+  OT.painted.then(() => setTimeout(() => {
+    if (S.tasks) for (const [name, time, done] of S.tasks) { const t = D.tasks.add(name, time); if (done && t) D.tasks.toggle(t.id); }
+    if (S.run) { // 集中を始めて、のこりを決まった時間に
+      D.pomo.begin("focus");
+      D.pomo.run.end = Date.now() + (S.run[0] * 60 + S.run[1]) * 1000 + 600;
+      D.pomo.render();
+    }
+    setTimeout(() => {
+      if (S.open) D.menu.open(S.open);
+      if (S.big) D.ui.big(true);
+      if (S.say) D.talk.show(S.say, 60000);
+    }, S.run ? 1200 : 0); // 始めたら 0.9 秒で板が閉じるので、そのあとに
+  }, OT.SHOT_WAIT));
 };
 
 // ---- chars（キャラの一覧。データは assets/ の char-*.js）
@@ -5008,6 +5151,8 @@ OT.start = () => {
     }
   });
 
+  OT.appLink = new OT.AppLink({ pomo, tasks, talk, presence, name: lifeCfg.name }); // アプリのつなぎ：通知・評価のお願い（src/app.js・包みの関数があるときだけ）
+
   // ようすを見る（設定を開いているときだけ表示）
   let frames = 0, since = performance.now();
   const loop = OT.loop((dt) => {
@@ -5042,6 +5187,7 @@ OT.start = () => {
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
   if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
   OT.debug = { world, st, fx, blink, face, gaze, daylight, clock, menu, ui, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, memory, wardrobe, motion, thunder };
+  if (OT.SHOT) OT.shotRun(); // ストアのスクショの場面（src/shot.js）
 };
 
 OT.boot = () => {

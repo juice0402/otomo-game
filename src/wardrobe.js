@@ -45,7 +45,8 @@ OT.Wardrobe = class {
   // 絵を読む前に、はじめに着る服を決める（その服だけ読む。いつもの服を着ないなら、いつもの服も読まない）
   prepare(life) {
     this.life = life;
-    const k = OT.CHECK ? "base" : this.want(); // 点検は、いつもの服のまま（前と同じ）
+    const sw = OT.SHOT && new URLSearchParams(location.search).get("wear"); // スクショの場面は服を決められる（src/shot.js）
+    const k = OT.CHECK ? (sw && this.items[sw] ? sw : "base") : this.want(); // 点検は、いつもの服のまま（前と同じ）
     if (k !== "base") { this.bake.drop(this.baseIt); if (this.lowBase) this.bake.drop(this.lowBase.bakeItem); } // いつもの服は読まない
     this.wear(k);
     const pref = this.pref.holiday; // 恋人のお休みの日の好みの服（関係はまだ読んでいないので、お休みの日なら先に読んでおく）

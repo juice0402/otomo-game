@@ -18,6 +18,7 @@ OT.Panel = class {
         <label class="row"><span>風のゆれ</span><input type="checkbox" data-k="light"></label>
         <label class="row"><span>画面を消さない</span><input type="checkbox" data-k="wake"></label>
         <p class="note" data-wake-note></p>
+        <label class="row" data-notify-row hidden><span>タイマーとタスクの通知</span><input type="checkbox" data-k="notify"></label>
       </div>
       <div class="cascade" data-sec="test">
         <h3 class="pane-head">ためし</h3>
@@ -83,16 +84,22 @@ OT.Panel = class {
     const wake = this.q('[data-k="wake"]');
     wake.checked = !!OT.settings.wake;
     wake.addEventListener("change", () => { OT.settings.wake = wake.checked; OT.saveSettings(); this.applyWake(); });
-    if (!("wakeLock" in navigator)) { wake.disabled = true; this.q("[data-wake-note]").textContent = "この端末では使えません"; }
+    if (!("wakeLock" in navigator) && !OT.app.awake) { wake.disabled = true; this.q("[data-wake-note]").textContent = "この端末では使えません"; }
     this.applyWake();
     OT.visHooks.push((hidden) => !hidden && this.applyWake());
+    if (OT.app.notify) { // アプリのときだけ：閉じていても、タイマーの区切りとタスクの時刻をキャラのひとことで（src/app.js）
+      const nt = this.q('[data-k="notify"]');
+      this.q("[data-notify-row]").hidden = false;
+      nt.checked = OT.settings.notify !== false;
+      nt.addEventListener("change", () => { OT.settings.notify = nt.checked; OT.saveSettings(); if (OT.appLink) OT.appLink.send(); });
+    }
 
     // 板の上のチップ：音・環境音（小さな札）・全画面（使えるときだけ）・置き時計
     this.pops = { snd: OT.el("div", "pop-snd", null), amb: OT.el("div", "pop-amb", null) };
     this.sndChip = menu.chip("snd", "音", { pop: this.pops.snd, title: "音" });
     menu.chip("amb", "環境音", { pop: this.pops.amb, title: "環境音" }).setIcon("leaf");
     const de = document.documentElement;
-    if (document.fullscreenEnabled && de.requestFullscreen) { // Android は全画面のあいだ横に固定できる（アーティファクトの中や iPhone では出ない）
+    if (document.fullscreenEnabled && de.requestFullscreen && window.APP_PLATFORM !== "ios") { // アプリ（ios-kobo）はいつも全画面なので出さない（12/11） // Android は全画面のあいだ横に固定できる（アーティファクトの中や iPhone では出ない）
       const full = menu.chip("full", "全画面", { act: () => {
         if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
         de.requestFullscreen({ navigationUI: "hide" }).then(() => (screen.orientation && screen.orientation.lock ? screen.orientation.lock("landscape") : null)).catch(() => {});
@@ -166,6 +173,7 @@ OT.Panel = class {
     if (this.calmChip) this.calmChip.classList.toggle("on", !!OT.settings.calm);
   }
   async applyWake() {
+    if (OT.app.awake) return OT.app.keepAwake(OT.settings.wake && !document.hidden); // アプリは包みで（src/app.js）
     if (!("wakeLock" in navigator)) return;
     try {
       if (OT.settings.wake && !document.hidden && !this.lock && !this.locking) {
