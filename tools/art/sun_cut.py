@@ -6,7 +6,8 @@
            ・{"halo": 点, "dark": 明るさ}（暗い物〔椅子など〕から その点までのかべ＝物の形をなぞる光の帯）
            ・{"glass": true}（部屋の絵のない所＝窓のガラス。光が外の景色の上にのらないように・12/11 2周目）
   四角で外すと、物のない所にまっすぐな光の切れ目ができる → 物の形にそった poly にする（12/11 2周目）
-  `cut_feather`：外す所のふちのぼかし（点・ふつう 4）
+  `cut_feather`：外す所のふちのぼかし（点・ふつう 4）。rect・poly に "feather" を書くと、その形だけ広くぼかす
+  地図を作りなおすときは make_sun_mask.py --only=ID（cut のある地図は art/sun に書く）→ このツール
 地図の正本は art/sun/<ID>.png（外す前の地図。はじめて動かしたときに art/web から写す）。何回動かしても同じ結果。
 使い方: python3 tools/art/sun_cut.py ch01  （そのあと node tools/build.mjs）
 """
@@ -52,7 +53,17 @@ def main():
         d = ImageDraw.Draw(cut)
         leaf = np.zeros((h, w), np.float32)
         for c in cfg["cut"]:
-            if "rect" in c:
+            if ("rect" in c or "poly" in c) and c.get("feather"):
+                # その形だけ広くぼかす（花びんの花のように、ふちがはっきりしない物のかげ・12/11 2周目）
+                t = Image.new("L", (w, h), 0)
+                td = ImageDraw.Draw(t)
+                if "rect" in c:
+                    x, y, cw, ch = c["rect"]
+                    td.rectangle([x - x0, y - y0, x - x0 + cw - 1, y - y0 + ch - 1], fill=255)
+                else:
+                    td.polygon([(px - x0, py - y0) for px, py in c["poly"]], fill=255)
+                leaf = np.maximum(leaf, gaussian_filter(np.asarray(t).astype(np.float32) / 255, c["feather"]))
+            elif "rect" in c:
                 x, y, cw, ch = c["rect"]
                 d.rectangle([x - x0, y - y0, x - x0 + cw - 1, y - y0 + ch - 1], fill=255)
             elif "poly" in c:

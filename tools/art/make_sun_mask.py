@@ -6,7 +6,9 @@
 - 白い点＋とうめい度（A＝陽だまりの強さ）の PNG。ゲームはこの形の中だけで光と影をゆらす（src/light.js）
 - 範囲と外す所は fx.suns の rect・skip・cloth
 
-使い方: python3 tools/art/make_sun_mask.py [キャラ]（ふだんは ch01。12/3 こはるから：キャラの scene.json と art.json の kv を使う）
+使い方: python3 tools/art/make_sun_mask.py [キャラ] [--only=ID,ID]（ふだんは ch01。12/3 こはるから：キャラの scene.json と art.json の kv を使う）
+- `cut` のある地図は、外す前の正本 art/sun/<ID>.png に書く（このあと tools/art/sun_cut.py で art/web へ・12/11 2周目）
+- 作りなおすと前の地図と少し変わるので、変えたい地図だけ --only で
 """
 import json
 import sys
@@ -68,13 +70,19 @@ def one(cfg, im):
     out = Image.new("RGBA", a.size, (255, 255, 255, 0))
     out.putalpha(a)
     path = ROOT / cfg["mask"]
+    if cfg.get("cut"):  # 外す前の正本へ（art/web は sun_cut.py が書く）
+        path = ROOT / "art/sun" / path.name
+        path.parent.mkdir(parents=True, exist_ok=True)
     out.save(path, optimize=True)
     print(f"{path.relative_to(ROOT)} {a.size} {path.stat().st_size // 1024}KB 強い所 {(np.asarray(a) > 64).mean():.0%}")
 
 
 def main():
     pics = {}
+    only = next((a.split("=", 1)[1].split(",") for a in sys.argv[1:] if a.startswith("--only=")), None)
     for cfg in json.loads(SCENE.read_text())["fx"]["suns"]:
+        if only and cfg["id"] not in only:
+            continue
         if cfg["src"] not in pics:
             pics[cfg["src"]] = picture(cfg["src"])
         one(cfg, pics[cfg["src"]])
