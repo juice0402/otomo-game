@@ -102,7 +102,7 @@
 .pane{padding:.5em 0 1.8em}
 .pane-timer{padding:0}
 .menu[data-tab=timer] .menu-body{-webkit-mask-image:none;mask-image:none}
-.pane[hidden]{display:none}
+.pane[hidden],.row[hidden]{display:none}
 .rail{position:relative;flex:none;width:calc(4.6em + var(--sar));padding:1em calc(.4em + var(--sar)) 1em .4em;display:flex;flex-direction:column;justify-content:center;gap:.5em;border-left:1px solid rgba(251,244,234,.12);background:rgba(var(--glass),.4)}
 .menu .rail button{display:flex;flex-direction:column;align-items:center;gap:.3em;min-height:0;padding:.65em 0;border:0;border-radius:.8em;background:transparent;font-size:1em;opacity:.8}
 .rail .ic{width:1.5em;height:1.5em;stroke-width:1.4}

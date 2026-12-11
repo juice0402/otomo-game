@@ -20,7 +20,7 @@
     "night": { "id": "CH01_READ_BASE_NIGHT", "tint": "person", "rim": { "inner": 12, "full": 6, "fade": 8, "lift": 4, "keep": [0.15, 0.35], "detail": 2.5, "hue": 0.85, "hue_span": 30, "hair_below": 440 } }
   },
   "room": { "id": "BG01_ROOM_DAY", "src": "bg01-room-day", "night": { "id": "BG01_ROOM_NIGHT", "src": "bg01-room-night" }, "bars": { "box": [884, 20, 1260, 420], "fade": 80 } },
-  "chair": { "id": "CH01_CHAIR", "night": "CH01_CHAIR_NIGHT", "cloudy": "CH01_CHAIR_CLOUDY", "box": [1120, 460, 1250, 800], "under": 8, "note": "12/7 原画の肩の右の椅子の背もたれ（部屋の絵の椅子は人のうしろ）。いるときだけ出す（scene の with_person）" },
+  "chair": { "id": "CH01_CHAIR", "night": "CH01_CHAIR_NIGHT", "cloudy": "CH01_CHAIR_CLOUDY", "box": [1120, 460, 1250, 800], "under": 8, "note": "12/7 原画の肩の右の椅子の背もたれ（部屋の絵の椅子は人のうしろ）。いるときだけ出す（scene の with_person）", "rebuild": {"note": "12/11 袖の細い服（夏・秋・休みの日）で、原画のセーターの形に切れた柱とたて木が見えた → 柱とたて木を、まっすぐ・ふちなめらかに作りなおす（make_layers の rebuild_chair）。clear の四角の原画は外して部屋の絵を見せる", "post": {"rows": [575, 800], "fit": [610, 700], "width": [30, 30], "ref": [615, 665], "dark": 140, "box_x": [1170, 1250]}, "slat": {"rows": [540, 800], "top": [1166, 1178], "bottom": [1146.5, 1158.5], "ref": [546, 557], "search": [1163, 1179], "dark": 150}, "clear": [[1120, 1188, 542, 575], [1120, 1250, 575, 800]]} },
   "window": { "id": "BG01_WINDOW_SPRING_DAY", "src": "bg01-window-spring-day", "night": { "id": "BG01_WINDOW_NIGHT", "src": "bg01-window-night" } },
   "world": {
     "about": "季節・天気の絵（src/world.js・12/3）。窓の外の昼（季節・くもり・雪）は春の昼と同じ色の合わせ方・夜はそのまま・部屋と机の手前のくもりは昼の部屋と同じ合わせ方（tools/art/make_layers.py）。まだ届いていない絵はとばす",

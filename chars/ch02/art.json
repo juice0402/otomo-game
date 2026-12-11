@@ -620,7 +620,7 @@
     {"id": "CH02_READ_SPRING", "single": "ch02-read-spring-alpha", "expr": {"closed": "ch02-read-spring-closed", "soft": "ch02-read-spring-soft", "shy": "ch02-read-spring-shy-3", "laugh": "ch02-read-spring-laugh-2"}, "src": "ch02-read-base", "below": 440, "band": 55, "keep_face": 436, "strands": true, "unmix": {"boxes": [{"rows": [330, 520], "x": [600, 800]}, {"rows": [385, 452], "x": [866, 942]}], "neckline": false}, "alpha": true},
     {
       "id": "CH02_READ_ROOMWEAR",
-      "single": "ch02-read-bath-alpha-3", "expr": {"closed": "ch02-read-roomwear-closed", "soft": "ch02-read-roomwear-soft", "shy": "ch02-read-roomwear-shy-4", "laugh": "ch02-read-roomwear-laugh"},
+      "single": "ch02-read-bath-alpha-4", "expr": {"closed": "ch02-read-roomwear-closed", "soft": "ch02-read-roomwear-soft", "shy": "ch02-read-roomwear-shy-4", "laugh": "ch02-read-roomwear-laugh"},
       "alpha": true,
       "src": "ch02-read-roomwear",
       "below": 440,

@@ -12,8 +12,8 @@ const ASSETS = P("assets");
 // 読む順（core が最初・main が最後）
 const JS = [
   "src/core.js", "src/data/daylight.js", "src/data/rhythm.js", "src/world.js", "src/bake.js", "src/bake-world.js", "src/stage.js", "src/fx.js", "src/rain.js", "src/thunder.js", "src/light.js", "src/trees.js", "src/blink.js", "src/face.js", "src/gaze.js",
-  "src/daylight.js", "src/clock.js", "src/life.js", "src/presence.js", "src/talk.js", "src/memory.js", "src/wardrobe.js", "src/pose.js", "src/motion.js", "src/sound.js", "src/sound-season.js", "src/bgm-score.js", "src/bgm.js", "src/bgm-play.js", "src/pomodoro.js", "src/tasks.js", "src/bond.js",
-  "src/logo.js", "src/icons.js", "src/ui-panel.js", "src/ui.js", "src/ui-timer.js", "src/board.js", "src/panel-life.js", "src/panel.js", "src/setup.js",
+  "src/daylight.js", "src/clock.js", "src/life.js", "src/presence.js", "src/talk.js", "src/memory.js", "src/wardrobe.js", "src/pose.js", "src/motion.js", "src/sound.js", "src/sound-season.js", "src/bgm-score.js", "src/bgm.js", "src/bgm-play.js", "src/pomodoro.js", "src/tasks.js", "src/bond.js", "src/app.js",
+  "src/logo.js", "src/icons.js", "src/ui-panel.js", "src/ui.js", "src/ui-timer.js", "src/board.js", "src/panel-life.js", "src/panel.js", "src/setup.js", "src/shot.js",
 ];
 // キャラ（12/3 こはる・あおい）：chars/<キャラ>/ の scene.json（場面）・life.json（生活）・lines.json（台本・形は docs/lines.md）。
 // 人の層（scene の breath の層）が layers.json にあって、生活と台本があるキャラだけ入れる（絵がそろうまでは出さない）

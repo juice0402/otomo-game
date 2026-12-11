@@ -6,7 +6,9 @@
 - 白い点＋とうめい度（A＝陽だまりの強さ）の PNG。ゲームはこの形の中だけで光と影をゆらす（src/light.js）
 - 範囲と外す所は fx.suns の rect・skip・cloth
 
-使い方: python3 tools/art/make_sun_mask.py [キャラ]（ふだんは ch01。12/3 こはるから：キャラの scene.json と art.json の kv を使う）
+使い方: python3 tools/art/make_sun_mask.py [キャラ] [--only=ID,ID]（ふだんは ch01。12/3 こはるから：キャラの scene.json と art.json の kv を使う）
+- `cut` のある地図は、外す前の正本 art/sun/<ID>.png に書く（このあと tools/art/sun_cut.py で art/web へ・12/11 2周目）
+- 作りなおすと前の地図と少し変わるので、変えたい地図だけ --only で
 """
 import json
 import sys
@@ -26,10 +28,12 @@ LAYERS = ROOT / "art/layers"
 
 def picture(src):
     meta = json.loads((LAYERS / "layers.json").read_text())["layers"]
+    layers = json.loads(SCENE.read_text())["layers"]
+    pick = lambda slot: next(L["id"] for L in layers if L["slot"] == slot and not L.get("phase"))  # そのキャラの部屋・机（12/11 まで BG01 のままだった）
     if src == "room":
-        return np.asarray(Image.open(LAYERS / meta["BG01_ROOM_DAY"]["file"]).convert("RGB")).astype(np.float32) / 255
+        return np.asarray(Image.open(LAYERS / meta[pick("room")]["file"]).convert("RGB")).astype(np.float32) / 255
     kv = Image.open(KV).convert("RGBA")  # 机は、ゲームで出す机の手前の層（マグをぬいた絵）を完成画面にのせてから測る
-    m = meta["BG01_DESK_FG"]
+    m = meta[pick("desk")]
     kv.alpha_composite(Image.open(LAYERS / m["file"]).convert("RGBA"), tuple(m["anchor"][:2]))
     return np.asarray(kv.convert("RGB")).astype(np.float32) / 255
 
@@ -66,13 +70,19 @@ def one(cfg, im):
     out = Image.new("RGBA", a.size, (255, 255, 255, 0))
     out.putalpha(a)
     path = ROOT / cfg["mask"]
+    if cfg.get("cut"):  # 外す前の正本へ（art/web は sun_cut.py が書く）
+        path = ROOT / "art/sun" / path.name
+        path.parent.mkdir(parents=True, exist_ok=True)
     out.save(path, optimize=True)
     print(f"{path.relative_to(ROOT)} {a.size} {path.stat().st_size // 1024}KB 強い所 {(np.asarray(a) > 64).mean():.0%}")
 
 
 def main():
     pics = {}
+    only = next((a.split("=", 1)[1].split(",") for a in sys.argv[1:] if a.startswith("--only=")), None)
     for cfg in json.loads(SCENE.read_text())["fx"]["suns"]:
+        if only and cfg["id"] not in only:
+            continue
         if cfg["src"] not in pics:
             pics[cfg["src"]] = picture(cfg["src"])
         one(cfg, pics[cfg["src"]])

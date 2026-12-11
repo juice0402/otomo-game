@@ -80,6 +80,15 @@ OT.stepTweens = (dt) => {
   }
 };
 OT.CHECK = /[?&]check\b/.test(location.search); // 点検（tools/check）：はじめの設定・生活・セリフ・音を止めて、いつもいる
+// ストアのスクショの場面（src/shot.js・12/11）：?check&shot=…&at=… のときだけ、時計をその時刻から進める（ふだんは何もしない）
+OT.SHOT = OT.CHECK && new URLSearchParams(location.search).get("shot");
+if (OT.SHOT) {
+  const R = Date, base = new R(new URLSearchParams(location.search).get("at") || "").getTime(), t0 = performance.now();
+  if (isFinite(base)) {
+    const now = () => base + (performance.now() - t0);
+    window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(now()); } static now() { return now(); } };
+  }
+}
 // はじめて全部の絵を焼き終わったとき（12/5 軽く：舞台を出す・急がない絵〔表情・陽だまりの形・動きの地図〕はそのあとで読む）
 OT.painted = new Promise((ok) => (OT.markPainted = ok));
 OT.afterPaint = (f) => (OT.CHECK ? f() : OT.painted.then(f)); // 点検はすぐ（撮りくらべるため）

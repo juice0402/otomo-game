@@ -25,6 +25,60 @@ from lib import (OUT, ROOT, SRC, despill, edge_from_inside, export_web, feature_
 from own_eyes import face_shapes, match_eyes, own_eyes, pack_sheets
 
 
+def rebuild_chair(kv, cm, full, rgb, RB):
+    """椅子の背の柱（post）と たて木（slat）を、原画で人にかくれていた所までまっすぐ作りなおす（12/11 総点検）。
+    clear：[x0, x1, y0, y1] の四角の原画（アーチの中のかべ・袖の形の切れはし）を外す（部屋の絵が見える）
+    post：rows の行で、原画の柱（暗い木）の右のふちを直線で合わせ、左のふち＝右−width。かくれた所の色は ref の行の同じ「右からの近さ」の色
+    slat：rows の行で、左右のふちを top・bottom の2点で結ぶ。色は原画で見えている ref の行の、左から右への色の並びの平均（柄なしのきれいな棒）
+    ふちは点の中の割合（なめらか・段にならない）"""
+    keep = full.astype(np.float32)
+    for x0, x1, y0, y1 in RB.get("clear", []):
+        keep[y0:y1, x0:x1] = 0
+    Lk = ndimage.uniform_filter(kv[..., 0] * .3 + kv[..., 1] * .59 + kv[..., 2] * .11, 3)
+
+    def bar(y, xl, xr, color):
+        for x in range(int(np.floor(xl)), int(np.ceil(xr)) + 1):
+            c = min(x + 0.5 - xl, xr - (x - 0.5), 1.0)
+            if c <= 0: continue
+            if c > keep[y, x]:
+                rgb[y, x] = color(x)
+                keep[y, x] = c
+    P = RB.get("post")
+    if P:
+        y0, y1 = P["rows"]
+        xs = []
+        for y in range(*P["fit"]):  # 原画の柱（暗い木）の右のふち
+            row = np.nonzero(Lk[y, P["box_x"][0]:P["box_x"][1]] < P.get("dark", 140))[0]
+            if len(row): xs.append((y, P["box_x"][0] + row.max() + 1))
+        a, b = np.polyfit([q[0] for q in xs], [q[1] for q in xs], 1)
+        r = lambda y: a * y + b
+        w0, w1 = P["width"]
+        r0, r1 = P["ref"]
+        for y in range(y0, y1):
+            ry = r(y); wy = w0 + (w1 - w0) * (y - y0) / max(1, y1 - y0 - 1)
+            yr = r0 + (y - y0) % (r1 - r0)
+            keep[y, int(np.ceil(ry - wy)) + 1:int(np.floor(ry))] = 0  # 中は作りなおす（原画が見えている所も、同じ ref の色の並びに）
+            bar(y, ry - wy, ry, lambda x: kv[yr, int(round(r(yr) - (ry - x)))] if not cm[y, x] else kv[y, x])
+    S = RB.get("slat")
+    if S:
+        n = 16
+        prof = []
+        for yr in range(*S["ref"]):
+            sx0, sx1 = S["search"]
+            row = np.nonzero(Lk[yr, sx0:sx1] < S.get("dark", 140))[0]
+            if len(row) < 4: continue
+            a_, b_ = sx0 + row.min(), sx0 + row.max()
+            prof.append([kv[yr, int(round(a_ + (b_ - a_) * (i + 0.5) / n))] for i in range(n)])
+        prof = np.mean(np.array(prof, np.float32), 0)
+        y0, y1 = S["rows"]
+        (tl, tr), (bl, br) = S["top"], S["bottom"]
+        for y in range(y0, y1):
+            t = (y - y0) / max(1, y1 - y0 - 1)
+            xl, xr = tl + (bl - tl) * t, tr + (br - tr) * t
+            bar(y, xl, xr, lambda x: prof[min(n - 1, max(0, int((x - xl) / max(1, xr - xl) * n)))])
+    return keep, rgb
+
+
 def pick(v, i):
     """左目・右目でちがう値は [左, 右]、同じなら1つの数"""
     return v[i] if isinstance(v, list) else v
@@ -206,6 +260,8 @@ def main(cfg_path):
             full = cm | (ndimage.binary_dilation(cm, iterations=CH.get("under", 8)) & (pm > 0.3) & kb)
             _, ci = ndimage.distance_transform_edt(~ndimage.binary_erosion(cm, iterations=1), return_indices=True)
             ch_rgb = np.where(ndimage.binary_erosion(cm, iterations=1)[..., None], kv, kv[ci[0], ci[1]])  # ふちと人の下は内側の色
+            if CH.get("rebuild"):  # 12/11 ほかの服（袖が細い）で、原画の袖の形に切れた椅子の柱・横木が見えた → まっすぐな柱と横木に作りなおす
+                full, ch_rgb = rebuild_chair(kv, cm, full, ch_rgb, CH["rebuild"])
             ca = np.clip(ndimage.gaussian_filter(full.astype(np.float32), 0.7), 0, 1)
             save(CH["id"], ch_rgb, ca, layers)
             kbig = ndimage.binary_dilation(kb, iterations=30)
