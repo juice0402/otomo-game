@@ -3,8 +3,7 @@
    PICTURE the layered room itself, full bleed, breathing a little
    COLOUR one fixed world: the painting, warm cream text, dawn, dusk and night baked into the layers
    TYPE Shippori Mincho digits for the clock + system mincho for the date
-   LAYOUT stage covers the screen; clock top left, one quiet button bottom right
-   板・今のこと・はじまりのロゴは src/sheet.css（12/7） */
+   LAYOUT stage covers the screen（時計・キャラの札・板・タイマー・はじまりのロゴは src/ui.css・12/10 UI の刷新） */
 :root{color-scheme:dark;padding:0!important;--vw:1vw;--vh:1vh;--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--ink:#fbf4ea;--shade:rgba(43,34,29,.86);--edge:rgba(255,248,236,.45);--accent:#c9a27e}
 @font-face{font-family:"OtomoDigits";src:url("{{FONT}}") format("woff2");font-display:swap}
 *{box-sizing:border-box}
@@ -18,50 +17,12 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .fill{left:0;top:0;width:100%;height:100%}
 .group{position:absolute;left:0;top:0;width:0;height:0}
 .breath{transform-origin:50% 100%;will-change:transform}
-.clock{position:fixed;left:calc(max(calc(3*var(--vw)),16px) + var(--sal));top:calc(max(calc(2.6*var(--vh)),12px) + var(--sat));text-shadow:0 1px 10px rgba(40,24,12,.6),0 0 2px rgba(40,24,12,.35);pointer-events:none}
-.clock-time{font-family:"OtomoDigits","Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(32px,calc(7.5*var(--vh)),64px);line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.clock-date{font-size:clamp(13px,calc(2.5*var(--vh)),18px);margin-top:.4em;letter-spacing:.04em;white-space:nowrap}
-.panel-btn{position:fixed;right:calc(max(calc(2.5*var(--vw)),14px) + var(--sar));bottom:calc(max(calc(2.5*var(--vh)),14px) + var(--sab));width:44px;height:44px;border-radius:50%;border:1px solid var(--edge);background:rgba(43,34,29,.3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbf4ea' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3Ccircle cx='9' cy='7' r='2' fill='%232b221d'/%3E%3Ccircle cx='15' cy='12' r='2' fill='%232b221d'/%3E%3Ccircle cx='8' cy='17' r='2' fill='%232b221d'/%3E%3C/svg%3E") center/22px no-repeat;opacity:.5;cursor:pointer;transition:opacity .2s}
-.panel-btn:hover,.panel-btn:focus-visible{opacity:1;outline:none}
-.board-btn,.sound-btn{position:fixed;right:calc(max(calc(2.5*var(--vw)),14px) + var(--sar));width:44px;height:44px;border-radius:50%;border:1px solid var(--edge);background:rgba(43,34,29,.3) center/22px no-repeat;opacity:.5;cursor:pointer;transition:opacity .2s}
-.board-btn{bottom:calc(max(calc(2.5*var(--vh)),14px) + 52px + var(--sab));background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbf4ea' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='7.5'/%3E%3Cpath d='M12 9v4l2.5 2M10 3h4'/%3E%3C/svg%3E")}
-.sound-btn{bottom:calc(max(calc(2.5*var(--vh)),14px) + 104px + var(--sab));background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbf4ea' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10h3l4-3.5v11L7 14H4z'/%3E%3Cpath d='M16 9l5 6M21 9l-5 6'/%3E%3C/svg%3E")}
-.sound-btn.on{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbf4ea' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10h3l4-3.5v11L7 14H4z'/%3E%3Cpath d='M15 9.5a3.5 3.5 0 010 5M17.5 7a7 7 0 010 10'/%3E%3C/svg%3E")}
-.board-btn:hover,.board-btn:focus-visible,.sound-btn:hover,.sound-btn:focus-visible,.is-open{opacity:1!important;outline:none}
 .rotate{position:fixed;left:16px;right:16px;bottom:calc(16px + var(--sab));display:none;justify-content:center;pointer-events:none}
 .rotate span{padding:8px 14px;border-radius:999px;background:var(--shade);font-size:14px}
 @media (orientation:portrait) and (max-width:820px){.rotate{display:flex}}
 
-.away-note{font-size:clamp(12px,calc(2.3*var(--vh)),16px);margin-top:.45em;letter-spacing:.04em;white-space:nowrap;font-variant-numeric:tabular-nums}
-.away-note:empty{display:none}
-.say{position:fixed;left:50%;bottom:calc(max(calc(4*var(--vh)),16px) + var(--sab));transform:translateX(-50%);max-width:min(calc(64*var(--vw)),560px);pointer-events:none}
+.say{position:fixed;z-index:5;left:50%;bottom:calc(max(calc(4*var(--vh)),16px) + var(--sab));transform:translateX(-50%);max-width:min(calc(64*var(--vw)),560px);pointer-events:none}
 .say-text{margin:0;padding:6px 18px 7px;border-radius:12px;background:rgba(43,34,29,.58);font-size:clamp(15px,calc(3.4*var(--vh)),20px);line-height:1.6;letter-spacing:.04em;text-align:center;text-shadow:0 1px 6px rgba(40,24,12,.5)}
-.setup{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(30,22,18,.35);z-index:5}
-.setup-card{width:min(440px,100%);max-height:100%;overflow:auto;padding:16px 20px 18px;border-radius:16px;background:var(--shade);border:1px solid rgba(255,248,236,.18)}
-.setup-lead{margin:0 0 8px;font-size:clamp(16px,calc(3.4*var(--vh)),20px);letter-spacing:.06em}
-.setup fieldset{border:0;margin:0 0 8px;padding:0}
-.setup legend{padding:0;margin-bottom:6px;font-size:14px;opacity:.85}
-.picks{display:flex;gap:8px}
-.pick{flex:1}
-.pick input{position:absolute;opacity:0}
-.pick span{display:block;text-align:center;padding:8px 4px;border-radius:10px;border:1px solid var(--edge);font-size:15px}
-.pick input:checked+span{background:rgba(201,162,126,.3);border-color:var(--accent)}
-.pick input:focus-visible+span{outline:2px solid var(--accent)}
-.setup-times{display:flex;gap:12px}
-.setup-times label{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px}
-.setup input[type=time]{font:inherit;font-size:16px;min-height:38px;padding:4px 8px;border-radius:10px;border:1px solid var(--edge);background:#3a2e27;color:inherit;color-scheme:dark}
-.setup .note{margin:4px 0 12px}
-.setup-go{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--accent);background:rgba(201,162,126,.3);color:inherit;cursor:pointer}
-@media (max-height:520px){.setup-card{padding:12px 16px 14px}.setup .note{margin:2px 0 8px}}
-@media (orientation:portrait) and (pointer:coarse) and (max-width:520px){.setup-card{padding:12px 16px 14px}.setup .note{margin:2px 0 8px}} /* 回して横で出すときの小さいスマホ（回したあとの高さ＝いまの幅） */
-.bond-card{background:rgba(30,22,18,.12);align-items:flex-end;padding-bottom:calc(max(calc(4*var(--vh)),16px) + var(--sab))}
-.bond-card .setup-card{width:min(400px,100%)}
-.setup-card input[type=text]{display:block;width:100%;font:inherit;font-size:16px;min-height:42px;padding:6px 10px;margin:4px 0 10px;border-radius:10px;border:1px solid var(--edge);background:#3a2e27;color:inherit}
-.card-btns{display:flex;gap:8px}
-.card-btns button{flex:1;font:inherit;font-size:15px;min-height:44px;border-radius:12px;border:1px solid var(--edge);background:transparent;color:inherit;cursor:pointer}
-.card-btns .setup-go{display:block;width:auto}
-.card-btns.col{flex-direction:column}
-.bond-card .note{margin:10px 0 0}
 /* 横固定（12/3 しょーくん「自動で横固定とかならんの？」→ 縦のときは回して横で出す）：スマホ・タブレット（指で操作）を縦に持っているときは、画面ごと右に 90 度回して横で出す
    ブラウザは向きを固定できない（Android は全画面のときだけ・設定の「画面」）ので、絵と字のほうを回す。vw・vh・安全な余白は変数（--vw など）にして、回したときは入れかえる */
 @media (orientation:portrait) and (pointer:coarse){

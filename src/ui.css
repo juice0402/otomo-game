@@ -1,0 +1,338 @@
+/* 画面の UI（12/10 しょーくん「この並べただけの感じがまずダサいから、根本を刷新」＋2枚のイメージ）
+   VOICE 部屋の中の道具。作業通話の向こうの机に、うすいガラスの板を1枚
+   LAYOUT ふだん＝右上の時計と左下のキャラの札だけ／集中中＝時計の下に1行・さわると右半分に大きい時計／板＝右に1枚と、右はしの縦のメニュー
+   COLOUR 深いガラス（--glass＝キャラごとの地の色）・クリームの字・線と印はキャラの色（--accent）・えらんだ所はキャラの濃い色（--accent-deep）
+   TYPE 字は明朝・数字は時計と同じ数字のフォント・ロゴは2つのロゴのフォント
+   SIZE 12/10 夜 しょーくん「縦列や大きさがそろっていない・はみ出ている」→ 大きさは1つの物さし --f（画面の高さの 1/31・12〜20px）の何倍（em）かで決める。
+        板の中はぜんぶ --f の em。どの画面でも同じ割合になり、タイマーの板は高さ 30em に収まる（スマホの横・iPad・縦持ちで回したときも）
+   MOTION 板は右からすべりこみ、中の行が上から順に右から出る（開いたとき1回だけ）。集中の1行・大きい時計はふわっと。動きを減らす端末はうすく出るだけ */
+:root{--latte:#c7b09b;--steam:#b39c88;--roast:#2b221d;--accent:#d2b89c;--accent-deep:#7d6550;--glass:36,27,22;--line:rgba(251,244,234,.13);--fill:rgba(251,244,234,.05);--edge2:rgba(251,244,234,.3);--ease:cubic-bezier(.2,.8,.2,1);
+  --f:clamp(12px,calc(100 * var(--vh) / 31),20px);--menu:min(calc(var(--f) * 31.5),calc(100 * var(--vw) - 24px));--sh:0 1px 12px rgba(26,16,10,.55),0 0 2px rgba(26,16,10,.35);
+  --num:"OtomoDigits","Hiragino Mincho ProN","Yu Mincho",serif}
+@font-face{font-family:"OtomoLogo";src:url("{{LOGO_JA}}") format("woff2");font-display:block}
+@font-face{font-family:"OtomoLogoEn";src:url("{{LOGO_EN}}") format("woff2");font-style:italic;font-display:block}
+.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ic .dot{fill:currentColor;stroke:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ui{font-size:var(--f)}
+
+/* 右上の時計（ふだん・集中中）。板を開いているときは板の上の時計 */
+.clock{position:fixed;z-index:2;right:calc(max(calc(5*var(--vw)),20px) + var(--sar));top:calc(1.2em + var(--sat));display:flex;flex-direction:column;align-items:flex-end;gap:.8em;pointer-events:none;text-shadow:var(--sh);transition:opacity .35s}
+.clock-row{display:flex;align-items:center;gap:.9em}
+.clock-time{font-family:var(--num);font-weight:400;font-size:2.5em;line-height:1;letter-spacing:.02em;white-space:nowrap}
+.clock-bar{width:1px;height:1.5em;background:rgba(251,244,234,.55)}
+.clock-date{font-size:.95em;letter-spacing:.08em;white-space:nowrap}
+.away-note{display:none}
+.ui-open .clock,.ui-setup .clock,.ui-setup .ctag{opacity:0}
+
+/* 左下のキャラの札（12/10 夜 顔の絵はなくした） */
+.ctag{position:fixed;z-index:2;left:calc(max(calc(3*var(--vw)),16px) + var(--sal));bottom:calc(1.1em + var(--sab));display:flex;align-items:center;gap:.6em;letter-spacing:.1em;white-space:nowrap;text-shadow:var(--sh);pointer-events:none}
+.ct-dot{width:.5em;height:.5em;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent),0 0 1px rgba(0,0,0,.5);transition:background-color .6s,box-shadow .6s}
+.ctag.is-away .ct-dot{background:rgba(251,244,234,.5);box-shadow:none}
+.ct-text{display:flex;align-items:baseline}
+.ct-sep{margin:0 .5em;font-size:.8em;opacity:.75}
+
+/* 字幕：板を開いているときは、部屋の見えている所のまん中に */
+.say{bottom:calc(2.9 * var(--f) + var(--sab));max-width:min(calc(56*var(--vw)),560px);transition:left .45s var(--ease)} /* 左下の札の上（12/10 総デバッグ：字幕が札に重なった） */
+.ui-open .say{left:calc((100 * var(--vw) - var(--menu)) / 2);max-width:calc(100 * var(--vw) - var(--menu) - 32px)}
+
+/* 集中中の1行（右上の時計の下） */
+.fline{pointer-events:auto;display:flex;align-items:center;gap:.55em;max-width:min(calc(42*var(--vw)),24em);padding:.4em 1em .4em .5em;border-radius:999px;border:1px solid var(--edge2);background:rgba(var(--glass),.55);color:inherit;font:inherit;font-size:.95em;letter-spacing:.06em;text-shadow:none;cursor:pointer;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .5s,transform .5s var(--ease),visibility 0s .5s}
+.ui-run:not(.ui-big):not(.ui-open) .fline{opacity:1;visibility:visible;transform:none;transition:opacity .5s,transform .5s var(--ease),visibility 0s}
+.fl-ring{width:1.25em;height:1.25em;flex:none;transform:rotate(-90deg)}
+.fl-ring circle{fill:none;stroke-width:2.4}
+.fl-ring circle:first-child{stroke:rgba(251,244,234,.24)}
+.fl-ring .fg{stroke:var(--accent);stroke-linecap:round}
+.fl-time{font-family:var(--num);font-weight:400;white-space:nowrap}
+.fline.is-paused .fl-time{opacity:.55}
+.fl-task{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:.65em;border-left:1px solid rgba(251,244,234,.3)}
+.fl-task:empty{display:none}
+
+/* 集中中に1行をさわると出る時計（2枚目のイメージを小さく・12/10 22:05 しょーくん「キャラクターに被るのはなんとかして・右下に小さく」）
+   右下に、輪の時計（7em）と、作業・次の休憩・一時停止。地の色はうすい影だけ。15 秒さわらないと1行にもどる（src/ui.js） */
+.fbig{position:fixed;z-index:2;right:calc(max(calc(4*var(--vw)),16px) + var(--sar));bottom:calc(1em + var(--sab));display:flex;align-items:center;gap:1em;padding:.8em 1em .8em .8em;border-radius:5em 1.4em 1.4em 5em;background:radial-gradient(ellipse 70% 80% at 40% 50%,rgba(var(--glass),.55),rgba(var(--glass),0) 100%);text-shadow:var(--sh);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .45s,transform .45s var(--ease),visibility 0s .45s}
+.ui-big .fbig{opacity:1;visibility:visible;transform:none;transition:opacity .45s,transform .45s var(--ease),visibility 0s}
+.fb-dial{position:relative;flex:none;width:7em;height:7em}
+.fb-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible;pointer-events:none}
+.fb-ring circle{fill:none}
+.fb-bg{stroke:rgba(251,244,234,.2);stroke-width:1.3}
+.fb-fg{stroke:var(--accent);stroke-width:2.2;stroke-linecap:round}
+.fb-head{fill:#fff8ec}
+.fb-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font:inherit;text-shadow:var(--sh);cursor:pointer}
+.fb-phase{display:flex;align-items:center;gap:.3em;font-size:max(10px,.72em);letter-spacing:.14em;white-space:nowrap}
+.fb-ic{display:flex;color:var(--accent)}
+.fb-ic .ic{width:1em;height:1em}
+.fb-time{font-family:var(--num);font-weight:400;font-size:1.85em;line-height:1;letter-spacing:.01em}
+.fbig.is-paused .fb-time{opacity:.55}
+.fb-side{display:flex;flex-direction:column;align-items:flex-start;gap:.35em;min-width:0;max-width:12em;font-size:max(11.5px,.9em);letter-spacing:.06em}
+.fb-task,.fb-next{display:flex;align-items:center;gap:.4em;max-width:100%;white-space:nowrap}
+.fb-task[hidden]{display:none}
+.fb-task>span,.fb-nt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fb-nic{display:flex}
+.fb-next b{font-family:var(--num);font-weight:400;color:var(--accent)}
+.fb-next b small{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:max(10px,.85em);color:#fbf4ea}
+.fb-go{display:grid;place-items:center;width:2.5em;height:2.5em;margin-top:.15em;padding:0;border-radius:50%;border:1px solid rgba(251,244,234,.55);background:rgba(251,244,234,.12);color:inherit;font-size:1em;cursor:pointer;transition:transform .2s var(--ease)}
+.fb-go:active{transform:scale(.94)}
+.ui-big .say{left:calc((100 * var(--vw) - 22 * var(--f)) / 2);max-width:calc(100 * var(--vw) - 24 * var(--f))} /* 字幕の em は --f ではない（12/10 総デバッグ：縦持ちの iPad で右下の時計に重なった） */
+
+/* 板（1枚目のイメージ）：右に1枚と、右はしの縦のメニュー。左のはしは部屋にとける */
+.menu{position:fixed;z-index:4;top:0;right:0;bottom:0;width:calc(var(--menu) + var(--sar));display:flex;color:#fbf4ea;line-height:1.5;letter-spacing:.04em;animation:menu-in .5s var(--ease) both}
+.menu[hidden]{display:none}
+.menu.is-closing{animation:menu-out .28s cubic-bezier(.4,0,1,1) both;pointer-events:none}
+@keyframes menu-in{from{opacity:0;transform:translateX(48px)}}
+@keyframes menu-out{to{opacity:0;transform:translateX(36px)}}
+.menu::before{content:"";position:absolute;top:0;bottom:0;right:0;left:-4em;background:linear-gradient(to right,rgba(var(--glass),0),rgba(var(--glass),.78) 4em,rgba(var(--glass),.92) 12em,rgba(var(--glass),.95));pointer-events:none}
+.menu-main{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;padding:calc(1.1em + var(--sat)) 1.2em calc(.9em + var(--sab)) .9em}
+.menu-head{flex:none;display:flex;align-items:center;justify-content:center;gap:.9em;margin-bottom:.8em}
+.mh-time{font-family:var(--num);font-weight:400;font-size:2.8em;line-height:1;letter-spacing:.02em}
+.mh-bar{width:1px;height:2.3em;background:rgba(251,244,234,.4)}
+.mh-side{display:flex;flex-direction:column;gap:.15em;min-width:0}
+.mh-date{font-size:.95em;letter-spacing:.08em;white-space:nowrap}
+.mh-sky{display:flex;align-items:center;gap:.4em;font-size:max(11px,.75em);opacity:.85;white-space:nowrap}
+.mh-sky:empty{display:none}
+.chips{flex:none;display:flex;justify-content:center;gap:.45em;margin-bottom:.9em}
+.menu .chip{display:flex;align-items:center;gap:.35em;height:2.75em;min-height:0;padding:0 .95em;border-radius:999px;border:1px solid var(--edge2);background:rgba(251,244,234,.03);font-size:max(11px,.82em);white-space:nowrap}
+.chip-ic{display:flex}
+.chip .caret{width:.95em;height:.95em;opacity:.7;transition:transform .25s var(--ease)}
+.menu .chip.on{border-color:var(--accent);color:var(--accent)}
+.chip[aria-expanded=true] .caret{transform:rotate(180deg)}
+.menu-body{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 .3em}
+.menu-body::-webkit-scrollbar{display:none}
+.menu-body{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 .8em,#000 calc(100% - 1.6em),transparent);mask-image:linear-gradient(to bottom,transparent,#000 .8em,#000 calc(100% - 1.6em),transparent)}
+.pane{padding:.5em 0 1.8em}
+.pane-timer{padding:0}
+.menu[data-tab=timer] .menu-body{-webkit-mask-image:none;mask-image:none}
+.pane[hidden]{display:none}
+.rail{position:relative;flex:none;width:calc(4.6em + var(--sar));padding:1em calc(.4em + var(--sar)) 1em .4em;display:flex;flex-direction:column;justify-content:center;gap:.5em;border-left:1px solid rgba(251,244,234,.12);background:rgba(var(--glass),.4)}
+.menu .rail button{display:flex;flex-direction:column;align-items:center;gap:.3em;min-height:0;padding:.65em 0;border:0;border-radius:.8em;background:transparent;font-size:1em;opacity:.8}
+.rail .ic{width:1.5em;height:1.5em;stroke-width:1.4}
+.rail span{font-size:max(10.5px,.7em);letter-spacing:.02em;white-space:nowrap}
+.menu .rail button.on{background:var(--accent-deep);opacity:1;box-shadow:inset 0 0 0 1px rgba(251,244,234,.16)}
+.is-rising>*{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*36ms + 90ms)}
+@keyframes rise{from{opacity:0;transform:translateX(24px)}}
+
+/* 中の部品（板・小さな札・はじめの画面）。1行＝2.7em・左に名前・右に操作・下に細い線 */
+:where(.menu,.setup) :where(button){font:inherit;font-size:.9em;color:inherit;min-height:2.4em;padding:0 1.1em;border-radius:999px;border:1px solid var(--line);background:var(--fill);cursor:pointer;white-space:nowrap;transition:background-color .2s,border-color .2s,color .2s,transform .2s var(--ease),opacity .2s}
+:where(.menu,.setup) :where(button):active{transform:scale(.96)}
+:where(.menu,.setup) :where(button):disabled{opacity:.35;cursor:default;transform:none}
+:where(.menu,.setup) :where(button,input,select):focus-visible{outline:none;box-shadow:0 0 0 2px rgb(var(--glass)),0 0 0 4px var(--accent)}
+.menu .danger{color:#e7b2a4;border-color:rgba(231,178,164,.32);background:transparent}
+.btns{display:flex;flex-wrap:wrap;gap:.4em}
+.btns button{flex:1 1 6em}
+.btns[hidden],.note[hidden],[data-sec][hidden]{display:none}
+.note{margin:.3em 0 .5em;font-size:max(11px,.75em);line-height:1.6;opacity:.6}
+.note:empty{display:none}
+.meter{margin:.6em 0 0;font-size:max(11px,.7em);opacity:.6}
+.meter:empty{display:none}
+.pane-head{margin:1.3em 0 .2em;font-size:max(11px,.75em);font-weight:400;letter-spacing:.2em;color:var(--accent)}
+.pane>.cascade:first-child>.pane-head:first-child{margin-top:.2em}
+.row{display:flex;justify-content:space-between;align-items:center;gap:1em;min-height:2.8em;margin:0;border-bottom:1px solid var(--line)}
+.row>span:first-child{flex:none;white-space:nowrap}
+.row.col{flex-direction:column;align-items:stretch;gap:.2em;padding:.45em 0 .5em}
+.row b{min-width:0;font-weight:400;text-align:right;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small{opacity:.6;font-size:.8em;margin-left:.4em}
+:where(.menu,.setup) :where(input[type=time],input[type=text],select){font:inherit;font-size:.95em;height:2.3em;min-width:0;padding:0 .7em;border-radius:.6em;border:1px solid var(--line);background:var(--fill);color:inherit;color-scheme:dark;transition:border-color .2s,background-color .2s}
+.menu .row input[type=time]{flex:none;width:8.8em;text-align:center}
+.menu .row input[type=text]{width:12em;text-align:right}
+.menu select{background:rgb(var(--glass))}
+.menu .row select{width:9em}
+.menu input[type=text]:disabled{opacity:.55}
+/* 入れる・切る（スイッチ） */
+.menu .row input[type=checkbox],.todo-bell input{-webkit-appearance:none;appearance:none;flex:none;width:2.6em;height:1.5em;margin:0;border-radius:999px;background:rgba(251,244,234,.16) radial-gradient(circle,#fbf4ea .5em,transparent calc(.5em + 1px)) no-repeat .15em 50%/1.2em 1.2em;cursor:pointer;transition:background-color .25s,background-position .3s var(--ease)}
+.menu .row input[type=checkbox]:checked,.todo-bell input:checked{background-color:var(--accent-deep);background-position:calc(100% - .15em) 50%;box-shadow:inset 0 0 0 1px var(--accent)}
+.menu .row input[type=checkbox]:disabled{opacity:.4}
+/* つまみ（--p まで色） */
+.menu input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:1.8em;margin:0;background:transparent;cursor:pointer}
+.menu input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--accent) var(--p,50%),rgba(251,244,234,.16) var(--p,50%))}
+.menu input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--accent) var(--p,50%),rgba(251,244,234,.16) var(--p,50%))}
+.menu input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:#fbf4ea;border:5px solid var(--accent-deep);box-shadow:0 0 0 1px var(--accent)}
+.menu input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fbf4ea;border:5px solid var(--accent-deep)}
+/* えらぶ（話す・平日と休日・季節など）：同じ幅のボタンが1列 */
+.seg{display:flex;gap:2px;padding:.2em;margin:.35em 0 .45em;border-radius:999px;border:1px solid var(--line);background:var(--fill)}
+.menu .seg button{flex:1 1 0;min-width:0;min-height:2.1em;padding:0 .3em;border:0;background:transparent;opacity:.75}
+.menu .seg button.on{background:var(--accent-deep);opacity:1;box-shadow:inset 0 0 0 1px var(--accent)}
+.dev-note{margin-top:.1em;color:var(--accent);opacity:1}
+/* 小さな札（チップの下） */
+.pop{position:absolute;z-index:3;width:min(17em,calc(var(--menu) - 7em));padding:.4em 1em .6em;border-radius:1em;background:rgba(var(--glass),.98);border:1px solid var(--edge2);box-shadow:0 18px 44px -14px rgba(8,4,2,.7);animation:pop-in .26s var(--ease) both}
+.pop[hidden]{display:none}
+.pop .row:last-child{border-bottom:0}
+@keyframes pop-in{from{opacity:0;transform:translateY(-6px)}}
+/* 暮らし */
+.days{display:flex;justify-content:space-between;gap:.2em}
+.days label{position:relative}
+.days input{position:absolute;opacity:0;pointer-events:none}
+.days span{display:grid;place-items:center;width:2.1em;height:2.1em;border-radius:50%;border:1px solid var(--line);font-size:.9em;cursor:pointer;transition:background-color .2s,border-color .2s}
+.days input:checked+span{background:var(--accent-deep);border-color:var(--accent)}
+.days input:focus-visible+span{box-shadow:0 0 0 2px rgb(var(--glass)),0 0 0 4px var(--accent)}
+.menu .tell:not([hidden]){display:block;width:100%;margin:.5em 0;border-color:var(--accent);color:var(--accent);background:transparent}
+.menu .diary{list-style:none;margin:0;padding:0;font-size:.85em;line-height:1.8}
+.menu .diary b{display:inline-block;min-width:3.4em;color:var(--accent);font-weight:400}
+/* 設定：タイマーの長さ */
+.step-ctl{display:flex;align-items:center;gap:.4em}
+.menu .step-ctl button{display:grid;place-items:center;width:2em;height:2em;min-height:0;padding:0;font-size:.95em;line-height:1}
+.step-ctl b{min-width:4.6em;text-align:center;color:#fbf4ea}
+/* このアプリについて（ロゴとクレジット） */
+.about{display:flex;flex-direction:column;align-items:center;gap:.6em;margin:1.6em 0 .4em;padding-top:1.2em;border-top:1px solid var(--line);text-align:center}
+.menu .about-logo{min-height:0;padding:.3em 1em;border:0;background:transparent;border-radius:1em}
+.menu .about-logo:active{transform:none}
+.credit{margin:0;font-size:max(10px,.66em);line-height:1.75;opacity:.5}
+
+/* 板のタイマー（1枚目のイメージ）：区切り 2.5em・輪 10.5em・はじめる 3.8em・下の札 4.6em＝タイマーの板が 30em に収まる */
+.pane-timer{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%}
+.phases{display:flex;width:100%;padding:.2em;border-radius:999px;border:1px solid var(--edge2);margin-bottom:.8em}
+.menu .phases button{position:relative;flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:.4em;height:2.35em;min-height:0;padding:0 .2em;border:1px solid transparent;background:transparent;font-size:.95em;letter-spacing:.1em}
+.menu .phases button+button::before{content:"";position:absolute;left:-1px;top:30%;bottom:30%;width:1px;background:rgba(251,244,234,.22)}
+.menu .phases button.on::before,.menu .phases button.on+button::before{display:none}
+.menu .phases button.on{background:var(--accent-deep);border-color:var(--accent);box-shadow:0 0 14px -4px var(--accent)}
+.dial{display:flex;align-items:center;justify-content:center;gap:1em;margin-bottom:2.3em}
+.menu .dial .side{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15em;width:4em;height:4em;min-height:0;padding:0;border-radius:50%;border:1px solid var(--edge2);background:rgba(251,244,234,.03);font-size:1em}
+.dial .side span{font-size:max(10px,.6em);letter-spacing:0;white-space:nowrap}
+.menu .dial .side:disabled{opacity:.45}
+.ring-box{position:relative;flex:none;width:10.5em;height:10.5em}
+.ring-box::after{content:"";position:absolute;left:-30%;right:-30%;bottom:0;height:1px;background:linear-gradient(to right,rgba(251,244,234,0),rgba(251,244,234,.26) 20%,rgba(251,244,234,.26) 34%,rgba(251,244,234,0) 38%,rgba(251,244,234,0) 62%,rgba(251,244,234,.26) 66%,rgba(251,244,234,.26) 80%,rgba(251,244,234,0));pointer-events:none}
+.ring{width:100%;height:100%;overflow:visible}
+.ring-bg{fill:none;stroke:rgba(251,244,234,.13);stroke-width:2.2}
+.ring-fg{fill:none;stroke:var(--accent);stroke-width:3.2;stroke-linecap:round;transform:rotate(-90deg);transform-origin:100px 100px}
+.ring-head{fill:#fffaf0;stroke:rgba(255,250,240,.28);stroke-width:5}
+.is-idle .ring-fg{opacity:.55}
+.ring-text{position:absolute;inset:0 0 .8em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15em}
+.ring-ic{display:flex;color:var(--accent)}
+.ring-phase{display:flex;align-items:center;gap:.6em;font-size:.82em;letter-spacing:.16em;white-space:nowrap}
+.ring-phase i{width:1.3em;height:1px;background:rgba(251,244,234,.4)}
+.ring-time{font-family:var(--num);font-weight:400;font-size:2.85em;line-height:1.05;letter-spacing:.01em;white-space:nowrap}
+.is-paused .ring-time{animation:hush 2.4s ease-in-out infinite}
+@keyframes hush{50%{opacity:.45}}
+.ring-len{font-family:var(--num);font-size:.85em;opacity:.8}
+.is-idle .ring-len{display:none}
+.ring-dots{display:flex;gap:.45em;margin-top:.25em}
+.ring-dots i{width:.36em;height:.36em;min-width:5px;min-height:5px;border-radius:50%;background:rgba(251,244,234,.22);transition:background-color .4s}
+.ring-dots i.on{background:rgba(251,244,234,.7)}
+.ring-dots i.cur{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.menu .go{position:absolute;left:50%;bottom:0;transform:translate(-50%,50%);z-index:1;display:grid;place-items:center;width:3.8em;height:3.8em;min-height:0;padding:0;border-radius:50%;border:1.5px solid var(--accent);background:var(--accent-deep);font-size:1em;box-shadow:0 0 22px -4px var(--accent),0 8px 22px -8px rgba(8,4,2,.7)}
+.go .ic{width:1.35em;height:1.35em}
+.menu .go:active{transform:translate(-50%,50%) scale(.94)}
+.tcard{width:100%;padding:.75em 1.1em;border-radius:1em;border:1px solid var(--edge2);background:rgba(251,244,234,.04)}
+.tc-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:1em}
+.tc-label{display:flex;align-items:center;gap:.4em;font-size:max(11px,.75em);opacity:.8;letter-spacing:.08em;white-space:nowrap}
+.tc-task{min-width:0}
+.tc-now{display:flex;align-items:center;gap:.5em;height:1.9em;margin-top:.25em}
+.tc-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.02em;letter-spacing:.06em;background:linear-gradient(currentColor,currentColor) no-repeat 0 58%/0 1px;transition:background-size .4s var(--ease),opacity .4s}
+.is-checking .tc-name{background-size:100% 1px;opacity:.5}
+.menu .tc-check{flex:none;display:grid;place-items:center;width:1.3em;height:1.3em;min-height:0;padding:0;border-radius:.3em;border:1.5px solid rgba(251,244,234,.6);background:transparent;font-size:1em}
+.tc-check svg,.todo-check svg{width:72%;height:72%;fill:none;stroke:#fbf4ea;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:16;stroke-dashoffset:16;transition:stroke-dashoffset .32s .1s var(--ease)}
+.menu .is-checking .tc-check{background:var(--accent-deep);border-color:var(--accent)}
+.is-checking .tc-check svg{stroke-dashoffset:0}
+.menu .tc-add{display:flex;align-items:center;gap:.3em;height:2.1em;min-height:0;padding:0 .8em;font-size:max(11px,.8em);border-style:dashed}
+.tc-add .ic{width:1em;height:1em}
+.tc-bar{width:1px;height:2.6em;background:var(--line)}
+.menu .tc-next{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:.4em;min-height:0;padding:0;border:0;border-radius:.5em;background:transparent;text-align:left;font-size:1em}
+.tc-at{grid-column:1;display:flex;align-items:baseline;height:1.9em;margin-top:.25em;font-family:var(--num);font-weight:400;font-size:1.15em;line-height:1.9;white-space:nowrap}
+.tc-at small{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:.7em;margin-left:.15em}
+.tc-go{grid-column:2;grid-row:1/3;opacity:.7}
+
+/* 今日のこと */
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;margin:.2em 0 .6em}
+.sec-head h3{margin:0;font-size:1.05em;font-weight:400;letter-spacing:.14em}
+.sec-head span{font-size:max(11px,.8em);color:var(--accent)}
+.todo-add{display:flex;align-items:center;gap:.3em;height:2.6em;padding:0 .25em 0 1em;border-radius:999px;border:1px solid var(--edge2);background:var(--fill);transition:border-color .25s,background-color .25s}
+.todo-add:focus-within{border-color:var(--accent);background:rgba(251,244,234,.09)}
+.todo-add.is-empty{animation:nudge .36s}
+@keyframes nudge{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.menu .todo-add input[type=text]{flex:1;min-width:0;height:2em;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:left}
+.todo-add input[type=text]::placeholder{color:rgba(251,244,234,.45)}
+.add-time{display:none}
+.with-time .add-time{display:block;animation:rise .3s var(--ease) both}
+.menu .add-time input{height:1.9em;width:7em;padding:0 .4em;font-size:.85em;border-radius:999px}
+.menu .add-clock,.menu .add-go{flex:none;display:grid;place-items:center;width:2.1em;height:2.1em;min-height:0;padding:0;border:0;font-size:1em}
+.menu .add-clock{background:transparent;opacity:.65}
+.menu .with-time .add-clock{opacity:1;color:var(--accent)}
+.menu .add-go{background:var(--accent-deep);box-shadow:inset 0 0 0 1px var(--accent)}
+.todo-hint{margin:.5em .4em 0;font-size:max(11px,.75em);opacity:.5}
+.todo-hint[hidden]{display:none}
+.todo-list{list-style:none;margin:.5em 0 0;padding:0}
+.todo-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 .6em;min-height:2.9em;border-bottom:1px solid var(--line)}
+.menu .todo-check{display:grid;place-items:center;width:1.45em;height:1.45em;min-height:0;padding:0;border-radius:.35em;border:1.5px solid rgba(251,244,234,.5);background:transparent;font-size:1em;transition:background-color .3s,border-color .3s}
+.menu .is-now .todo-check{border-color:var(--accent)}
+.menu .is-done .todo-check,.menu .is-checking .todo-check{background:var(--accent-deep);border-color:var(--accent)}
+.is-done .todo-check svg,.is-checking .todo-check svg{stroke-dashoffset:0}
+.menu .todo-text{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;min-width:0;min-height:2.9em;padding:.2em 0;border:0;border-radius:0;background:transparent;text-align:left;font-size:1em;white-space:normal}
+.menu .todo-text:active{transform:none}
+.todo-name{max-width:100%;overflow-wrap:anywhere;background:linear-gradient(currentColor,currentColor) no-repeat 0 58%/0 1px;transition:background-size .4s var(--ease),opacity .4s}
+.is-done .todo-name,.is-checking .todo-name{background-size:100% 1px;opacity:.48}
+.todo-meta{font-size:max(11px,.72em);color:var(--accent);opacity:.85}
+.todo-meta:empty{display:none}
+.menu .todo-more{display:grid;place-items:center;width:2em;height:2em;min-height:0;padding:0;border:0;background:transparent;font-size:1em;opacity:.8}
+.menu .is-open .todo-more{opacity:1;background:var(--fill)}
+.todo-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:.4em;padding:.2em 0 .7em 2.05em;animation:drop .3s var(--ease) both}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+.menu .todo-acts button{min-height:2em;padding:0 .9em;font-size:.82em}
+.menu .todo-acts input[type=time]{height:2em;width:7em;padding:0 .4em;font-size:.85em;border-radius:999px}
+.todo-bell{display:flex;align-items:center;gap:.35em;font-size:.82em;white-space:nowrap}
+.menu .todo-bell input{width:2.3em;height:1.35em;background-size:1.05em 1.05em;background-image:radial-gradient(circle,#fbf4ea .42em,transparent calc(.42em + 1px))}
+.is-new{animation:rise .45s var(--ease) both}
+.is-leaving{animation:leave .24s cubic-bezier(.4,0,1,1) both}
+@keyframes leave{to{opacity:0;transform:translateX(48px)}}
+.todo-empty{padding:1.4em .5em;font-size:max(11px,.82em);line-height:1.8;color:var(--accent);opacity:.8;text-align:center}
+
+/* はじめて開いたとき・関係のカード（板と同じガラス・右下に＝顔にかぶらない） */
+.setup{position:fixed;inset:0;z-index:6;font-size:var(--f);display:flex;align-items:flex-end;justify-content:flex-end;padding:calc(1em + var(--sat)) calc(max(calc(4*var(--vw)),16px) + var(--sar)) calc(1.2em + var(--sab)) 16px;background:linear-gradient(to right,rgba(var(--glass),0) 30%,rgba(var(--glass),.5));color:#fbf4ea;line-height:1.5;letter-spacing:.04em}
+.setup-card{width:min(20.5em,calc(100 * var(--vw) - 32px));max-height:100%;overflow:auto;padding:1.1em 1.3em 1.2em;border-radius:1.1em;background:rgba(var(--glass),.93);border:1px solid var(--edge2);box-shadow:0 28px 70px -20px rgba(8,4,2,.75);animation:menu-in .6s var(--ease) both}
+.setup-logo{display:flex;justify-content:center;margin-bottom:.6em}
+.setup-lead{margin:0 0 .6em;font-size:1.02em;letter-spacing:.06em;text-align:center;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+.setup fieldset{border:0;margin:0;padding:0}
+.setup-times{display:flex;flex-direction:column}
+.setup-times label{display:flex;align-items:center;justify-content:space-between;gap:1em;min-height:2.8em;border-bottom:1px solid var(--line);white-space:nowrap}
+.setup-times input{width:8.8em;text-align:center}
+.setup .note{margin:.6em 0 .9em;text-align:center}
+.setup-go,.card-btns .setup-go{display:block;width:100%;min-height:2.6em;border-radius:999px;border:1.5px solid var(--accent);background:var(--accent-deep);box-shadow:0 0 18px -6px var(--accent)}
+.bond-card{background:linear-gradient(to right,rgba(var(--glass),0) 40%,rgba(var(--glass),.35))}
+.setup-card input[type=text]{display:block;width:100%;margin:.3em 0 .6em}
+.card-btns{display:flex;gap:.4em}
+.card-btns button{flex:1}
+.card-btns .setup-go{width:auto}
+.card-btns.col{flex-direction:column}
+.bond-card .note{margin:.6em 0 0}
+.picks{display:flex;gap:.4em}
+.pick{flex:1}
+.pick input{position:absolute;opacity:0}
+.pick span{display:block;text-align:center;padding:.4em .2em;border-radius:.6em;border:1px solid var(--line)}
+.pick input:checked+span{background:var(--accent-deep);border-color:var(--accent)}
+
+/* ロゴ（はじまり・はじめの画面・設定のいちばん下）。ロゴの色は作品の色（キャラで変えない） */
+.logo{display:flex;flex-direction:column;align-items:center;text-align:center;color:#4e4039}
+.logo-mug{width:46px;height:44px;margin-bottom:10px;overflow:visible}
+.logo-cup{fill:var(--latte)}
+.logo-handle{fill:none;stroke:var(--latte);stroke-width:2.2}
+.logo-steam{fill:none;stroke:var(--steam);stroke-width:1.6;stroke-linecap:round}
+.logo-ja{font-family:"OtomoLogo","Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(28px,calc(7*var(--vh)),46px);letter-spacing:.16em;padding-left:.16em;line-height:1.25}
+.logo-en{margin-top:6px;font-family:"OtomoLogoEn",Georgia,serif;font-style:italic;font-size:clamp(13px,calc(2.7*var(--vh)),18px);letter-spacing:.08em;color:#8a7a6e}
+.logo.small{color:var(--ink)}
+.logo.small .logo-mug{width:28px;height:27px;margin-bottom:6px}
+.logo.small .logo-ja{font-size:19px}
+.logo.small .logo-en{margin-top:2px;font-size:12px;color:var(--steam)}
+.splash{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:#f4ecdf;transition:opacity 1s ease,visibility 0s 1s}
+.splash.is-night{background:var(--roast)}
+.splash.is-night .logo{color:#efe2cc}
+.splash.is-night .logo-en{color:var(--steam)}
+.splash .logo{animation:logo-in 1.1s var(--ease) both;transition:transform 1.4s var(--ease)}
+.splash.out{opacity:0;visibility:hidden}
+.splash.out .logo{transform:scale(1.04)}
+@keyframes logo-in{from{opacity:0;transform:translateY(10px)}}
+.splash .logo-steam{stroke-dasharray:12;animation:steam 2.8s ease-in-out infinite both}
+.splash .logo-steam.s2{animation-delay:.7s}
+@keyframes steam{0%{stroke-dashoffset:12;opacity:0}30%{opacity:1}70%{stroke-dashoffset:0;opacity:.9}100%{stroke-dashoffset:-12;opacity:0}}
+
+
+/* 低い画面（スマホの横・縦持ちで回したとき）：はじめの画面のロゴは省く */
+@media (max-height:520px){.setup-logo{display:none}}
+@media (orientation:portrait) and (pointer:coarse) and (max-width:520px){.setup-logo{display:none}}
+
+@media (prefers-reduced-motion:reduce){
+  .menu,.is-rising>*,.is-new,.with-time .add-time,.todo-acts,.splash .logo,.pop,.setup-card{animation:fade .2s both!important;animation-delay:0s!important}
+  .menu.is-closing,.is-leaving{animation:fade-out .12s both!important}
+  .splash .logo-steam,.is-paused .ring-time,.todo-add.is-empty{animation:none}
+  .fline,.fbig,.say,.clock{transition:none}
+  .fbig{transform:none}
+}
+@keyframes fade{from{opacity:0}}
+@keyframes fade-out{to{opacity:0}}

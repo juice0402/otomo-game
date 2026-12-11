@@ -2,6 +2,7 @@
   "id": "ch02-spring-afternoon",
   "character": "CH02",
   "season": "spring",
+  "ui": { "_note": "画面の UI の色（12/10 しょーくん「キャラごとに変える」）：こはる＝パーカーのテラコッタ。accent＝線と字・deep＝えらんだ所のぬり・glass＝板の地の色（src/ui.js）", "accent": "#e3a891", "deep": "#8e5747", "glass": "40,26,23" },
   "base": [
     1536,
     1024

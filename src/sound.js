@@ -207,14 +207,6 @@ OT.Sound = class {
       o.start(t + dt); o.stop(t + dt + 1.8);
     });
   }
-  // 右下の音のボタン（入れる・切るだけ。音量は設定の「話す・音」）
-  button(root, onToggle) {
-    const b = OT.el("button", "sound-btn", root);
-    const show = () => { b.classList.toggle("on", !!OT.settings.sound); b.setAttribute("aria-label", OT.settings.sound ? "音を切る" : "音を出す"); };
-    b.addEventListener("click", (e) => { e.stopPropagation(); this.toggle(!OT.settings.sound); show(); if (onToggle) onToggle(); });
-    show();
-    return show;
-  }
   // 生活とつなぐ（src/presence.js の hooks）
   follow(presence, cfg) {
     this.cfg = cfg;

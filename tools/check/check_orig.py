@@ -87,6 +87,7 @@ def render(char, wears):
         pg = b.new_page(viewport={"width": 1536, "height": 1024}, device_scale_factor=1, reduced_motion="reduce")  # 呼吸も止める（人の形が数点上下して、ぜんぶずれに見えた）
         pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/index.html?check&char={char}&season=spring&weather=clear")
         pg.wait_for_function("() => window.OT && OT.debug && OT.debug.gaze", timeout=20000)
+        pg.add_style_tag(content=".ui,.clock,.now-chip,.panel-btn,.board-btn,.sound-btn,.say{display:none!important}")  # 絵だけをくらべる（12/10 UI の刷新で時計の場所が変わった・前の版も同じに隠す）
         pg.evaluate(QUIET)
         pg.wait_for_timeout(3500)
         pg.evaluate(QUIET)

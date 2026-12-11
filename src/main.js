@@ -79,11 +79,13 @@ OT.start = () => {
   const tasks = new OT.Tasks();
   const memory = new OT.Memory(lifeCfg.memory, life); // 覚えている話（src/memory.js）
   memory.attach(talk, bond, tasks);
-  const board = new OT.Board(root, pomo, tasks);
-  const chip = new OT.NowChip(clock, pomo, tasks, board); // 時計の下の「今のこと」（ポモドーロの残りといまやること・src/now-chip.js）
-  let syncBtn = null;
-  const panel = new OT.Panel(root, daylight, clock, face, { presence, talk, sound, bond, onSound: () => syncBtn && syncBtn() });
-  syncBtn = sound.button(root, () => panel.syncSound && panel.syncSound());
+  // 12/10 UI の刷新：板（右の1枚と縦のメニュー・src/ui-panel.js）・タイマーと集中の1行（src/ui-timer.js）・今日のこと（src/board.js）・暮らしと設定（src/panel.js）・画面のようす（src/ui.js）
+  const menu = new OT.Menu(root, clock);
+  const ui = new OT.UI(root, { scene, presence, pomo, clock, menu });
+  const board = new OT.Board(menu, tasks);
+  const panel = new OT.Panel(menu, daylight, clock, face, { presence, talk, sound, bond });
+  ui.timer = new OT.Timer(menu, pomo, tasks, clock, ui);
+  ui.renderSky();
   // ポモドーロ：区切りで鈴・ひとこと。集中が終わったら生活を見なおす（寝る時刻をすぎていたら、ここで寝る）
   pomo.hooks.push((how) => {
     if (how === "tick") return;
@@ -138,7 +140,7 @@ OT.start = () => {
   OT.setup(root, lifeCfg, () => { presence.start(true); bond.start(); }); // はじめて開いたときは、関係性と起きる・寝る時刻を聞いてから
   if (!document.hidden) { loop.start(); if (blink) blink.schedule(); }
   if (face && scene.gaze) gaze = new OT.Gaze(face, scene.gaze, st.bake); // 戻ってきたときは焼き終わりを待つ
-  OT.debug = { world, st, fx, blink, face, gaze, daylight, clock, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, chip, memory, wardrobe, motion, thunder };
+  OT.debug = { world, st, fx, blink, face, gaze, daylight, clock, menu, ui, panel, life, presence, talk, bond, sound, bgm, pomo, tasks, board, memory, wardrobe, motion, thunder };
 };
 
 OT.boot = () => {

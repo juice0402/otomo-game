@@ -1,0 +1,84 @@
+// 画面のようす（12/10 UI の刷新・しょーくんの2枚のイメージ）
+// ・ふだん：右上の時計と日付・左下のキャラの札（●・名前・いまのこと）だけ。部屋をさわると板（src/ui-panel.js）
+//   12/10 夜 しょーくん「画面左下の顔アイコンはいらない！」→ 顔の丸い絵はなくした
+// ・集中中（ポモドーロが動いている）：右上の時計の下に1行 → さわると大きい時計（src/ui-timer.js）。大きい時計は 15 秒さわらないと1行にもどる
+// ・色はキャラごと（scene の ui：accent＝線と字・deep＝えらんだ所のぬり・glass＝板の地の色）
+const SHORT = { work: "作業中", read: "読書中", draw: "お絵かき中", code: "開発中", tea: "ひと息中", rest: "ひと休み中" };
+
+OT.UI = class {
+  constructor(root, { scene, presence, pomo, clock, menu }) {
+    Object.assign(this, { root, presence, pomo, clock, menu });
+    const c = scene.ui || {}, css = document.documentElement.style;
+    if (c.accent) css.setProperty("--accent", c.accent);
+    if (c.deep) css.setProperty("--accent-deep", c.deep);
+    if (c.glass) css.setProperty("--glass", c.glass);
+    this.isBig = false;
+    // 左下のキャラの札
+    this.tag = OT.el("div", "ctag ui", root);
+    this.tag.innerHTML = `<span class="ct-dot" aria-hidden="true"></span><span class="ct-text"><b class="ct-name"></b><span class="ct-sep" aria-hidden="true">•</span><span class="ct-now"></span></span>`;
+    // 部屋をさわる：ふだん＝板・集中中＝大きい時計の出し入れ・板を開いているとき＝閉じる
+    // 押したボタンの中身を書きかえると（一時停止 → つづけるの印）、押した所が外れて部屋をさわったことになる → 押したときの道すじ（composedPath）で見る
+    const UI_SEL = "button,a,input,select,label,textarea,.menu,.pop,.setup,.say";
+    root.addEventListener("click", (e) => {
+      if (e.composedPath().some((n) => n.matches && n.matches(UI_SEL))) return;
+      this.tap();
+    });
+    root.addEventListener("pointerdown", (e) => { if (this.isBig && e.target.closest(".fbig")) this.arm(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.isBig) this.big(false); });
+    menu.hooks.push((how) => { if (how === "open") this.big(false); if (how !== "close") this.renderStatus(); this.state(); });
+    presence.hooks.push(() => { this.renderStatus(); return 0; });
+    clock.hooks.push(() => { this.renderStatus(); this.renderSky(); });
+    if (OT.world) OT.world.hooks.push(() => this.renderSky());
+    this.renderStatus();
+  }
+  tap() {
+    if (this.menu.isOpen) return this.menu.close();
+    if (this.pomo.run) return this.big(!this.isBig);
+    this.menu.open();
+  }
+  big(on) {
+    const want = !!on && !!this.pomo.run && !this.menu.isOpen;
+    clearTimeout(this.bigTm);
+    if (want !== this.isBig) { this.isBig = want; this.root.classList.toggle("ui-big", want); if (want && this.timer) this.timer.render(); }
+    if (want) this.arm();
+  }
+  arm() { clearTimeout(this.bigTm); this.bigTm = setTimeout(() => this.big(false), 15000); }
+  // ポモドーロが動いているか（集中の1行を出す）
+  state() {
+    const run = !!this.pomo.run;
+    this.root.classList.toggle("ui-run", run);
+    if (!run && this.isBig) this.big(false);
+  }
+  // いまのキャラ：札（左下）
+  status() {
+    const P = this.presence, s = P.cur || P.life.now(), name = P.cfg.name || "";
+    const label = P.life.label(s);
+    if (s.away) {
+      const until = Number.isFinite(s.b) ? `${OT.hm(s.b)}ごろまで` : "";
+      return { name, away: true, short: until ? `${label}・${OT.hm(s.b)}まで` : label, now: until ? `${label}（${until}）` : label, next: "" };
+    }
+    const n = P.life.nextAway();
+    return { name, away: false, short: SHORT[s.act] || "作業中", now: label || "いっしょにいます", next: n ? `次は ${P.life.label(n)}　${OT.hm(n.a)}ごろ` : "" };
+  }
+  renderStatus() {
+    const s = this.status();
+    const set = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+    set(this.tag.querySelector(".ct-name"), s.name);
+    set(this.tag.querySelector(".ct-now"), s.short);
+    this.tag.classList.toggle("is-away", s.away);
+  }
+  // 板の上の天気：いまの天気と、次に変わる時刻（窓の外の天気・src/world.js）
+  renderSky() {
+    const W = OT.world, el = this.menu.q("[data-sky]");
+    if (!W || !el || !W.kind) return;
+    const name = { clear: "晴れ", cloudy: "くもり", rain: "雨", snow: "雪" };
+    let text = W.storm > 0 ? "雷雨" : name[W.kind];
+    if (!W.test.weather && !W.flat()) {
+      const d = W.now(), h = d.getHours() + d.getMinutes() / 60;
+      const nx = W.plan(d).find(([hh, k], i) => i && hh > h && k !== W.kind);
+      if (nx) text += ` → ${OT.hm(nx[0] * 60)}から${name[nx[1]]}`;
+    }
+    const icon = W.storm > 0 ? "thunder" : W.kind;
+    if (el.dataset.k !== icon + text) { el.dataset.k = icon + text; el.innerHTML = OT.icon(icon) + `<span>${text}</span>`; } // 変わったときだけ
+  }
+};

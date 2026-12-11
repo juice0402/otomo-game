@@ -5,15 +5,17 @@ OT.setup = (root, cfg, done) => {
   const S = OT.lifeSettings;
   if (S.setup || OT.CHECK) return done();
   const name = cfg.name || "";
-  const box = OT.el("div", "setup", root);
+  const box = OT.el("div", "setup ui", root);
+  root.classList.add("ui-setup"); // 時計と札は、はじめの画面のあいだ隠す（カードのロゴと重ならない）
   box.innerHTML = `
     <form class="setup-card">
-      <p class="setup-lead">${name}と、いっしょに過ごす前に</p>
-      <fieldset class="setup-times"><legend>いつもの時刻</legend>
+      <div class="setup-logo">${OT.logo("small")}</div>
+      <p class="setup-lead">いつもの時刻を教えてください</p>
+      <fieldset class="setup-times"><legend class="sr">いつもの時刻</legend>
         <label><span>起きる</span><input type="time" name="wake" required></label>
         <label><span>寝る</span><input type="time" name="sleep" required></label>
       </fieldset>
-      <p class="note">${name}は、この時刻に合わせて暮らします。ごはんや作業の時刻・休日は、あとで設定（右下）から変えられます</p>
+      <p class="note">あとで「暮らし」から変えられます</p>
       <button type="submit" class="setup-go">はじめる</button>
     </form>`;
   const f = box.querySelector("form");
@@ -34,6 +36,7 @@ OT.setup = (root, cfg, done) => {
     S.setup = true;
     OT.saveLife();
     box.remove();
+    root.classList.remove("ui-setup");
     done();
   });
 };
