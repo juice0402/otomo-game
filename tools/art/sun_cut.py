@@ -2,7 +2,10 @@
 陽だまりのゆれは「絵に描いてある光の所だけ」。地図（art/web/FX_SUN_*.png）が写真の白いふち・植木ばち・机の本の山・椅子の背の木などを
 半分だけ拾っていて、物の途中で光がゆれたり止まったりした → scene の fx.suns の `cut` に書いた所を外す。
   cut の形：{"rect": [x, y, 幅, 高さ]}・{"poly": [[x, y], ...]}（舞台の点＝1536×1024）・{"leaf": true}（部屋の絵の緑の葉）
+           ・{"leaf": true, "in": [x, y, 幅, 高さ]}（その中の葉だけ。本だなの緑の本を葉とまちがえないように・12/11 2周目）
            ・{"halo": 点, "dark": 明るさ}（暗い物〔椅子など〕から その点までのかべ＝物の形をなぞる光の帯）
+           ・{"glass": true}（部屋の絵のない所＝窓のガラス。光が外の景色の上にのらないように・12/11 2周目）
+  四角で外すと、物のない所にまっすぐな光の切れ目ができる → 物の形にそった poly にする（12/11 2周目）
   `cut_feather`：外す所のふちのぼかし（点・ふつう 4）
 地図の正本は art/sun/<ID>.png（外す前の地図。はじめて動かしたときに art/web から写す）。何回動かしても同じ結果。
 使い方: python3 tools/art/sun_cut.py ch01  （そのあと node tools/build.mjs）
@@ -22,14 +25,18 @@ SCENE = json.loads((ROOT / f"chars/{CHAR}/scene.json").read_text())
 LAYERS = ROOT / "art/layers"
 
 
-def room():
+def room(alpha=False):
     meta = json.loads((LAYERS / "layers.json").read_text())["layers"]
     rid = next(L["id"] for L in SCENE["layers"] if L["slot"] == "room" and not L.get("phase"))
-    return np.asarray(Image.open(LAYERS / meta[rid]["file"]).convert("RGB")).astype(np.float32) / 255
+    im = Image.open(LAYERS / meta[rid]["file"])
+    if alpha:
+        return np.asarray(im.convert("RGBA"))[..., 3].astype(np.float32) / 255
+    return np.asarray(im.convert("RGB")).astype(np.float32) / 255
 
 
 def main():
     pic = None
+    alpha = None
     for cfg in SCENE["fx"]["suns"]:
         if not cfg.get("cut"):
             continue
@@ -60,7 +67,20 @@ def main():
                 sm = gaussian_filter(im, (1.5, 1.5, 0)) * 255
                 score = (sm[..., 1] - sm[..., 2]) + 0.8 * (sm[..., 1] - sm[..., 0])
                 g[max(0, -y0):max(0, -y0) + hh, max(0, -x0):max(0, -x0) + ww] = score > 4
+                if c.get("in"):
+                    ix, iy, iw, ih = c["in"]
+                    keep = np.zeros((h, w), bool)
+                    keep[max(0, iy - y0):max(0, iy - y0 + ih), max(0, ix - x0):max(0, ix - x0 + iw)] = True
+                    g = g * keep
                 leaf = np.maximum(leaf, binary_dilation(g > 0, iterations=3).astype(np.float32))
+            elif c.get("glass"):
+                # 部屋の絵がすけている所（窓）。光をのせると外の景色の上に陽だまりが出る
+                if alpha is None:
+                    alpha = room(True)
+                ra = np.ones((h, w), np.float32)
+                sub = alpha[max(0, y0):y0 + h, max(0, x0):x0 + w]
+                ra[max(0, -y0):max(0, -y0) + sub.shape[0], max(0, -x0):max(0, -x0) + sub.shape[1]] = sub
+                leaf = np.maximum(leaf, binary_dilation(ra < 0.99, iterations=2).astype(np.float32))
             elif c.get("halo"):
                 # 暗い物（椅子・たんすのふち・窓わく）のまわりのかべ：「近くより明るい」で拾った光の帯が物の形をなぞっていた → 物から halo 点までは外す
                 if pic is None:

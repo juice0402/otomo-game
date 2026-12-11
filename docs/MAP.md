@@ -79,7 +79,7 @@
 | `tools/art/lib.py` | 絵の道具：緑を抜く・ふちの色・色合わせ・影・夜の人（ふちのおさえ）・夜の色・目と口の形・相似変換・差分（髪の束を残す・点をうめる）・WebP |
 | `tools/art/measure.py` | 組みこむ前に測る：表情の絵のずれ（眉・鼻・くちびる・目）と方眼のアップ・好きな所の方眼・夜／昼の明るさの比（粒の夜の倍率） |
 | `tools/art/make_sun_mask.py` | 陽だまりの地図：fx.suns の1つにつき `art/web/FX_SUN_*.png`（白＋とうめい度）。spots＝机・壁（近くより明るい暖かい所。min_l より暗い所〔椅子の木〕は外す）／area＝本棚・ブランケット（柄を拾わないよう、ぼかした広い形）。四角のふちはうすく。机はマグをぬいた机の手前の層・ほかは部屋の層から。**12/11〜 地図の正本は art/sun/<ID>.png（外す前）と scene の `cut`**＝作りなおすと前の形とちがう（部屋の絵が変わった）ので、ふだんは動かさない。12/11 まで部屋はいつも BG01 だった（こはるの地図がしおりの部屋の形だった）→ キャラの部屋に直した |
-| `tools/art/sun_cut.py` | **陽だまりの地図から物の上を外す**（12/11 総点検）：scene の fx.suns の `cut`（rect・poly・leaf＝緑の葉・halo＝暗い物〔椅子など〕のまわりのかべの光の帯）を art/sun/<ID>.png にかけて art/web へ。写真のふち・ドライフラワー・植木ばち・机の本・椅子の背・コルクボード・クッション・本だなの上で光がゆれていた |
+| `tools/art/sun_cut.py` | **陽だまりの地図から物の上を外す**（12/11 総点検）：scene の fx.suns の `cut`（rect・poly・leaf＝緑の葉〔`in` でその中だけ〕・halo＝暗い物〔椅子など〕のまわりのかべの光の帯・glass＝窓のガラスの上）を art/sun/<ID>.png にかけて art/web へ。写真のふち・ドライフラワー・植木ばち・机の本・椅子の背・コルクボード・クッション・本だなの上で光がゆれていた。外すふちは物の形にそわせる（四角だと風のときに光の箱が出る・12/11 2周目） |
 | `tools/art/make_tree_flex.py` | 窓の外の木のゆれ方の地図 `art/web/FX_TREE_FLEX.png`：木の場所は scene の fx.trees.zones（手で決めた・base＝幹のつけねから遠いほど大きく・green は黄緑の葉だけ）。keep（家・電柱・塀・道）は動かさない・keep_any は桜だけに効く・color `pink`＝桜の花と枝だけ（うしろのビルは動かさない・12/6 あおい） |
 | `tools/art/hair_base.py` | ほかの服の髪を いつもの服の人の層（原画）のままにする（12/8・make_layers が最後に呼ぶ・art.json の `hair_from_base`）：髪のまわりは いつもの服の層を上に・下の服の層は Codex の毛を消す・KV の服の上の所は服の層のまま。数は docs/art-pipeline.md の「服」 |
 | `tools/art/green_unmix.py` | 服ごとに1枚の絵（art.json の outfits の `single`）のふち：緑の背景とまざった色を「人の色 × すけ具合」に分ける（12/9・点線・オリーブ色の点・ちぎれた毛先をなくす）。make_layers の single の分かれ道が呼ぶ・設定は outfits の `green_unmix` |
