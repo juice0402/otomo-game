@@ -26,10 +26,12 @@ LAYERS = ROOT / "art/layers"
 
 def picture(src):
     meta = json.loads((LAYERS / "layers.json").read_text())["layers"]
+    layers = json.loads(SCENE.read_text())["layers"]
+    pick = lambda slot: next(L["id"] for L in layers if L["slot"] == slot and not L.get("phase"))  # そのキャラの部屋・机（12/11 まで BG01 のままだった）
     if src == "room":
-        return np.asarray(Image.open(LAYERS / meta["BG01_ROOM_DAY"]["file"]).convert("RGB")).astype(np.float32) / 255
+        return np.asarray(Image.open(LAYERS / meta[pick("room")]["file"]).convert("RGB")).astype(np.float32) / 255
     kv = Image.open(KV).convert("RGBA")  # 机は、ゲームで出す机の手前の層（マグをぬいた絵）を完成画面にのせてから測る
-    m = meta["BG01_DESK_FG"]
+    m = meta[pick("desk")]
     kv.alpha_composite(Image.open(LAYERS / m["file"]).convert("RGBA"), tuple(m["anchor"][:2]))
     return np.asarray(kv.convert("RGB")).astype(np.float32) / 255
 
