@@ -1,8 +1,7 @@
-// 服（12/2 しょーくん「全部おすすめで」：恋人になってからの毎日・季節の服や夜の服）
+// 服（12/2 しょーくん「全部おすすめで」：季節の服や夜の服）
 // 席をはずしているあいだに着がえる（目の前では切りかえない）：戻ってくるとき（arrive＝まだ見えない）か、はじめに置くとき（set）だけ
 // 服の絵は、人の層と同じ呼吸する入れ物に重ねる1枚（昼と夜を1枚に焼く＝OT.part）。表情・瞬きの差分は顔だけなので、どの服にも重なる
 // when：after_bath＝お風呂のあとから朝の身じたくまで（夜の部屋着・12/9 からお風呂上がりの髪型）。holiday＝お休みの日の昼（12/9 休みの日の服と髪型）。season＝その季節の昼の服（12/3〜 OT.world の季節。春はいつもの服）
-// 好みの服：恋人になったら、お休みの日の昼に着てほしい服をえらべる（昼の服が2つ以上あるときだけ設定に出す・localStorage `otomo.wear.v1`）
 // 服のデータは scene の outfits（絵がまだない服はビルドがとばす）
 // 12/5 軽く：読むのは着ている服だけ（はじめは prepare で決めた服・あとは着がえる前に need）。着がえたら前の服の絵は捨てる
 
@@ -68,7 +67,7 @@ OT.Wardrobe = class {
     const has = (k) => k && this.items[k];
     if (night) return this.list().find((o) => o.when === "after_bath" && has(o.key))?.key || "base";
     const holiday = OT.lifeSettings.off_days.includes(new Date().getDay());
-    // 12/12 恋人の「お休みの日の服」を選ぶ欄はやめた（キャラが自分で＝休みの日の服）
+    // 12/12 「お休みの日の服」を選ぶ欄はやめた（キャラが自分で＝休みの日の服）
     // 12/9 しょーくん「休みの日だけの服を1着足す」：お休みの日の昼は、休みの日の服と髪型（when: holiday）
     const off = holiday && this.list().find((o) => o.when === "holiday" && has(o.key));
     if (off) return off.key;

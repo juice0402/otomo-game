@@ -106,7 +106,7 @@ OT.Memory = class {
       const md = OT.daysSince(B.met);
       if (c.met_days.includes(md)) add("met", "m" + md, 2, { days: md });
       if (since.name && OT.daysSince(since.name) >= 3 && OT.daysSince(since.name) <= 10) add("name_used", "n", 1);
-      if (since.lover && OT.daysSince(since.lover) >= 1 && OT.daysSince(since.lover) <= 6) add("lover_new", "l", 2);
+      if (since.best && OT.daysSince(since.best) >= 1 && OT.daysSince(since.best) <= 6) add("best_new", "l", 2);
       // いま読んでいる本（book_days 日で1冊）：はじめ・まんなか・読み終わり
       const ph = md % c.book_days, bk = Math.floor(md / c.book_days);
       const bm = ph === 0 ? "book_new" : ph === Math.floor(c.book_days / 2) ? "book_mid" : ph === c.book_days - 1 ? "book_end" : null;
@@ -167,7 +167,7 @@ OT.Memory = class {
     const B = (this.bond && this.bond.s) || {}, S = B.since || {}, F = this.s.firsts;
     return [
       [B.met, "はじめて会った日"], [F.focus, "はじめていっしょに集中した日"], [S.friend, "友だちになった日"],
-      [S.name, "呼び名を決めた日"], [S.lover, "恋人になった日"],
+      [S.name, "呼び名を決めた日"], [S.best, "親友になった日"],
     ].filter((x) => x[0]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
   }
 };

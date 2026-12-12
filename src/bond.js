@@ -1,10 +1,11 @@
 // 関係が育つ：いっしょに過ごした日・時間・終えた集中・終えたタスクで親密度が少しずつふえ、段が進む（キャラの名前は知らない）
 // 12/2 しょーくん：はじめに関係は選ばない（敬語の作業仲間から）。友だちまで約2週間・特別な一歩まで約1〜2か月。
-// 1日にふえる上限つき・下がらない。友だちになったら呼び名を聞く。恋人になるかは、その時にしょーくんが選ぶ（選ばなくても下がらない）。
+// 1日にふえる上限つき・下がらない。友だちになったら呼び名を聞く。特別な一歩で親友になる（キャラのひとことだけ・選ぶカードはない）。
+// 12/12 しょーくん：恋愛はなくした（App Store の年齢区分「出会い系と恋愛系」に当たると 18+ になるため）。恋人の段・告白・恋人になってからの記念日はない。
 // 親密度の数やゲージは画面に出さない（仕様書 §6）。数字はキャラごとのデータ（chars/<キャラ>/life.json の bond）
 const BOND_KEY = "otomo.bond.v1"; // 端末の中だけ
-// 12/12 「このままで」・呼び名の「いまはいい」のあと、もう1回だけキャラから聞くまでの日数（関係の欄を板から消したので、ここが2回目の入り口）
-const BOND_AGAIN = { confess: 14, name: 7 };
+// 12/12 呼び名の「いまはいい」のあと、もう1回だけキャラから聞くまでの日数（関係の欄を板から消したので、ここが2回目の入り口）
+const BOND_AGAIN = { name: 7 };
 const dayOf = (iso) => new Date(iso + "T00:00:00");
 const midnight = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); };
 OT.daysSince = (iso) => Math.round((midnight() - dayOf(iso)) / 86400000); // 何日目（同じ日は 0）
@@ -28,13 +29,16 @@ OT.Bond = class {
     this.root = root;
     this.s = this.fresh();
     try { Object.assign(this.s, JSON.parse(localStorage.getItem(OT.ckey(BOND_KEY)) || "{}")); } catch (e) { /* そのまま */ }
+    // 12/12 前のセーブの恋人の段は親友に（日づけもそのまま）。「このままで」は友だちのまま＝特別な一歩の点で親友になる
+    if (this.s.stage === "lover") this.s.stage = "best";
+    if (this.s.since && this.s.since.lover && !this.s.since.best) this.s.since.best = this.s.since.lover;
     this.queue = [];
     this.timer = 0;
     this.card = null;
     this.hooks = []; // (how) how＝"change"
     OT.bond = this;
   }
-  fresh() { return { value: 0, stage: "work", name: "", asked: false, offer: null, met: OT.isoDay(), day: "", got: {}, min: 0, said: {}, since: {} }; }
+  fresh() { return { value: 0, stage: "work", name: "", asked: false, met: OT.isoDay(), day: "", got: {}, min: 0, said: {}, since: {} }; }
   // 段が進んだ日（思い出・記念日に使う）。前のセーブにはないので、あとから足す
   mark(k) { if (!this.s.since) this.s.since = {}; if (!this.s.since[k]) this.s.since[k] = OT.isoDay(); }
   get stage() { return this.s.stage; }
@@ -92,35 +96,27 @@ OT.Bond = class {
     const want = (e) => { if (!this.queue.includes(e)) this.queue.push(e); };
     if (s.stage === "work" && s.value >= T.friend) want("friend");
     if (s.stage !== "work" && !s.asked && s.value >= T.name) want("ask");
-    if (s.stage === "friend" && s.offer == null && s.value >= T.special) want("confess");
+    if (s.stage === "friend" && s.value >= T.special) want("stage_best");
     // もう1回（1回だけ）。前のセーブで日づけがなければ、きょうから数える
     const ag = { ...BOND_AGAIN, ...(this.cfg.again || {}) };
-    if (s.offer === "stay" && !s.stayAt) { s.stayAt = OT.isoDay(); this.save(); }
     if (s.asked && !s.name && !s.skipAt) { s.skipAt = OT.isoDay(); this.save(); }
-    if (s.stage === "friend" && s.offer === "stay" && !s.again && OT.daysSince(s.stayAt) >= ag.confess) want("confess_again");
     if (s.stage !== "work" && s.asked && !s.name && !s.nameAgain && OT.daysSince(s.skipAt) >= ag.name) want("ask_again");
     this.tryEvent();
   }
-  // 記念日（出会った日から N 日目・キャラの誕生日・恋人になってから）。その日に1回
+  // 記念日（出会った日から N 日目・2年目からの毎年の同じ日・キャラの誕生日）。その日に1回
   anniversary() {
     const today = new Date(), keys = [];
     const days = OT.daysSince(this.s.met);
     if (this.cfg.anniv.includes(days)) keys.push(String(days));
     if (`${today.getMonth() + 1}-${today.getDate()}` === this.cfg.birthday) keys.push("birthday");
-    // 12/2 恋人になってからの毎日（付き合ってからが本番・終わりがない）：1週間・毎月の同じ日（半年・1年は特別）・100日など
-    const L = this.s.since && this.s.since.lover;
-    if (L) {
-      const ld = OT.daysSince(L), mo = OT.monthsOn(L);
-      if ((this.cfg.lover_days || []).includes(ld)) keys.push("L" + ld);
-      if (mo > 0) keys.push(mo % 12 === 0 ? "Ly" : mo === 1 || mo === 6 ? "Lm" + mo : "Lm");
-    }
+    const mo = OT.monthsOn(this.s.met); // 1年目は 365 日目の行（同じ日になるので Y は2年目から）
+    if (mo >= 24 && mo % 12 === 0) keys.push("Y");
     for (const k of keys) if (this.s.said[k] !== OT.isoDay() && !this.queue.includes("anniv:" + k)) this.queue.push("anniv:" + k);
   }
   // いつから（日数・月数・年数）。台本の {days}・{months}・{years}
   counts() {
-    const L = this.s.since && this.s.since.lover;
-    const mo = L ? OT.monthsSince(L) : 0;
-    return { days: OT.daysSince(this.s.met), months: mo, years: Math.floor(mo / 12), lover_days: L ? OT.daysSince(L) : 0 };
+    const mo = OT.monthsSince(this.s.met); // 出会ってから
+    return { days: OT.daysSince(this.s.met), months: mo, years: Math.floor(mo / 12) };
   }
   // いて・集中していなくて・話していないときだけ
   ready() {
@@ -174,30 +170,12 @@ OT.Bond = class {
     setTimeout(() => c.name.focus(), 50);
   }
   setName(v) { this.s.name = v; this.s.asked = true; this.mark("name"); this.save(); }
-  // 特別な一歩：キャラの気持ちが伝わる → しょーくんが選ぶ
-  confess(key = "confess") {
-    const ms = this.talk.say(key, {}, true) || 0;
-    setTimeout(() => {
-      const c = this.open(`<p class="setup-lead">${this.cfg.who}の気持ちに、どう答える？</p>
-        <div class="card-btns col"><button type="button" class="setup-go" data-yes>うれしい。恋人になろう</button><button type="button" data-stay>いまは、このままで</button></div>
-        <p class="note">どちらを選んでも、${this.cfg.who}はそばにいます</p>`);
-      c.querySelector("[data-yes]").addEventListener("click", () => { this.close(); this.become("confess_yes"); });
-      c.querySelector("[data-stay]").addEventListener("click", () => { this.close(); this.s.offer = "stay"; if (!this.s.stayAt) this.s.stayAt = OT.isoDay(); this.save(); this.talk.say("confess_stay", {}, true); });
-    }, ms + 400);
-  }
-  // 「このままで」のあと、もう1回気持ちを伝えてくる（1回だけ）
-  confess_again() {
-    this.s.again = true;
+  // 特別な一歩：親友に（12/12 恋愛はなくした・カードはなく、キャラのひとことだけ）
+  stage_best() {
+    this.s.stage = "best";
+    this.mark("best");
     this.save();
-    this.confess("confess_again");
-  }
-  // 恋人に
-  become(when) {
-    this.s.stage = "lover";
-    this.s.offer = "yes";
-    this.mark("lover");
-    this.save();
-    this.talk.say(when, {}, true);
+    this.talk.say("stage_best", {}, true);
   }
   open(html) {
     const box = OT.el("div", "setup bond-card", this.root);
