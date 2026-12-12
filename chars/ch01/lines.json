@@ -1551,6 +1551,14 @@
    ]
   },
   {
+   "id": "ch01_ask_name_again_001",
+   "when": "ask_name_again",
+   "text": "そういえば…前に聞きそびれちゃった呼び名のこと。いまなら、聞いてもいい？",
+   "rel": [
+    "friend"
+   ]
+  },
+  {
    "id": "ch01_name_set_001",
    "when": "name_set",
    "text": "{name}、だね。…うん、覚えた。これからもよろしくね、{name}。",
@@ -1580,6 +1588,15 @@
    "id": "ch01_confess_002",
    "when": "confess",
    "text": "あのね…この時間が、毎日いちばんの楽しみなの。…これからも、もっと近くにいてもいい？",
+   "rel": [
+    "friend"
+   ],
+   "face": "shy"
+  },
+  {
+   "id": "ch01_confess_again_001",
+   "when": "confess_again",
+   "text": "あのね…この前のこと、ずっと考えてたの。気持ちは変わらなかった。…もう一度だけ、聞いてもいい？",
    "rel": [
     "friend"
    ],

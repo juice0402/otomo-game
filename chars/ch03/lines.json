@@ -3384,6 +3384,14 @@
    ]
   },
   {
+   "id": "ch03_ask_name_again_001",
+   "when": "ask_name_again",
+   "text": "……前に聞いた呼び名のこと。今なら、教えてもらえる？",
+   "rel": [
+    "friend"
+   ]
+  },
+  {
    "id": "ch03_name_set_001",
    "when": "name_set",
    "text": "{name}、ね。……覚えた。よろしく、{name}。",
@@ -3413,6 +3421,15 @@
    "id": "ch03_confess_002",
    "when": "confess",
    "text": "……何度考えても、答えは同じだった。きみと、もっと特別な関係になりたい。",
+   "rel": [
+    "friend"
+   ],
+   "face": "shy"
+  },
+  {
+   "id": "ch03_confess_again_001",
+   "when": "confess_again",
+   "text": "……この前のこと。時間をおいても、気持ちは変わらなかった。もう一度だけ、聞かせて。",
    "rel": [
     "friend"
    ],
