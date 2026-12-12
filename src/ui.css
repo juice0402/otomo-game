@@ -33,9 +33,8 @@
 .ct-text{display:flex;align-items:baseline}
 .ct-sep{margin:0 .5em;font-size:.8em;opacity:.75}
 
-/* 字幕：板を開いているときは、部屋の見えている所のまん中に */
-.say{bottom:calc(2.9 * var(--f) + var(--sab));max-width:min(calc(56*var(--vw)),560px);transition:left .45s var(--ease)} /* 左下の札の上（12/10 総デバッグ：字幕が札に重なった） */
-.ui-open .say{left:calc((100 * var(--vw) - var(--menu)) / 2);max-width:calc(100 * var(--vw) - var(--menu) - 32px)}
+/* 字幕：いつも画面のまん中（12/12） */
+.say{bottom:calc(2.9 * var(--f) + var(--sab));max-width:min(calc(56*var(--vw)),560px)} /* 左下の札の上（12/10 総デバッグ：字幕が札に重なった）。12/12 しょーくん「板の開け閉めで字幕の位置が変わるのが気になる・中央固定で」→ いつも画面のまん中（板を開いていても・板より上に出る） */
 
 
 /* 集中中に1行をさわると出る時計（2枚目のイメージを小さく・12/10 22:05 しょーくん「キャラクターに被るのはなんとかして・右下に小さく」）
