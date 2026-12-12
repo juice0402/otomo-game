@@ -3016,8 +3016,12 @@ OT.Sound = class {
     this.timers = {};
     this.act = null;
     OT.visHooks.push((hidden) => this.sync(hidden));
-    const kick = () => { if (OT.settings.sound && (!this.ctx || this.ctx.state !== "running")) this.sync(false); };
-    window.addEventListener("pointerdown", kick, { passive: true });
+    const kick = () => {
+      if (!OT.settings.sound) return;
+      const b = this.bgm && this.bgm.ctx;
+      if (!this.ctx || this.ctx.state !== "running" || (b && this.bgm.want && b.state !== "running")) this.sync(false);
+    };
+    for (const ev of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) window.addEventListener(ev, kick, { passive: true, capture: true });
   }
   get on() { return !!(OT.settings.sound && this.ctx && this.ctx.state === "running" && !document.hidden); }
   ensure() {
@@ -5283,6 +5287,7 @@ OT.start = () => {
   });
   const thunder = new OT.Thunder(st, scene, { sound, talk, presence, motion }); // 雷（src/thunder.js・12/7）：雨の日のときどき・窓の外がピカッ
   const bgm = new OT.Bgm(sound, daylight, pomo); // BGM（ポモドーロの波・昼夜でまぜる。src/bgm.js）
+  if (OT.settings.sound) sound.sync(document.hidden); // 音を入れたまま開きなおしたとき（キャラを変えたときも）：鳴らせる所（アプリなど）ならすぐ・だめなら、さわったとき（src/sound.js の kick）
   const tasks = new OT.Tasks();
   const memory = new OT.Memory(lifeCfg.memory, life); // 覚えている話（src/memory.js）
   memory.attach(talk, bond, tasks);

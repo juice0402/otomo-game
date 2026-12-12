@@ -76,6 +76,7 @@ OT.start = () => {
   });
   const thunder = new OT.Thunder(st, scene, { sound, talk, presence, motion }); // 雷（src/thunder.js・12/7）：雨の日のときどき・窓の外がピカッ
   const bgm = new OT.Bgm(sound, daylight, pomo); // BGM（ポモドーロの波・昼夜でまぜる。src/bgm.js）
+  if (OT.settings.sound) sound.sync(document.hidden); // 音を入れたまま開きなおしたとき（キャラを変えたときも）：鳴らせる所（アプリなど）ならすぐ・だめなら、さわったとき（src/sound.js の kick）
   const tasks = new OT.Tasks();
   const memory = new OT.Memory(lifeCfg.memory, life); // 覚えている話（src/memory.js）
   memory.attach(talk, bond, tasks);

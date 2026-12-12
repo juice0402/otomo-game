@@ -17,8 +17,14 @@ OT.Sound = class {
     OT.visHooks.push((hidden) => this.sync(hidden));
     // 音を入れたまま開きなおしたときは、さわったときに鳴らしはじめる（ブラウザの決まり）
     // 12/9 総点検：さわるたびに sync していた → タップのたびに鳥が鳴き、ページの音の待ちが毎回やりなおしになった。止まっているときだけ
-    const kick = () => { if (OT.settings.sound && (!this.ctx || this.ctx.state !== "running")) this.sync(false); };
-    window.addEventListener("pointerdown", kick, { passive: true });
+    // 12/12 しょーくん「音を出すにした状態でキャラを変えても音が鳴らない」（キャラを変えると読みなおす）：指でさわる端末では pointerdown は
+    //   「音を出してよい操作」に入らない（iPad・スマホ）→ 指をはなしたとき・クリック・キーでも。BGM の入れ物（別の AudioContext）が止まっているときも
+    const kick = () => {
+      if (!OT.settings.sound) return;
+      const b = this.bgm && this.bgm.ctx;
+      if (!this.ctx || this.ctx.state !== "running" || (b && this.bgm.want && b.state !== "running")) this.sync(false);
+    };
+    for (const ev of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) window.addEventListener(ev, kick, { passive: true, capture: true });
   }
   get on() { return !!(OT.settings.sound && this.ctx && this.ctx.state === "running" && !document.hidden); }
   ensure() {
