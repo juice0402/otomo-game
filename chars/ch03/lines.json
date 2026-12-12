@@ -1,5 +1,5 @@
 {
- "_note": "あおいの台本（12/4〜 Claude が書く）。rel は関係の段（work＝作業仲間・friend＝友だち・lover＝恋人）。形は docs/lines.md。face は話すときの表情（look・soft・shy・laugh。なければ段で選ぶ）。when＝memory は覚えている話（src/memory.js・mem＝話の種。book_new・book_mid・book_end は、あおいが自分のサービスに足している機能：作りはじめ・半分・動いた）。act は work（システムのお仕事）・code（自分のサービスづくり）・tea（ブラックコーヒー）・rest。言い方：作業仲間はていねいで言葉少なめ（ときどき「無理はしないように」のような素のひとこと）・友だちは短いため口・恋人はあたたかいけれど控えめ。一人称は「私」（あまり言わない）・呼び名の前は、作業仲間で「あなた」・友だちと恋人で「きみ」・間をおくときは「……」・「！」は使わない",
+ "_note": "あおいの台本（12/4〜 Claude が書く）。rel は関係の段（work＝作業仲間・friend＝友だち・best＝親友（12/12 恋人の段から変えた・恋愛にしない））。形は docs/lines.md。face は話すときの表情（look・soft・shy・laugh。なければ段で選ぶ）。when＝memory は覚えている話（src/memory.js・mem＝話の種。book_new・book_mid・book_end は、あおいが自分のサービスに足している機能：作りはじめ・半分・動いた）。act は work（システムのお仕事）・code（自分のサービスづくり）・tea（ブラックコーヒー）・rest。言い方：作業仲間はていねいで言葉少なめ（ときどき「無理はしないように」のような素のひとこと）・友だちは短いため口・恋人はあたたかいけれど控えめ。一人称は「私」（あまり言わない）・呼び名の前は、作業仲間で「あなた」・友だちと恋人で「きみ」・間をおくときは「……」・「！」は使わない",
  "character": "ch03",
  "recent_hours": 6,
  "lines": [
@@ -166,9 +166,9 @@
   {
    "id": "ch03_greet_015",
    "when": "greet",
-   "text": "おはよう。……きみの顔を見ると、一日が始まる感じがする。",
+   "text": "おはよう。……この時間にきみがいるの、もう朝の一部だね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "morning"
@@ -178,9 +178,9 @@
   {
    "id": "ch03_greet_016",
    "when": "greet",
-   "text": "おはよう、{name}。コーヒー、きみの分まで淹れたくなる。",
+   "text": "おはよう、{name}。コーヒー、もう淹れてある。今日もいこう。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "morning"
@@ -189,9 +189,9 @@
   {
    "id": "ch03_greet_017",
    "when": "greet",
-   "text": "おはよう。……寝ぐせ、ついてないよね。",
+   "text": "おはよう。……寝ぐせ、ついてたら教えて。きみの前なら、まあいいか。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "morning"
@@ -203,7 +203,7 @@
    "when": "greet",
    "text": "おはよう。今日も一緒に始めよう。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "morning"
@@ -212,9 +212,9 @@
   {
    "id": "ch03_greet_019",
    "when": "greet",
-   "text": "おはよう。寒いね。……きみが来たら、少しあったかくなった。",
+   "text": "おはよう。寒いね。……私は平気だけど、きみはあったかくしてね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "morning"
@@ -227,9 +227,9 @@
   {
    "id": "ch03_greet_020",
    "when": "greet",
-   "text": "おはよう。雨の朝は、きみがいると落ち着く。",
+   "text": "おはよう。雨の朝だね。……この静かさ、作業するにはちょうどいい。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "morning"
@@ -241,9 +241,9 @@
   {
    "id": "ch03_greet_021",
    "when": "greet",
-   "text": "おかえり。……ちゃんと、待ってたよ。",
+   "text": "おかえり。……向かいの席、ちゃんと空けといたよ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "day"
@@ -252,9 +252,9 @@
   {
    "id": "ch03_greet_022",
    "when": "greet",
-   "text": "おかえり、{name}。やっぱり、向かいにいてくれるとほっとする。",
+   "text": "おかえり、{name}。向かいにきみがいると、やっぱり調子が出る。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "day"
@@ -266,7 +266,7 @@
    "when": "greet",
    "text": "おかえり。夕方の空、きみにも見せたかったな。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "evening"
@@ -277,7 +277,7 @@
    "when": "greet",
    "text": "おかえり、{name}。今日の続き、一緒にやろう。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "evening"
@@ -287,9 +287,9 @@
   {
    "id": "ch03_greet_025",
    "when": "greet",
-   "text": "おかえり。……実は、ちょっと待ちくたびれてた。",
+   "text": "おかえり。……今日の後半戦、つきあってもらうね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "evening",
@@ -301,7 +301,7 @@
    "when": "greet",
    "text": "こんばんは。夜は、きみがいると静かさがちょうどいい。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "night"
@@ -310,9 +310,9 @@
   {
    "id": "ch03_greet_027",
    "when": "greet",
-   "text": "おかえり、{name}。今夜も、ここで一緒に。",
+   "text": "おかえり、{name}。今夜も、のんびりいこう。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "night"
@@ -354,9 +354,9 @@
   {
    "id": "ch03_greet_long_005",
    "when": "greet_long",
-   "text": "おかえり。……うん、会えてうれしい。それだけ。",
+   "text": "おかえり。……うん、元気そうでよかった。それだけ。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
@@ -364,15 +364,15 @@
    "when": "greet_long",
    "text": "おかえり、{name}。顔を見たら、なんか安心した。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
    "id": "ch03_greet_long_007",
    "when": "greet_long",
-   "text": "おかえり。はんぺんも、ずっと待ってたって。",
+   "text": "おかえり。はんぺんも、首を長くして待ってたって。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "laugh"
   },
@@ -381,7 +381,7 @@
    "when": "greet_long",
    "text": "おかえり。……やっと、いつもの景色に戻った。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "laugh"
   },
@@ -1355,9 +1355,9 @@
   {
    "id": "ch03_idle_082",
    "when": "idle",
-   "text": "……きみがいると、静かなのに寂しくない。",
+   "text": "……話さなくても気まずくないの、きみくらいだよ。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
@@ -1365,7 +1365,7 @@
    "when": "idle",
    "text": "一緒に作業する時間、一日の中で一番好きかも。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
@@ -1373,7 +1373,7 @@
    "when": "idle",
    "text": "今日もここにいてくれて、ありがと。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
@@ -1381,15 +1381,15 @@
    "when": "idle",
    "text": "きみがいる日は、コードも少し素直に書ける気がする。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
    "id": "ch03_idle_086",
    "when": "idle",
-   "text": "はんぺんにも、きみのことは話してある。……内緒ね。",
+   "text": "はんぺんにも、きみの頑張りは報告してある。……内緒ね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "shy"
   },
@@ -1398,16 +1398,16 @@
    "when": "idle",
    "text": "自分のサービスを出せたら、最初の利用者はきみがいい。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "laugh"
   },
   {
    "id": "ch03_idle_088",
    "when": "idle",
-   "text": "好きな人と同じ時間を過ごすの、合理的じゃないけど、いいね。",
+   "text": "気の合う人と同じ時間を過ごすの、合理的じゃないけど、いいね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   },
@@ -1416,7 +1416,7 @@
    "when": "idle",
    "text": "この画面の色、きみならどっちが好きかな。",
    "rel": [
-    "lover"
+    "best"
    ],
    "act": [
     "code"
@@ -1425,9 +1425,9 @@
   {
    "id": "ch03_idle_090",
    "when": "idle",
-   "text": "自分のサービスが形になったら、最初に見せるのはきみだよ。",
+   "text": "形になったら、まずきみに使ってもらう。遠慮なく言ってくれるから。",
    "rel": [
-    "lover"
+    "best"
    ],
    "act": [
     "code"
@@ -1439,7 +1439,7 @@
    "when": "idle",
    "text": "作ってるサービス、きみが使いやすいかで考えちゃう。",
    "rel": [
-    "lover"
+    "best"
    ],
    "act": [
     "code"
@@ -1451,7 +1451,7 @@
    "when": "idle",
    "text": "夢の話、笑わずに聞いてくれるのは、きみくらいだよ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "act": [
     "code"
@@ -1463,7 +1463,7 @@
    "when": "idle",
    "text": "ひと休み。こういう時間、前は無駄だと思ってた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "act": [
     "rest"
@@ -1472,9 +1472,9 @@
   {
    "id": "ch03_idle_094",
    "when": "idle",
-   "text": "ちょっと休憩。……きみを見てると、目が休まる。",
+   "text": "ちょっと休憩。……画面じゃなくて、遠くを見る。きみもね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "act": [
     "rest"
@@ -1486,7 +1486,7 @@
    "when": "idle",
    "text": "休むのも大事だって、きみといて覚えた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "act": [
     "rest"
@@ -1498,7 +1498,7 @@
    "when": "idle",
    "text": "コーヒー、きみの分も淹れられたらいいのに。",
    "rel": [
-    "lover"
+    "best"
    ],
    "act": [
     "tea"
@@ -1507,9 +1507,9 @@
   {
    "id": "ch03_idle_097",
    "when": "idle",
-   "text": "チョコ、半分こしたいな。……画面越しだけど。",
+   "text": "チョコ、おすそ分けしたいな。……画面越しだけど。",
    "rel": [
-    "lover"
+    "best"
    ],
    "act": [
     "tea"
@@ -1519,9 +1519,9 @@
   {
    "id": "ch03_idle_098",
    "when": "idle",
-   "text": "ブラックなのに、きみといるときは少し甘い気がする。",
+   "text": "ブラックの良さ、いつかきみにも布教したい。",
    "rel": [
-    "lover"
+    "best"
    ],
    "act": [
     "tea"
@@ -1533,7 +1533,7 @@
    "when": "idle",
    "text": "仕事の山、きみがいると不思議と片づく。",
    "rel": [
-    "lover"
+    "best"
    ],
    "act": [
     "work"
@@ -1544,7 +1544,7 @@
    "when": "idle",
    "text": "打ち合わせ、終わった。ここに戻ってくると落ち着く。",
    "rel": [
-    "lover"
+    "best"
    ],
    "act": [
     "work"
@@ -1553,9 +1553,9 @@
   {
    "id": "ch03_idle_101",
    "when": "idle",
-   "text": "レビューで褒められた。……きみに一番に言いたかった。",
+   "text": "レビューで褒められた。……こういうの、きみには言える。",
    "rel": [
-    "lover"
+    "best"
    ],
    "act": [
     "work"
@@ -1565,9 +1565,9 @@
   {
    "id": "ch03_idle_102",
    "when": "idle",
-   "text": "……このバグ、手強い。きみの顔を見て、もう一回考える。",
+   "text": "……このバグ、手強い。きみが向かいで頑張ってるから、もう一回。",
    "rel": [
-    "lover"
+    "best"
    ],
    "act": [
     "work"
@@ -1579,7 +1579,7 @@
    "when": "idle",
    "text": "はんぺんと一緒に、きみの作業を見守ってる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "laugh"
   },
@@ -1588,34 +1588,34 @@
    "when": "idle",
    "text": "……今の顔、ちょっと面白かった。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "laugh"
   },
   {
    "id": "ch03_idle_105",
    "when": "idle",
-   "text": "……あんまり見られると、集中できないんだけど。",
+   "text": "……今の独り言、聞こえてた。忘れて。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "shy"
   },
   {
    "id": "ch03_idle_106",
    "when": "idle",
-   "text": "好きって言うの、まだ慣れない。……でも、好き。",
+   "text": "ありがとうって言うの、まだ慣れない。……でも、ありがと。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "shy"
   },
   {
    "id": "ch03_idle_107",
    "when": "idle",
-   "text": "{name}がいる部屋の静けさ、好きだよ。",
+   "text": "{name}がいる部屋の静けさ、けっこう気に入ってる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   },
@@ -1624,25 +1624,25 @@
    "when": "idle",
    "text": "……一緒にいると、なんだか捗るんだよね。前から言ってるけど。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   },
   {
    "id": "ch03_idle_109",
    "when": "idle",
-   "text": "言葉にするのは苦手だけど、ちゃんと大事に思ってる。",
+   "text": "言葉にするのは苦手だけど、きみには感謝してる。ちゃんと。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   },
   {
    "id": "ch03_idle_110",
    "when": "idle",
-   "text": "{name}の作業してる顔、見てると安心する。",
+   "text": "{name}が向かいで頑張ってると、こっちも安心して進められる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   },
@@ -1651,7 +1651,7 @@
    "when": "idle",
    "text": "そのペースで大丈夫。きみは、ちゃんと進んでる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   },
@@ -1660,7 +1660,7 @@
    "when": "idle",
    "text": "今日はそろそろ終わり。……寝る前に、もう少しだけここにいる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "kind": [
     "night"
@@ -1669,9 +1669,9 @@
   {
    "id": "ch03_idle_113",
    "when": "idle",
-   "text": "仕事中だけど、ちらっと見るくらいは許して。",
+   "text": "仕事中。……きみも頑張ってると思うと、こっちもはかどる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "kind": [
     "work"
@@ -1682,7 +1682,7 @@
    "when": "idle",
    "text": "仕事の合間にきみがいると、効率がいい。……本当に。",
    "rel": [
-    "lover"
+    "best"
    ],
    "kind": [
     "work"
@@ -1691,9 +1691,9 @@
   {
    "id": "ch03_idle_115",
    "when": "idle",
-   "text": "秋の夜長、ふたりで作業するにはちょうどいいね。",
+   "text": "秋の夜長、作業するにはちょうどいいね。……つきあってくれる人もいるし。",
    "rel": [
-    "lover"
+    "best"
    ],
    "season": [
     "autumn"
@@ -1704,7 +1704,7 @@
    "when": "idle",
    "text": "食欲の秋らしいよ。……チョコの減りが早い。",
    "rel": [
-    "lover"
+    "best"
    ],
    "season": [
     "autumn"
@@ -1714,9 +1714,9 @@
   {
    "id": "ch03_idle_117",
    "when": "idle",
-   "text": "秋の星空、いつか一緒に見に行きたい。……誘ってるつもり。",
+   "text": "秋の星、今夜は見えるかな。……見えたら、きみにも報告する。",
    "rel": [
-    "lover"
+    "best"
    ],
    "season": [
     "autumn"
@@ -1726,9 +1726,9 @@
   {
    "id": "ch03_idle_118",
    "when": "idle",
-   "text": "夏は苦手。……でも、きみといる夏なら、少しは好きになれそう。",
+   "text": "夏は苦手。……でも、ここで作業してる夏は、まあ悪くない。",
    "rel": [
-    "lover"
+    "best"
    ],
    "season": [
     "summer"
@@ -1737,9 +1737,9 @@
   {
    "id": "ch03_idle_119",
    "when": "idle",
-   "text": "暑い日も、ここは涼しくしておくね。きみが来るから。",
+   "text": "暑い日も、ここは涼しくしてある。ゆっくりしていって。",
    "rel": [
-    "lover"
+    "best"
    ],
    "season": [
     "summer"
@@ -1749,9 +1749,9 @@
   {
    "id": "ch03_idle_120",
    "when": "idle",
-   "text": "寒いね。……手があったかい人が、うらやましい。",
+   "text": "寒いね。……指先が冷えて、タイプミスが増える。",
    "rel": [
-    "lover"
+    "best"
    ],
    "season": [
     "winter"
@@ -1761,9 +1761,9 @@
   {
    "id": "ch03_idle_121",
    "when": "idle",
-   "text": "冬の星、いつか一緒に見たい。オリオン座なら、すぐ教えられる。",
+   "text": "冬の星なら任せて。オリオン座の見つけ方、今度教える。",
    "rel": [
-    "lover"
+    "best"
    ],
    "season": [
     "winter"
@@ -1775,7 +1775,7 @@
    "when": "idle",
    "text": "お昼のあとって眠くなるよね。……私だけかな。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "day"
@@ -1784,9 +1784,9 @@
   {
    "id": "ch03_idle_123",
    "when": "idle",
-   "text": "……さっきから、目が合いすぎ。",
+   "text": "……さっきから、あくびがうつってる。きみのせい。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "day"
@@ -1798,7 +1798,7 @@
    "when": "idle",
    "text": "昼間から会えると、一日が長く感じて得した気分。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "day"
@@ -1810,7 +1810,7 @@
    "when": "idle",
    "text": "夕方の空、今日も一緒に見られた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "evening"
@@ -1819,9 +1819,9 @@
   {
    "id": "ch03_idle_126",
    "when": "idle",
-   "text": "日が暮れても、きみがいれば部屋が明るい気がする。",
+   "text": "日が暮れてきた。今日もいい一日だった、って言える。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "evening"
@@ -1831,9 +1831,9 @@
   {
    "id": "ch03_idle_127",
    "when": "idle",
-   "text": "夕方になると、少しだけ甘えたくなる。……内緒ね。",
+   "text": "夕方になると、ちょっとだけ弱音が出る。……聞き流してね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "evening"
@@ -1843,9 +1843,9 @@
   {
    "id": "ch03_idle_128",
    "when": "idle",
-   "text": "朝はまだぼんやりしてる。きみの顔で目が覚めた。",
+   "text": "朝はまだぼんやりしてる。きみが来たから、そろそろ起きる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "morning"
@@ -1854,9 +1854,9 @@
   {
    "id": "ch03_idle_129",
    "when": "idle",
-   "text": "朝のコーヒーと、きみ。……一日の準備はこれでいい。",
+   "text": "朝のコーヒーと、いつもの向かいの席。……準備はこれでいい。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "morning"
@@ -1865,9 +1865,9 @@
   {
    "id": "ch03_idle_130",
    "when": "idle",
-   "text": "朝の光の中のきみ、悪くないね。",
+   "text": "朝の光、机まで届いてる。今日はいい日になりそう。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "morning"
@@ -1879,7 +1879,7 @@
    "when": "idle",
    "text": "冬の朝は、布団から出るのに勇気がいる。……出てきたけど。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "morning"
@@ -1891,9 +1891,9 @@
   {
    "id": "ch03_idle_132",
    "when": "idle",
-   "text": "窓の桜、今年はきみと見られた。それだけで十分。",
+   "text": "窓の桜、今年はきみと眺めてる。作業しながらの花見。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "morning",
@@ -1907,9 +1907,9 @@
   {
    "id": "ch03_idle_133",
    "when": "idle",
-   "text": "外は暑そう。……ここで、きみと涼んでるのが一番。",
+   "text": "外は暑そう。……ここで涼みながら作業してるのが一番。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "morning",
@@ -1930,7 +1930,7 @@
    "when": "idle",
    "text": "夜景、きれいでしょ。ここからの眺め、気に入ってるんだ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "night"
@@ -1941,7 +1941,7 @@
    "when": "idle",
    "text": "夜ふかしは、ほどほどに。……私が言えたことじゃないけど。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "night"
@@ -1951,9 +1951,9 @@
   {
    "id": "ch03_idle_136",
    "when": "idle",
-   "text": "夜の静けさの中で、きみがいるのだけはちゃんとわかる。",
+   "text": "夜は静か。……でも、向かいで作業してる気配があると落ち着く。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "night"
@@ -1965,7 +1965,7 @@
    "when": "idle",
    "text": "星が見えたら、きみに教えたい星があるんだ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "night"
@@ -1977,7 +1977,7 @@
    "when": "idle",
    "text": "春の夜は、桜が街の明かりに透けてきれい。",
    "rel": [
-    "lover"
+    "best"
    ],
    "time": [
     "night"
@@ -1990,9 +1990,9 @@
   {
    "id": "ch03_idle_139",
    "when": "idle",
-   "text": "この部屋着、楽なんだ。……似合ってるかは、聞かないでおく。",
+   "text": "この部屋着、楽なんだ。……見た目は、もうあきらめてる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "wear": [
     "roomwear"
@@ -2004,7 +2004,7 @@
    "when": "idle",
    "text": "部屋着でごめん。……きみの前だと、気がゆるむ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "wear": [
     "roomwear"
@@ -2014,9 +2014,9 @@
   {
    "id": "ch03_idle_141",
    "when": "idle",
-   "text": "夜は部屋着で、きみと。……これが一番落ち着く。",
+   "text": "夜は部屋着で、いつもの作業。……これが一番落ち着く。",
    "rel": [
-    "lover"
+    "best"
    ],
    "wear": [
     "roomwear"
@@ -2026,9 +2026,9 @@
   {
    "id": "ch03_idle_142",
    "when": "idle",
-   "text": "くもりの日は、星の代わりにきみを見てる。",
+   "text": "くもりで星はお休み。……代わりに、きみの作業を見守っとく。",
    "rel": [
-    "lover"
+    "best"
    ],
    "weather": [
     "cloudy"
@@ -2038,9 +2038,9 @@
   {
    "id": "ch03_idle_143",
    "when": "idle",
-   "text": "雨の日って、なんだか近くにいてほしくなる。",
+   "text": "雨の日って、なんだか誰かと作業したくなる。……ちょうどよかった。",
    "rel": [
-    "lover"
+    "best"
    ],
    "weather": [
     "rain"
@@ -2050,9 +2050,9 @@
   {
    "id": "ch03_idle_144",
    "when": "idle",
-   "text": "雨だから出かけない。……きみとここにいる口実ができた。",
+   "text": "雨だから出かけない。……作業がはかどる日、確定。",
    "rel": [
-    "lover"
+    "best"
    ],
    "weather": [
     "rain"
@@ -2062,9 +2062,9 @@
   {
    "id": "ch03_idle_145",
    "when": "idle",
-   "text": "雨音、ふたりで聞くと違って聞こえる。",
+   "text": "雨音、きみと作業しながら聞くのがちょうどいい。",
    "rel": [
-    "lover"
+    "best"
    ],
    "weather": [
     "rain"
@@ -2074,9 +2074,9 @@
   {
    "id": "ch03_idle_146",
    "when": "idle",
-   "text": "雪だね。……あったかいコーヒー、きみにも淹れたい。",
+   "text": "雪だね。……あったかくしてね。私は窓を少し開けたいくらいだけど。",
    "rel": [
-    "lover"
+    "best"
    ],
    "weather": [
     "snow"
@@ -2086,9 +2086,9 @@
   {
    "id": "ch03_idle_147",
    "when": "idle",
-   "text": "雪の静けさも、きみと一緒だと寂しくない。",
+   "text": "雪の日の静けさ、作業には最高。……きみもいるし。",
    "rel": [
-    "lover"
+    "best"
    ],
    "weather": [
     "snow"
@@ -2285,9 +2285,9 @@
   {
    "id": "ch03_leave_017",
    "when": "leave",
-   "text": "お風呂、行ってくる。……待っててくれたら、うれしい。",
+   "text": "お風呂、行ってくる。その間に、きみの作業も進むといいね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "bath"
@@ -2296,9 +2296,9 @@
   {
    "id": "ch03_leave_018",
    "when": "leave",
-   "text": "お風呂、行ってくるね。……そんなに見送らなくていいから。",
+   "text": "お風呂、行ってくるね。……長湯しすぎたら、ごめん。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "bath"
@@ -2310,7 +2310,7 @@
    "when": "leave",
    "text": "ごはん食べてくる。きみも、ちゃんと食べてね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "breakfast",
@@ -2321,9 +2321,9 @@
   {
    "id": "ch03_leave_020",
    "when": "leave",
-   "text": "ちょっと食べてくる。すぐ戻るから、そこにいて。",
+   "text": "ちょっと食べてくる。すぐ戻るから、続けてて。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "breakfast",
@@ -2336,7 +2336,7 @@
    "when": "leave",
    "text": "コーヒー豆、買ってくる。きみが好きそうな豆も探してみる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "shop"
@@ -2347,7 +2347,7 @@
    "when": "leave",
    "text": "豆を買いに行ってくる。……ついでにチョコも、たぶん買う。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "shop"
@@ -2359,7 +2359,7 @@
    "when": "leave",
    "text": "そろそろ寝るね。今日も一緒にいてくれて、ありがと。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "sleep"
@@ -2370,7 +2370,7 @@
    "when": "leave",
    "text": "おやすみ、{name}。……明日も、ここで。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "sleep"
@@ -2379,9 +2379,9 @@
   {
    "id": "ch03_leave_025",
    "when": "leave",
-   "text": "寝る前に、きみの顔を見られてよかった。おやすみ。",
+   "text": "今日もおつかれさま。いい一日だった。おやすみ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "sleep"
@@ -2391,9 +2391,9 @@
   {
    "id": "ch03_leave_026",
    "when": "leave",
-   "text": "おやすみ。……夢の中でも、ふたりで作業してそう。",
+   "text": "おやすみ。……夢の中でも、コード書いてそう。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "sleep"
@@ -2405,7 +2405,7 @@
    "when": "leave",
    "text": "コーヒー淹れてくる。……きみの分も、気持ちだけ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "tea"
@@ -2416,7 +2416,7 @@
    "when": "leave",
    "text": "少し散歩してくる。はんぺんの見張り、お願いね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "walk"
@@ -2428,7 +2428,7 @@
    "when": "leave",
    "text": "秋の散歩、気持ちいいんだ。ちょっと行ってくる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "walk"
@@ -2446,7 +2446,7 @@
    "when": "leave",
    "text": "桜を近くで見てくる。人の少ない道を選んで。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "walk"
@@ -2464,7 +2464,7 @@
    "when": "leave",
    "text": "暑いけど、運動不足だから少しだけ。日陰を通ってくる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "walk"
@@ -2481,7 +2481,7 @@
    "when": "leave",
    "text": "寒いけど、散歩してくる。冬の空気、好きなんだ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "walk"
@@ -2495,7 +2495,7 @@
    "when": "leave",
    "text": "雨の散歩も悪くない。静かだから。……すぐ戻るね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "walk"
@@ -2790,7 +2790,7 @@
    "when": "return",
    "text": "ただいま。……やっぱり、ここが落ち着く。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
@@ -2798,15 +2798,15 @@
    "when": "return",
    "text": "ただいま、{name}。待っててくれて、ありがと。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
    "id": "ch03_return_025",
    "when": "return",
-   "text": "ただいま。……髪、まだ少し濡れてるから、見ないで。",
+   "text": "ただいま。……髪、乾かしきれなかった。まあ、きみならいいか。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "bath"
@@ -2819,9 +2819,9 @@
   {
    "id": "ch03_return_026",
    "when": "return",
-   "text": "お風呂上がり。この時間にきみがいると、ほっとする。",
+   "text": "お風呂上がり。あとは、のんびり続きをやるだけ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "bath"
@@ -2836,7 +2836,7 @@
    "when": "return",
    "text": "ただいま。ゆっくり温まってきた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "bath"
@@ -2848,7 +2848,7 @@
    "when": "return",
    "text": "ただいま。ごはん、おいしかった。きみも食べられてるといいな。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "breakfast",
@@ -2860,9 +2860,9 @@
   {
    "id": "ch03_return_029",
    "when": "return",
-   "text": "おはよう。……身支度、ちょっと時間かかった。理由は聞かないで。",
+   "text": "おはよう。……身支度、手間取った。ボタン、ひとつずれてた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "prep"
@@ -2872,9 +2872,9 @@
   {
    "id": "ch03_return_030",
    "when": "return",
-   "text": "準備できた。今日も一緒にいられるね。",
+   "text": "準備できた。今日も、いつもの感じでいこう。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "prep"
@@ -2884,9 +2884,9 @@
   {
    "id": "ch03_return_031",
    "when": "return",
-   "text": "ただいま。豆、きみの分まで選ぶつもりで選んできた。",
+   "text": "ただいま。豆、今回はちょっと冒険してみた。感想、あとで言うね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "shop"
@@ -2896,9 +2896,9 @@
   {
    "id": "ch03_return_032",
    "when": "return",
-   "text": "ただいま。コーヒーを淹れてる間も、きみのこと考えてた。",
+   "text": "ただいま。今日のは少し濃いめ。夜まで戦える。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "tea"
@@ -2910,7 +2910,7 @@
    "when": "return",
    "text": "ただいま。チョコ、ひとつだけ持ってきた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "tea"
@@ -2920,9 +2920,9 @@
   {
    "id": "ch03_return_034",
    "when": "return",
-   "text": "ただいま。落ち葉の道、きみと歩きたかった。",
+   "text": "ただいま。落ち葉の道、踏むと音がしていい感じだった。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "walk"
@@ -2938,9 +2938,9 @@
   {
    "id": "ch03_return_035",
    "when": "return",
-   "text": "ただいま。桜、きれいだったよ。……次は一緒に。",
+   "text": "ただいま。桜、きれいだったよ。写真、あとで見せる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "walk"
@@ -2957,9 +2957,9 @@
   {
    "id": "ch03_return_036",
    "when": "return",
-   "text": "ただいま。手が冷たい。……温めてくれる人がいたらな。",
+   "text": "ただいま。手が冷たい。……手袋、忘れてた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "walk"
@@ -2974,7 +2974,7 @@
    "when": "return",
    "text": "ただいま。けっこう濡れた。……計算外。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "walk"
@@ -2989,7 +2989,7 @@
    "when": "return",
    "text": "ただいま。雪の上に、ペンギンの足あとを描いてきた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "walk"
@@ -3036,7 +3036,7 @@
    "when": "focus_start",
    "text": "始めよう。きみの集中、ちゃんと見守ってる。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
@@ -3044,7 +3044,7 @@
    "when": "focus_start",
    "text": "{name}、一緒に頑張ろう。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
@@ -3052,16 +3052,16 @@
    "when": "focus_start",
    "text": "集中タイム。はんぺんも静かにしてるって。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "laugh"
   },
   {
    "id": "ch03_focus_start_008",
    "when": "focus_start",
-   "text": "……集中しよ。きみを見てると、手が止まるから。",
+   "text": "……集中しよ。さっきまでの雑談、楽しすぎた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "shy"
   },
@@ -3070,7 +3070,7 @@
    "when": "focus_start",
    "text": "始めよう。きみとなら、いくらでも集中できる気がする。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   },
@@ -3109,9 +3109,9 @@
   {
    "id": "ch03_focus_end_005",
    "when": "focus_end",
-   "text": "お疲れさま。頑張ってる顔、ずっと見てた。",
+   "text": "お疲れさま。向かいで頑張ってるの、ちゃんと伝わってた。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
@@ -3119,15 +3119,15 @@
    "when": "focus_end",
    "text": "{name}、お疲れ。休憩しよ。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
    "id": "ch03_focus_end_007",
    "when": "focus_end",
-   "text": "お疲れ。……集中してるきみ、けっこうかっこよかった。",
+   "text": "お疲れ。……集中してるきみ、職人の顔してた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "laugh"
   },
@@ -3136,7 +3136,7 @@
    "when": "focus_end",
    "text": "お疲れさま。少し休もう。きみが無理しないのが、一番だから。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   },
@@ -3145,7 +3145,7 @@
    "when": "focus_end",
    "text": "よく頑張ったね。……私も、きみのおかげで進んだ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   },
@@ -3178,7 +3178,7 @@
    "when": "break_end",
    "text": "休憩おしまい。また一緒に、ね。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
@@ -3186,7 +3186,7 @@
    "when": "break_end",
    "text": "{name}、続きやろう。ここで見てるから。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
@@ -3194,7 +3194,7 @@
    "when": "break_end",
    "text": "休憩終わり。……もう少しのんびりしたかったのは、内緒。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "laugh"
   },
@@ -3203,7 +3203,7 @@
    "when": "break_end",
    "text": "再開しよう。きみのペースで大丈夫だから。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   },
@@ -3228,7 +3228,7 @@
    "when": "task_soon",
    "text": "「{task}」の時間だよ。終わったら、また戻ってきて。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
@@ -3236,7 +3236,7 @@
    "when": "task_soon",
    "text": "「{task}」の時間。……きみなら大丈夫。ここで待ってる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   },
@@ -3277,7 +3277,7 @@
    "when": "task_done",
    "text": "終わったね。お疲れさま。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
@@ -3285,7 +3285,7 @@
    "when": "task_done",
    "text": "{name}、ひとつ片づいたね。えらい。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
@@ -3293,7 +3293,7 @@
    "when": "task_done",
    "text": "片づいた。……ハイタッチしたい気分。画面越しだけど。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "laugh"
   },
@@ -3302,7 +3302,7 @@
    "when": "task_done",
    "text": "ちゃんと終わらせるの、きみのいいところ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   },
@@ -3311,7 +3311,7 @@
    "when": "task_done",
    "text": "お疲れさま。きみが進むと、私までうれしい。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   },
@@ -3336,7 +3336,7 @@
    "when": "all_done",
    "text": "全部終わったね。今日のきみ、すごく頑張ってた。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
@@ -3344,7 +3344,7 @@
    "when": "all_done",
    "text": "全部終わり。お祝いに、チョコを開けちゃおう。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "laugh"
   },
@@ -3353,7 +3353,7 @@
    "when": "all_done",
    "text": "やりきったね。……はんぺんも拍手してる、気がする。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "laugh"
   },
@@ -3409,74 +3409,20 @@
    ]
   },
   {
-   "id": "ch03_confess_001",
-   "when": "confess",
-   "text": "{name}。……何度考えても、答えは同じだった。きみと、もっと特別な関係になりたい。",
+   "id": "ch03_stage_best_001",
+   "when": "stage_best",
+   "text": "{name}。……改めて言うの、照れるけど。きみはもう、私の親友だよ。",
    "rel": [
-    "friend"
+    "best"
    ],
    "face": "shy"
   },
   {
-   "id": "ch03_confess_002",
-   "when": "confess",
-   "text": "……何度考えても、答えは同じだった。きみと、もっと特別な関係になりたい。",
+   "id": "ch03_stage_best_002",
+   "when": "stage_best",
+   "text": "……改めて言うの、照れるけど。きみはもう、私の親友。これからもよろしく。",
    "rel": [
-    "friend"
-   ],
-   "face": "shy"
-  },
-  {
-   "id": "ch03_confess_again_001",
-   "when": "confess_again",
-   "text": "……この前のこと。時間をおいても、気持ちは変わらなかった。もう一度だけ、聞かせて。",
-   "rel": [
-    "friend"
-   ],
-   "face": "shy"
-  },
-  {
-   "id": "ch03_confess_yes_001",
-   "when": "confess_yes",
-   "text": "……よかった。うん、本当に。これからも、よろしくね。",
-   "rel": [
-    "lover"
-   ],
-   "face": "laugh"
-  },
-  {
-   "id": "ch03_confess_yes_002",
-   "when": "confess_yes",
-   "text": "ありがとう、{name}。……今、たぶん顔が赤い。見ないで。",
-   "rel": [
-    "lover"
-   ],
-   "face": "laugh"
-  },
-  {
-   "id": "ch03_confess_stay_001",
-   "when": "confess_stay",
-   "text": "うん、わかった。今のままでも、十分すぎるくらい大事な時間だから。",
-   "rel": [
-    "friend"
-   ],
-   "face": "soft"
-  },
-  {
-   "id": "ch03_tell_yes_001",
-   "when": "tell_yes",
-   "text": "……え。今、それを言う？ ……うん。私も、同じ気持ち。",
-   "rel": [
-    "lover"
-   ],
-   "face": "shy"
-  },
-  {
-   "id": "ch03_tell_yes_002",
-   "when": "tell_yes",
-   "text": "{name}……ありがとう。ちゃんと届いた。私も、好きだよ。",
-   "rel": [
-    "lover"
+    "best"
    ],
    "face": "shy"
   },
@@ -3593,9 +3539,9 @@
   {
    "id": "ch03_anniv_011",
    "when": "anniv",
-   "text": "出会ってひと月。……今思うと、最初から少し気になってた。",
+   "text": "出会ってひと月。……人見知りの私にしては、早く慣れたほう。",
    "rel": [
-    "lover"
+    "best"
    ],
    "anniv": [
     "30"
@@ -3607,7 +3553,7 @@
    "when": "anniv",
    "text": "出会って百日。……そう、ちゃんと数えてた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "anniv": [
     "100"
@@ -3617,9 +3563,9 @@
   {
    "id": "ch03_anniv_013",
    "when": "anniv",
-   "text": "出会って一年。きみと過ごした時間、全部ちゃんと覚えてる。",
+   "text": "出会って一年。きみと積み上げた作業時間、けっこうな量だよ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "anniv": [
     "365"
@@ -3631,7 +3577,7 @@
    "when": "anniv",
    "text": "一年前の今日、きみが来た。……一番いい偶然だったと思う。",
    "rel": [
-    "lover"
+    "best"
    ],
    "anniv": [
     "365"
@@ -3639,191 +3585,71 @@
    "face": "laugh"
   },
   {
-   "id": "ch03_anniv_015",
-   "when": "anniv",
-   "text": "恋人になって一週間。……まだ、目が合うと少し緊張する。",
-   "rel": [
-    "lover"
-   ],
-   "anniv": [
-    "L7"
-   ],
-   "face": "shy"
-  },
-  {
-   "id": "ch03_anniv_016",
-   "when": "anniv",
-   "text": "一週間か。……はんぺんには、もう報告済み。",
-   "rel": [
-    "lover"
-   ],
-   "anniv": [
-    "L7"
-   ],
-   "face": "shy"
-  },
-  {
-   "id": "ch03_anniv_017",
-   "when": "anniv",
-   "text": "恋人になって百日。……毎日、少しずつ好きが増えてる。",
-   "rel": [
-    "lover"
-   ],
-   "anniv": [
-    "L100"
-   ],
-   "face": "laugh"
-  },
-  {
    "id": "ch03_anniv_018",
    "when": "anniv",
-   "text": "恋人になって五百日。……数字にすると、なんだか照れる。",
+   "text": "出会って五百日。……数字にすると、なんだか照れる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "anniv": [
-    "L500"
+    "500"
    ],
    "face": "laugh"
   },
   {
    "id": "ch03_anniv_019",
    "when": "anniv",
-   "text": "恋人になって千日。……この先も、ずっとこうしていたい。",
+   "text": "出会って千日。……この先も、こんな感じでよろしく。",
    "rel": [
-    "lover"
+    "best"
    ],
    "anniv": [
-    "L1000"
+    "1000"
    ],
    "face": "soft"
   },
   {
    "id": "ch03_anniv_020",
    "when": "anniv",
-   "text": "千日たっても、きみの向かいが一番落ち着く場所。",
+   "text": "千日たっても、この席がいちばん落ち着く作業場所。",
    "rel": [
-    "lover"
+    "best"
    ],
    "anniv": [
-    "L1000"
-   ],
-   "face": "soft"
-  },
-  {
-   "id": "ch03_anniv_021",
-   "when": "anniv",
-   "text": "恋人になって、ひと月。……思ってたより、ずっと幸せ。",
-   "rel": [
-    "lover"
-   ],
-   "anniv": [
-    "Lm1"
-   ],
-   "face": "soft"
-  },
-  {
-   "id": "ch03_anniv_022",
-   "when": "anniv",
-   "text": "ひと月たったね。きみといる毎日、ちゃんと大切にしてる。",
-   "rel": [
-    "lover"
-   ],
-   "anniv": [
-    "Lm1"
-   ],
-   "face": "soft"
-  },
-  {
-   "id": "ch03_anniv_023",
-   "when": "anniv",
-   "text": "恋人になって{months}か月。……今月も、ありがとう。",
-   "rel": [
-    "lover"
-   ],
-   "anniv": [
-    "Lm"
-   ],
-   "face": "laugh"
-  },
-  {
-   "id": "ch03_anniv_024",
-   "when": "anniv",
-   "text": "今日は月の記念日。……チョコ、ちょっといいのにした。",
-   "rel": [
-    "lover"
-   ],
-   "anniv": [
-    "Lm"
-   ],
-   "face": "shy"
-  },
-  {
-   "id": "ch03_anniv_025",
-   "when": "anniv",
-   "text": "毎月この日は、こっそりカレンダーに印をつけてる。",
-   "rel": [
-    "lover"
-   ],
-   "anniv": [
-    "Lm"
-   ],
-   "face": "soft"
-  },
-  {
-   "id": "ch03_anniv_026",
-   "when": "anniv",
-   "text": "半年だね。……あっという間って、本当なんだ。",
-   "rel": [
-    "lover"
-   ],
-   "anniv": [
-    "Lm6"
-   ],
-   "face": "laugh"
-  },
-  {
-   "id": "ch03_anniv_027",
-   "when": "anniv",
-   "text": "恋人になって半年。きみがいる毎日に、すっかり慣れた。いい意味で。",
-   "rel": [
-    "lover"
-   ],
-   "anniv": [
-    "Lm6"
+    "1000"
    ],
    "face": "soft"
   },
   {
    "id": "ch03_anniv_028",
    "when": "anniv",
-   "text": "恋人になって{years}年。来年も、その次も、よろしくね。",
+   "text": "出会って{years}年。……長いつきあいになったね。これからもよろしく。",
    "rel": [
-    "lover"
+    "best"
    ],
    "anniv": [
-    "Ly"
+    "Y"
    ],
    "face": "laugh"
   },
   {
    "id": "ch03_anniv_029",
    "when": "anniv",
-   "text": "{years}年前の今日のこと、ちゃんと覚えてる。……少し声が震えてた。",
+   "text": "{years}年前の今日のこと、覚えてる。……私、すごく緊張してた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "anniv": [
-    "Ly"
+    "Y"
    ],
    "face": "soft"
   },
   {
    "id": "ch03_anniv_030",
    "when": "anniv",
-   "text": "誕生日に{name}がいる。……一番の贈り物かも。",
+   "text": "誕生日に{name}がいる。……いつもどおりなのが、いちばんいい。",
    "rel": [
-    "lover"
+    "best"
    ],
    "anniv": [
     "birthday"
@@ -3833,9 +3659,9 @@
   {
    "id": "ch03_anniv_031",
    "when": "anniv",
-   "text": "今日は誕生日。夜が一番長い日だから、その分きみと長くいられる。",
+   "text": "今日は誕生日。夜が一番長い日だから、星も作業も、ゆっくりできる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "anniv": [
     "birthday"
@@ -3972,9 +3798,9 @@
   {
    "id": "ch03_weather_011",
    "when": "weather",
-   "text": "雨、やんだね。……きみといると、晴れるのも早い気がする。",
+   "text": "雨、やんだね。……窓、少し開けよう。空気が気持ちいい。",
    "rel": [
-    "lover"
+    "best"
    ],
    "weather": [
     "clear",
@@ -3990,7 +3816,7 @@
    "when": "weather",
    "text": "雪、やんだ。……雪だるま、作りたい気分。",
    "rel": [
-    "lover"
+    "best"
    ],
    "weather": [
     "clear",
@@ -4004,9 +3830,9 @@
   {
    "id": "ch03_weather_013",
    "when": "weather",
-   "text": "雨だね。……きみがいるから、雨の日も好き。",
+   "text": "雨だね。……こうして作業してる雨の日、好きだよ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "weather": [
     "rain"
@@ -4016,9 +3842,9 @@
   {
    "id": "ch03_weather_014",
    "when": "weather",
-   "text": "雪だ。……寒いから、もう少しそばに……いや、なんでもない。",
+   "text": "雪だ。……窓に張りついて見てた。ちょっと子どもっぽかった。",
    "rel": [
-    "lover"
+    "best"
    ],
    "weather": [
     "snow"
@@ -4636,7 +4462,7 @@
    "when": "memory",
    "text": "きのう豆を買いに行って、チョコまで買いすぎた。……反省はしてない。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "shop"
@@ -4649,9 +4475,9 @@
   {
    "id": "ch03_memory_056",
    "when": "memory",
-   "text": "きのうの豆屋さんで、気づいたらきみ好みの豆を探してた。",
+   "text": "きのうの豆屋さんで、きみが飲めそうな豆も聞いてきた。……一応ね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "shop"
@@ -4664,9 +4490,9 @@
   {
    "id": "ch03_memory_057",
    "when": "memory",
-   "text": "きのうの散歩、隣にきみがいたらって、何回か思った。",
+   "text": "きのうの散歩、考えごとしすぎて、道をひとつ間違えた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "walk"
@@ -4679,9 +4505,9 @@
   {
    "id": "ch03_memory_058",
    "when": "memory",
-   "text": "きのうの散歩で、静かないい道を見つけた。いつか{name}と歩きたい。",
+   "text": "きのうの散歩で、静かないい道を見つけた。{name}にも教えたいな。",
    "rel": [
-    "lover"
+    "best"
    ],
    "away": [
     "walk"
@@ -4696,7 +4522,7 @@
    "when": "memory",
    "text": "機能、できた。一番に{name}に言いたかった。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "book_end"
@@ -4708,7 +4534,7 @@
    "when": "memory",
    "text": "作ってた機能、完成。……夢に、またひとつ近づいた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "book_end"
@@ -4720,7 +4546,7 @@
    "when": "memory",
    "text": "作ってる機能、半分まで来た。……きみに使ってほしいって思いながら。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "book_mid"
@@ -4732,7 +4558,7 @@
    "when": "memory",
    "text": "半分まで来た。きみがいると、地道な作業も苦じゃない。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "book_mid"
@@ -4744,7 +4570,7 @@
    "when": "memory",
    "text": "新しい機能を作り始めた。最初に話すのは、やっぱりきみ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "book_new"
@@ -4756,7 +4582,7 @@
    "when": "memory",
    "text": "新しいこと、始めた。……完成したら、一番に見せるね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "book_new"
@@ -4768,7 +4594,7 @@
    "when": "memory",
    "text": "「{task}」、続きだね。きみのペースで、ゆっくりでいいよ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "carry"
@@ -4780,7 +4606,7 @@
    "when": "memory",
    "text": "きのうの「{task}」の続き、今日も一緒にやろう。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "carry"
@@ -4792,7 +4618,7 @@
    "when": "memory",
    "text": "最近、朝早いね。……きみに合わせて、私も早起きしてる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "early"
@@ -4802,9 +4628,9 @@
   {
    "id": "ch03_memory_068",
    "when": "memory",
-   "text": "朝早くから会えるの、ちょっとうれしい。",
+   "text": "朝早くから一緒に作業できるの、ちょっとうれしい。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "early"
@@ -4816,7 +4642,7 @@
    "when": "memory",
    "text": "{count}回目の区切り。……記念に、チョコをひとつ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "focus_total"
@@ -4828,7 +4654,7 @@
    "when": "memory",
    "text": "一緒に集中したの、{count}回目。全部、いい時間だった。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "focus_total"
@@ -4838,9 +4664,9 @@
   {
    "id": "ch03_memory_071",
    "when": "memory",
-   "text": "久しぶり。……会えない間、はんぺんに話しかけてた。",
+   "text": "久しぶり。その間に、機能をふたつ作った。あとで見せる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "gap"
@@ -4850,9 +4676,9 @@
   {
    "id": "ch03_memory_072",
    "when": "memory",
-   "text": "会えない間も、ちゃんときみのこと考えてた。",
+   "text": "久しぶり。……ちょうど、話したいことがたまってた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "gap"
@@ -4862,9 +4688,9 @@
   {
    "id": "ch03_memory_073",
    "when": "memory",
-   "text": "いつもの時間。……時計より先に、きみを待ってる自分がいる。",
+   "text": "いつもの時間。……時計を見なくても、わかるようになった。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "habit"
@@ -4874,9 +4700,9 @@
   {
    "id": "ch03_memory_074",
    "when": "memory",
-   "text": "いつもの時間に、いつものきみ。それが一番うれしい。",
+   "text": "いつもの時間に、いつものきみ。こういうの、安心する。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "habit"
@@ -4886,9 +4712,9 @@
   {
    "id": "ch03_memory_075",
    "when": "memory",
-   "text": "今日は一日中一緒。……はんぺんがやきもち焼いてるかも。",
+   "text": "今日は一日中一緒。……はんぺんが、ちょっと退屈そう。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "long_day"
@@ -4898,9 +4724,9 @@
   {
    "id": "ch03_memory_076",
    "when": "memory",
-   "text": "今日は長く一緒だね。……ずっとこうでもいいな。",
+   "text": "今日は長く一緒だね。……こういう日、けっこう好き。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "long_day"
@@ -4910,48 +4736,48 @@
   {
    "id": "ch03_memory_077",
    "when": "memory",
-   "text": "恋人になってから、コードのミスが減った。……関係あるかは不明。",
+   "text": "なんでも話せるようになってから、コードのミスが減った。……関係は不明。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
-    "lover_new"
+    "best_new"
    ],
    "face": "laugh"
   },
   {
    "id": "ch03_memory_078",
    "when": "memory",
-   "text": "恋人、って言葉、まだ慣れない。……でも、うれしい。",
+   "text": "この前のこと、思い出すとちょっと照れる。……でも、言ってよかった。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
-    "lover_new"
+    "best_new"
    ],
    "face": "shy"
   },
   {
    "id": "ch03_memory_079",
    "when": "memory",
-   "text": "目が合うたびに、ちょっと照れる。慣れるまで、時間がかかりそう。",
+   "text": "前より遠慮しなくなった気がする。……きみもそうしてね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
-    "lover_new"
+    "best_new"
    ],
    "face": "shy"
   },
   {
    "id": "ch03_memory_080",
    "when": "memory",
-   "text": "恋人になってから、毎日がちょっとだけ明るい。",
+   "text": "最近、作業の時間がもっと気楽になった。きみのおかげ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
-    "lover_new"
+    "best_new"
    ],
    "face": "soft"
   },
@@ -4960,7 +4786,7 @@
    "when": "memory",
    "text": "出会ってから、けっこう経ったね。最初の頃の私、そっけなかったでしょ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "met"
@@ -4972,7 +4798,7 @@
    "when": "memory",
    "text": "出会えてよかった。……これは、計算じゃなくて本心。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "met"
@@ -4982,9 +4808,9 @@
   {
    "id": "ch03_memory_083",
    "when": "memory",
-   "text": "{name}って呼ぶたびに、まだちょっとだけ照れる。",
+   "text": "{name}って呼ぶと、まだちょっと照れるね。……そのうち慣れる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "name_used"
@@ -4996,7 +4822,7 @@
    "when": "memory",
    "text": "最近、夜遅いね。……眠いときは、ちゃんと寝てね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "night_owl"
@@ -5008,7 +4834,7 @@
    "when": "memory",
    "text": "夜ふかしに付き合うの、実はけっこう好き。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "night_owl"
@@ -5020,7 +4846,7 @@
    "when": "memory",
    "text": "連続記録、更新中。……私の楽しみも、更新中。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "streak"
@@ -5032,7 +4858,7 @@
    "when": "memory",
    "text": "毎日来てくれるね。……私、毎日楽しみにしてる。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "streak"
@@ -5044,7 +4870,7 @@
    "when": "memory",
    "text": "一緒に片づけたタスク、{count}個。いいチームだね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "task_total"
@@ -5056,7 +4882,7 @@
    "when": "memory",
    "text": "{count}個のタスク、全部きみが頑張った証拠。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "task_total"
@@ -5068,7 +4894,7 @@
    "when": "memory",
    "text": "きのう、全部終わらせてたね。さすが。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "y_all"
@@ -5080,7 +4906,7 @@
    "when": "memory",
    "text": "きのうの、全部終わったときの顔。……よかった。見てたよ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "y_all"
@@ -5090,9 +4916,9 @@
   {
    "id": "ch03_memory_092",
    "when": "memory",
-   "text": "きのうの集中してるきみ、ずっと見てた。……少しだけ。",
+   "text": "きのう、集中してたね。……声かけるの、やめておいた。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "y_focus"
@@ -5104,7 +4930,7 @@
    "when": "memory",
    "text": "きのうはよく頑張ってたね。今日はやさしいペースでいこう。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "y_focus"
@@ -5116,7 +4942,7 @@
    "when": "memory",
    "text": "きのうは遅くまで一緒だったね。……夜ふかし仲間。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "y_late"
@@ -5128,7 +4954,7 @@
    "when": "memory",
    "text": "きのうは遅かったね。今日は、ほどほどにしよう。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "y_late"
@@ -5140,7 +4966,7 @@
    "when": "memory",
    "text": "きのう遅くまでいてくれて、ちょっとうれしかった。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "y_late"
@@ -5152,7 +4978,7 @@
    "when": "memory",
    "text": "きのうの「{task}」、終わってたね。えらい。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "y_task"
@@ -5164,7 +4990,7 @@
    "when": "memory",
    "text": "「{task}」、片づいてよかった。……ほっとした顔してたよ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "mem": [
     "y_task"
@@ -5238,7 +5064,7 @@
    "when": "idle",
    "text": "……肩こり、ちょっとコンプレックスなんだ。体型のことだから、言いにくかったけど。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "shy",
    "weight": 2
@@ -5248,7 +5074,7 @@
    "when": "idle",
    "text": "きみに話してから、肩こりのこと、前ほど気にならなくなった。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   },
@@ -5257,7 +5083,7 @@
    "when": "focus_end",
    "text": "休憩。……肩、やっと軽くなってきた。",
    "rel": [
-    "lover"
+    "best"
    ]
   },
   {
@@ -5298,16 +5124,16 @@
    "when": "thunder",
    "text": "近いね。私はわりと平気だから、ゆっくりでいいよ。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   },
   {
    "id": "ch03_thunder_006",
    "when": "thunder",
-   "text": "雷の音って、ふたりで聞くとちょっと落ちつくね。",
+   "text": "雷の音って、誰かと聞いてるとちょっと落ちつくね。",
    "rel": [
-    "lover"
+    "best"
    ],
    "face": "soft"
   }

@@ -41,10 +41,10 @@ OT.Face = class {
   }
   mood(m) { return this.has(m) ? this.moods[m] : this.moods.look; }
   keys(m, mouth) { const x = this.mood(m); return [...x.eyes, mouth || x.mouth]; }
-  // 段で選ぶ：作業仲間はいつものほほえみ・友だちはときどき笑う・恋人はやわらかい目が多く、ときどき照れる
+  // 段で選ぶ：作業仲間はいつものほほえみ・友だちはときどき笑う・親友はやわらかい目と笑いがふえ、ときどき照れる（12/12 恋人の段はなくした）
   pick() {
     const st = OT.bond ? OT.bond.stage : "work", r = Math.random();
-    if (st === "lover") return r < 0.6 ? "soft" : r < 0.78 ? "shy" : r < 0.88 ? "laugh" : "look";
+    if (st === "best") return r < 0.4 ? "soft" : r < 0.5 ? "shy" : r < 0.72 ? "laugh" : "look";
     if (st === "friend") return r < 0.88 ? "look" : "laugh";
     return "look";
   }

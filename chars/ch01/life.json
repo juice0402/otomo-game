@@ -66,13 +66,12 @@
       "name": 80,
       "special": 360
     },
-    "anniv": [7, 30, 100, 365],
-    "birthday": "4-12",
-    "lover_days": [7, 100, 500, 1000]
+    "anniv": [7, 30, 100, 365, 500, 1000],
+    "birthday": "4-12"
   },
   "memory": {
     "_note": "覚えている話（src/memory.js）。行間を残す＝数字や時刻をそのまま言わず、気づいていることだけ伝える。chance＝自分からのひとことのうち思い出を話す割合（段ごと）・greet_after＝おはよう・おかえりのあと何秒で思い出を話すか・late＝遅くまでいたと思う時刻（分）・many_focus＝たくさん集中したと思う回数・streak・focus_total・task_total＝区切りの数・book_days＝しおりが1冊を読む日数・keep_days＝覚えておく日数",
-    "chance": { "work": 0.15, "friend": 0.3, "lover": 0.45 },
+    "chance": { "work": 0.15, "friend": 0.3, "best": 0.45 },
     "greet_after": 40,
     "late": 1410,
     "many_focus": 4,

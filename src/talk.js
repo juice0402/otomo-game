@@ -39,7 +39,7 @@ OT.Talk = class {
   ctx(extra) {
     const s = this.presence.cur || {};
     return {
-      rel: OT.bond ? OT.bond.stage : "work", // 関係の段（work＝作業仲間・friend＝友だち・lover＝恋人）
+      rel: OT.bond ? OT.bond.stage : "work", // 関係の段（work＝作業仲間・friend＝友だち・best＝親友）
       name: OT.bond ? OT.bond.name : "",
       time: OT.timeBand(),
       season: OT.world ? OT.world.season : this.scene.season, // 季節・天気（src/world.js）
