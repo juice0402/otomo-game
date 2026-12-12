@@ -3,6 +3,8 @@
 // 1日にふえる上限つき・下がらない。友だちになったら呼び名を聞く。恋人になるかは、その時にしょーくんが選ぶ（選ばなくても下がらない）。
 // 親密度の数やゲージは画面に出さない（仕様書 §6）。数字はキャラごとのデータ（chars/<キャラ>/life.json の bond）
 const BOND_KEY = "otomo.bond.v1"; // 端末の中だけ
+// 12/12 「このままで」・呼び名の「いまはいい」のあと、もう1回だけキャラから聞くまでの日数（関係の欄を板から消したので、ここが2回目の入り口）
+const BOND_AGAIN = { confess: 14, name: 7 };
 const dayOf = (iso) => new Date(iso + "T00:00:00");
 const midnight = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); };
 OT.daysSince = (iso) => Math.round((midnight() - dayOf(iso)) / 86400000); // 何日目（同じ日は 0）
@@ -91,6 +93,12 @@ OT.Bond = class {
     if (s.stage === "work" && s.value >= T.friend) want("friend");
     if (s.stage !== "work" && !s.asked && s.value >= T.name) want("ask");
     if (s.stage === "friend" && s.offer == null && s.value >= T.special) want("confess");
+    // もう1回（1回だけ）。前のセーブで日づけがなければ、きょうから数える
+    const ag = { ...BOND_AGAIN, ...(this.cfg.again || {}) };
+    if (s.offer === "stay" && !s.stayAt) { s.stayAt = OT.isoDay(); this.save(); }
+    if (s.asked && !s.name && !s.skipAt) { s.skipAt = OT.isoDay(); this.save(); }
+    if (s.stage === "friend" && s.offer === "stay" && !s.again && OT.daysSince(s.stayAt) >= ag.confess) want("confess_again");
+    if (s.stage !== "work" && s.asked && !s.name && !s.nameAgain && OT.daysSince(s.skipAt) >= ag.name) want("ask_again");
     this.tryEvent();
   }
   // 記念日（出会った日から N 日目・キャラの誕生日・恋人になってから）。その日に1回
@@ -143,11 +151,18 @@ OT.Bond = class {
     const ms = this.talk.say("ask_name", {}, true) || 0;
     setTimeout(() => this.ask_card(), ms);
   }
+  // 呼び名をもう1回聞く（「いまはいい」のあと・1回だけ）
+  ask_again() {
+    this.s.nameAgain = true;
+    this.save();
+    const ms = this.talk.say("ask_name_again", {}, true) || 0;
+    setTimeout(() => this.ask_card(), ms);
+  }
   ask_card() {
     const c = this.open(`<p class="setup-lead">${this.cfg.who}に、なんて呼んでもらう？</p>
       <input type="text" maxlength="12" name="name" placeholder="呼び名" aria-label="呼び名" autocomplete="nickname">
       <div class="card-btns"><button type="button" data-skip>いまはいい</button><button type="submit" class="setup-go">これで</button></div>`);
-    c.querySelector("[data-skip]").addEventListener("click", () => { this.close(); this.s.asked = true; this.save(); this.talk.say("name_skip", {}, true); });
+    c.querySelector("[data-skip]").addEventListener("click", () => { this.close(); this.s.asked = true; if (!this.s.skipAt) this.s.skipAt = OT.isoDay(); this.save(); this.talk.say("name_skip", {}, true); });
     c.addEventListener("submit", (e) => {
       e.preventDefault();
       const v = c.name.value.trim().slice(0, 12);
@@ -160,17 +175,23 @@ OT.Bond = class {
   }
   setName(v) { this.s.name = v; this.s.asked = true; this.mark("name"); this.save(); }
   // 特別な一歩：キャラの気持ちが伝わる → しょーくんが選ぶ
-  confess() {
-    const ms = this.talk.say("confess", {}, true) || 0;
+  confess(key = "confess") {
+    const ms = this.talk.say(key, {}, true) || 0;
     setTimeout(() => {
       const c = this.open(`<p class="setup-lead">${this.cfg.who}の気持ちに、どう答える？</p>
         <div class="card-btns col"><button type="button" class="setup-go" data-yes>うれしい。恋人になろう</button><button type="button" data-stay>いまは、このままで</button></div>
-        <p class="note">どちらを選んでも、${this.cfg.who}はそばにいます。あとで設定から伝えることもできます</p>`);
+        <p class="note">どちらを選んでも、${this.cfg.who}はそばにいます</p>`);
       c.querySelector("[data-yes]").addEventListener("click", () => { this.close(); this.become("confess_yes"); });
-      c.querySelector("[data-stay]").addEventListener("click", () => { this.close(); this.s.offer = "stay"; this.save(); this.talk.say("confess_stay", {}, true); });
+      c.querySelector("[data-stay]").addEventListener("click", () => { this.close(); this.s.offer = "stay"; if (!this.s.stayAt) this.s.stayAt = OT.isoDay(); this.save(); this.talk.say("confess_stay", {}, true); });
     }, ms + 400);
   }
-  // 恋人に（設定から伝えたときも）
+  // 「このままで」のあと、もう1回気持ちを伝えてくる（1回だけ）
+  confess_again() {
+    this.s.again = true;
+    this.save();
+    this.confess("confess_again");
+  }
+  // 恋人に
   become(when) {
     this.s.stage = "lover";
     this.s.offer = "yes";

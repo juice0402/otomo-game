@@ -1674,6 +1674,14 @@
    ]
   },
   {
+   "id": "ch02_ask_name_again_001",
+   "when": "ask_name_again",
+   "text": "ねぇねぇ、前に聞いた呼び名のこと！ そろそろ教えてくれたら、うれしいな。",
+   "rel": [
+    "friend"
+   ]
+  },
+  {
    "id": "ch02_name_set_001",
    "when": "name_set",
    "text": "{name}、だね！ …うん、もう覚えた。よろしくね、{name}！",
@@ -1703,6 +1711,15 @@
    "id": "ch02_confess_002",
    "when": "confess",
    "text": "あのね、ここで会えるのが、毎日いちばんのわくわくになってたの。…もっと特別な関係になれたら、うれしいな。",
+   "rel": [
+    "friend"
+   ],
+   "face": "shy"
+  },
+  {
+   "id": "ch02_confess_again_001",
+   "when": "confess_again",
+   "text": "ねぇ、この前のこと、覚えてる？ 私の気持ち、やっぱり変わらなかったの。…もう一回だけ、聞いてもいいかな？",
    "rel": [
     "friend"
    ],

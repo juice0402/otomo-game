@@ -1,23 +1,15 @@
 // 板の「暮らし」と、「設定」の話す・音（src/panel.js から呼ぶ・12/10 UI の刷新で板のタブに）
-// 暮らし：いまのようす・関係（育つもの＝src/bond.js。段と呼び名だけ見せる・親密度の数は見せない）・平日と休日の7つの時刻（§4）・休みの曜日
+// 暮らし：いっしょに過ごす人・平日と休日の7つの時刻（§4）・休みの曜日
+// 12/12 しょーくん「しおりとのことのブロックはまるまる消す・元々感覚で把握する設定」→ いま・関係・呼び名・気持ちを伝える・お休みの日の服・思い出の日は出さない
+//   （「このままで」と呼び名の「いまはいい」は、しばらくしたらキャラがもう1回聞く＝src/bond.js・お休みの日の服はキャラが自分で）
 // 話す・音：自分から話す頻度（12/2 しょーくん：最初は控えめ）・裏でも鳴らす。音を出す・3つの音量・BGM のリズムは板の上のチップ「音」「環境音」の札（pops）
 OT.lifePanel = (panel, lifePane, talkPane, pops) => {
   const { presence, talk, sound, bond } = panel.more;
   const S = OT.lifeSettings;
-  const name = (presence && presence.cfg.name) || "";
-  const opts = (list, cur) => list.map(([k, label]) => `<option value="${k}"${k === cur ? " selected" : ""}>${label}</option>`).join("");
   // いっしょに過ごす人（12/3 しょーくん「設定でいつでも」）：絵がそろったキャラが2人以上のときだけ出す。関係・覚えている話はキャラごと（OT.ckey）。切りかえはページを読みなおす
   const chars = Object.entries(OT.CHARS || {});
   const who = chars.length > 1 ? `<h3 class="pane-head">いっしょに過ごす人</h3><div class="row col"><div class="seg" data-char>${chars.map(([k, c]) => `<button type="button" data-v="${k}"${k === OT.CHAR ? ' class="on"' : ""}>${c.name}</button>`).join("")}</div></div>` : "";
-  lifePane.innerHTML = `<div class="cascade">${who}` + `
-    <h3 class="pane-head">${name}とのこと</h3>
-    <p class="row"><span>いま</span><b data-now></b></p>
-    <p class="row"><span>関係</span><b data-rel></b></p>
-    <label class="row" data-name-row><span>呼び名</span><input type="text" maxlength="12" data-name placeholder="まだ聞かれていません" aria-label="呼び名"></label>
-    <button type="button" class="tell" data-tell hidden>${name}に気持ちを伝える</button>
-    <label class="row" data-wear-row hidden><span>お休みの日の服</span><select data-wear></select></label>
-    <div class="row col" data-diary-row hidden><span>思い出の日</span><ul class="diary" data-diary></ul></div>
-    </div><div class="cascade"><h3 class="pane-head">暮らしの時刻</h3>
+  lifePane.innerHTML = (who ? `<div class="cascade">${who}</div>` : "") + `<div class="cascade"><h3 class="pane-head">暮らしの時刻</h3>
     <div class="seg" role="tablist"><button type="button" data-day="weekday">平日</button><button type="button" data-day="holiday">休日</button></div>
     <div class="times">${OT.RHYTHM_KEYS.map(([k, label]) => `<label class="row"><span>${label}</span><input type="time" data-t="${k}"></label>`).join("")}</div>
     <p class="note" data-hnote></p>
@@ -32,8 +24,7 @@ OT.lifePanel = (panel, lifePane, talkPane, pops) => {
     location.reload(); // 部屋も人も台本もちがうので、読みなおして作りなおす
   });
   let day = "weekday";
-  const changed = () => { OT.saveLife(); if (presence) presence.update(false); showNow(); };
-  const showNow = () => { if (!presence) return; const s = presence.cur || presence.life.now(); q("[data-now]").textContent = presence.life.label(s) || "いっしょにいます"; }; // 短く（12/10 しょーくん「文字情報が多くて読みづらい」）
+  const changed = () => { OT.saveLife(); if (presence) presence.update(false); };
   const showDay = () => {
     lifePane.querySelectorAll("[data-day]").forEach((b) => b.classList.toggle("on", b.dataset.day === day));
     lifePane.querySelectorAll("[data-t]").forEach((inp) => {
@@ -42,28 +33,6 @@ OT.lifePanel = (panel, lifePane, talkPane, pops) => {
     });
     q("[data-hnote]").textContent = day === "holiday" ? "作業開始・作業終了を空にすると、その日はお休みです" : "";
   };
-  // 関係：段と呼び名。呼び名は聞かれたあとなら変えられる。「このまま」を選んだあとは、ここから気持ちを伝えられる
-  const showBond = () => {
-    if (!bond) return;
-    q("[data-rel]").textContent = bond.label();
-    const nameIn = q("[data-name]");
-    nameIn.disabled = !bond.s.asked;
-    if (document.activeElement !== nameIn) nameIn.value = bond.name;
-    q("[data-tell]").hidden = bond.s.offer !== "stay" || bond.stage === "lover";
-    // 思い出の日（数ではなく日づけだけ。src/memory.js）
-    const days = OT.memory ? OT.memory.diary() : [];
-    q("[data-diary-row]").hidden = days.length < 2;
-    q("[data-diary]").innerHTML = days.map(([d, label]) => `<li><b>${+d.slice(5, 7)}/${+d.slice(8)}</b>${label}</li>`).join("");
-    // 好みの服（恋人になってから・昼の服がいつもの服のほかにあるときだけ。src/wardrobe.js）
-    const W = OT.wardrobe, outs = W ? W.dayOutfits() : [];
-    q("[data-wear-row]").hidden = !(outs.length && bond.stage === "lover");
-    if (outs.length) q("[data-wear]").innerHTML = opts([["", "いつもの服"], ...outs.map((o) => [o.key, o.label])], W.pref.holiday || "");
-  };
-  q("[data-wear]").addEventListener("change", (e) => { if (OT.wardrobe) OT.wardrobe.setPref(e.target.value); });
-  q("[data-name]").addEventListener("change", (e) => { const v = e.target.value.trim().slice(0, 12); if (v && bond) bond.setName(v); else showBond(); });
-  q("[data-tell]").addEventListener("click", () => { panel.toggle(false); if (bond) bond.become("tell_yes"); });
-  if (bond) bond.hooks.push(showBond);
-  showBond();
   // ためし（設定の「ためし」）：関係を1日分ずつ進める・はじめにもどす
   const test = panel.q('[data-sec="test"]');
   if (bond && test) {
@@ -136,6 +105,4 @@ OT.lifePanel = (panel, lifePane, talkPane, pops) => {
     r.addEventListener("input", () => { OT.settings.vol[r.dataset.v] = +r.value; if (sound) sound.volume(); });
     r.addEventListener("change", () => OT.saveSettings());
   });
-  panel.onChange = showNow;
-  showNow();
 };

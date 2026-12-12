@@ -129,7 +129,7 @@ const scenes = SCENES.map((f) => {
 // 台本の点検（台本を書きかえたときに、こわれた行で止まらないように）
 function checkLines(doc) {
   const WHEN = ["greet", "greet_long", "idle", "leave", "return", "focus_start", "focus_end", "break_end", "task_soon", "task_done", "all_done",
-    "stage_friend", "ask_name", "name_set", "name_skip", "confess", "confess_yes", "confess_stay", "tell_yes", "anniv", "memory", "weather", "thunder"];
+    "stage_friend", "ask_name", "ask_name_again", "name_set", "name_skip", "confess", "confess_again", "confess_yes", "confess_stay", "tell_yes", "anniv", "memory", "weather", "thunder"];
   const FACE = ["look", "soft", "shy", "laugh"];
   const ids = new Set();
   for (const L of doc.lines) {

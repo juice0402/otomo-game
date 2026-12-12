@@ -5,7 +5,6 @@
 // 好みの服：恋人になったら、お休みの日の昼に着てほしい服をえらべる（昼の服が2つ以上あるときだけ設定に出す・localStorage `otomo.wear.v1`）
 // 服のデータは scene の outfits（絵がまだない服はビルドがとばす）
 // 12/5 軽く：読むのは着ている服だけ（はじめは prepare で決めた服・あとは着がえる前に need）。着がえたら前の服の絵は捨てる
-const WEAR_KEY = "otomo.wear.v1";
 
 OT.Wardrobe = class {
   constructor(st, cfg) { // 絵を読む（bake.load）より前に作る
@@ -39,7 +38,6 @@ OT.Wardrobe = class {
     this.hooks = []; // 着がえたとき（服ごとの目を読む・src/face.js と blink.js）
     this.bake = st.bake;
     this.baseIt = st.bake.items.find((it) => it.el === this.base);
-    try { this.pref = JSON.parse(localStorage.getItem(OT.ckey(WEAR_KEY)) || "{}"); } catch (e) { this.pref = {}; }
     OT.wardrobe = this;
   }
   // 絵を読む前に、はじめに着る服を決める（その服だけ読む。いつもの服を着ないなら、いつもの服も読まない）
@@ -49,8 +47,6 @@ OT.Wardrobe = class {
     const k = OT.CHECK ? (sw && this.items[sw] ? sw : "base") : this.want(); // 点検は、いつもの服のまま（前と同じ）
     if (k !== "base") { this.bake.drop(this.baseIt); if (this.lowBase) this.bake.drop(this.lowBase.bakeItem); } // いつもの服は読まない
     this.wear(k);
-    const pref = this.pref.holiday; // 恋人のお休みの日の好みの服（関係はまだ読んでいないので、お休みの日なら先に読んでおく）
-    if (pref && this.items[pref] && OT.lifeSettings.off_days.includes(new Date().getDay())) this.bake.need(this.itemOf(pref));
   }
   follow(life, presence) {
     this.life = life;
@@ -64,8 +60,6 @@ OT.Wardrobe = class {
   itemOf(k) { return k === "base" ? this.baseIt : this.items[k].bakeItem; }
   lowOf(k) { return (k === "base" ? this.lowBase : this.items[k] && this.items[k].low) || null; } // 手と持ち物の行（呼吸しない層）
   list() { return Object.entries(this.cfg.list).map(([k, o]) => ({ key: k, ...o })); }
-  // 昼の服（季節の服など・夜の部屋着でないもの）
-  dayOutfits() { return this.list().filter((o) => o.when !== "after_bath"); }
   // いま着ていたい服
   want(t = OT.nowHours() * 60) {
     const segs = this.life.plan(new Date());
@@ -74,8 +68,7 @@ OT.Wardrobe = class {
     const has = (k) => k && this.items[k];
     if (night) return this.list().find((o) => o.when === "after_bath" && has(o.key))?.key || "base";
     const holiday = OT.lifeSettings.off_days.includes(new Date().getDay());
-    const lover = OT.bond && OT.bond.stage === "lover";
-    if (holiday && lover && has(this.pref.holiday)) return this.pref.holiday; // 好みの服（恋人になってから）
+    // 12/12 恋人の「お休みの日の服」を選ぶ欄はやめた（キャラが自分で＝休みの日の服）
     // 12/9 しょーくん「休みの日だけの服を1着足す」：お休みの日の昼は、休みの日の服と髪型（when: holiday）
     const off = holiday && this.list().find((o) => o.when === "holiday" && has(o.key));
     if (off) return off.key;
@@ -105,10 +98,6 @@ OT.Wardrobe = class {
     const done = low ? Promise.all([this.bake.need(it), this.bake.need(low.bakeItem)]) : this.bake.need(it);
     if (this.started && !ready) done.then(show);
     else show();
-  }
-  setPref(k) {
-    this.pref.holiday = k || "";
-    try { localStorage.setItem(OT.ckey(WEAR_KEY), JSON.stringify(this.pref)); } catch (e) { /* 何もしない */ }
   }
   // ためし（設定の「ためし」）：いま見えている服を切りかえる
   test(k) { this.wear(k); }

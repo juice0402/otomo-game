@@ -164,9 +164,6 @@
 .days span{display:grid;place-items:center;width:2.1em;height:2.1em;border-radius:50%;border:1px solid var(--line);font-size:.9em;cursor:pointer;transition:background-color .2s,border-color .2s}
 .days input:checked+span{background:var(--accent-deep);border-color:var(--accent)}
 .days input:focus-visible+span{box-shadow:0 0 0 2px rgb(var(--glass)),0 0 0 4px var(--accent)}
-.menu .tell:not([hidden]){display:block;width:100%;margin:.5em 0;border-color:var(--accent);color:var(--accent);background:transparent}
-.menu .diary{list-style:none;margin:0;padding:0;font-size:.85em;line-height:1.8}
-.menu .diary b{display:inline-block;min-width:3.4em;color:var(--accent);font-weight:400}
 /* 設定：タイマーの長さ */
 .step-ctl{display:flex;align-items:center;gap:.4em}
 .menu .step-ctl button{display:grid;place-items:center;width:2em;height:2em;min-height:0;padding:0;font-size:.95em;line-height:1}
