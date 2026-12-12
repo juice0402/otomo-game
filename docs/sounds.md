@@ -21,8 +21,11 @@ BGM はコードで作った曲（楽譜は `src/bgm-score.js`）。楽器の音
 | BGM：土台の和音（パッド） | BGM | 曲＝C・音＝FluidR3_GM（昼：パッドとストリングス・夜：パッド2つ）。16 小節のループ | ずっと（休憩はなし） |
 | BGM：ゆれる伴奏・主旋律 | BGM | 曲＝C（主旋律はカード 12 枚のくじ）・音＝昼 Salamander Grand Piano／夜 FluidR3_GM のエレピ（夜の濃さでまぜる） | ずっと（主旋律はときどき） |
 | BGM：きらめき | BGM | 曲＝C・音＝FluidR3_GM（昼 チェレスタ・夜 ビブラフォン） | ときどき（のる・あと少し・休憩） |
-| BGM：リズム | BGM | 曲＝C・音＝FluidR3_GM のドラム（キック・リム・シェイカー）。24 小節のループ | 設定「リズム」（はじめはオフ） |
+| BGM：リズム | BGM | 曲＝C・音＝FluidR3_GM のドラム（キック・リム・シェイカー）。24 小節のループ | 集中の曲だけ・設定「集中の曲にリズム」（はじめはオフ） |
 | BGM：休憩の音 | BGM | 曲＝C・音＝FluidR3_GM のギター（つまびき）。16 小節のループ | ポモドーロの休憩 |
+| BGM：ふだんの曲 朝（12/12） | BGM | 曲＝C（G・84 BPM・src/bgm-pieces.js）・音＝FluidR3_GM（ナイロンギター・鉄琴・ストリングス・パッド・フィンガーベース・シェイカーとタンバリン） | ポモドーロでないとき・朝（10:30 まで） |
+| BGM：ふだんの曲 昼（12/12） | BGM | 曲＝C（F・76 BPM・はねる）・音＝Salamander Grand Piano（和音）・FluidR3_GM（ジャズギター・フィンガーベース・パッド・ドラム・ビブラフォン） | ポモドーロでないとき・昼 |
+| BGM：ふだんの曲 夜（12/12） | BGM | 曲＝C（E♭・62 BPM）・音＝FluidR3_GM（エレピ・ビブラフォン・パッド・コーラス・フレットレスベース・チェレスタ）。リズムなし | ポモドーロでないとき・夜（夜の濃さ 0.5 から） |
 
 - Claude は耳で聞けない。しょーくんに聞いてもらって直す
 - 音を足すときは、ゲームに使ってよい配布元（CC0 など）か、コードで作った音か、koe-irai の Lyria の曲だけ。ここに出どころを書く
@@ -31,5 +34,5 @@ BGM はコードで作った曲（楽譜は `src/bgm-score.js`）。楽器の音
 ゲームの中のクレジット（設定のいちばん下・ロゴの下＝12/7）と同じ文：
 - ピアノの音：Salamander Grand Piano（Alexander Holm・CC BY 3.0）… 1音ずつの mp3 を公開されている写しから取った（`tools/bgm/README.md`）
 - 楽器の音：FluidR3_GM（Frank Wen・MIT ライセンス）… apt の fluid-soundfont-gm。FluidSynth で鳴らして mp3 に
-- 曲：コードで作った曲 … 和音・伴奏・主旋律・リズムは Claude がコードで書いた（`src/bgm-score.js`・`tools/bgm/make_parts.py`）
+- 曲：コードで作った曲 … 和音・伴奏・主旋律・リズムは Claude がコードで書いた（`src/bgm-score.js`・`src/bgm-pieces.js`・`tools/bgm/make_parts.py`・`tools/bgm/make_pieces.py`）
 - 残響は部品に焼きこみ（コードで作った残響）。ゲームの中では残響の計算をしない

@@ -3392,7 +3392,92 @@ OT.BGM_SCORE = (() => {
     const len = pomo.len("focus"), m = ((len - (end - T)) / len) * 25;
     return (WAVE.find((w) => m < w[0]) || WAVE[WAVE.length - 1])[1];
   };
-  return { BPM, BEAT, BAR, CH, ARP, CARDS, KIRA, PH, fudan, wave };
+  return { BPM, BEAT, BAR, CH, ARP, CARDS, KIRA, PH, fudan, wave, oct: 0.15 }; // oct＝主旋律を1オクターブ下げる割合
+})();
+
+// ---- src/bgm-pieces.js
+OT.BGM_PIECES = (() => {
+  const mk = (o) => { const BEAT = 60 / o.BPM; return Object.assign({ swing: 0, oct: 0, kiraP: 0, KIRA: [] }, o, { BEAT, BAR: BEAT * 4 }); };
+  const wave = (g, mel) => () => {
+    const l = Math.random();
+    return { g: { pad: g.pad, arp: g.arp - 0.15 * l, mel: g.mel, kira: g.kira * (1 - l), rhy: g.rhy, brk: 0 }, arp: l < 0.5 ? "m" : "s", arpP: 0.95, mel: [Math.round(mel[0] + mel[1] * l), Math.round(mel[2] + mel[3] * l)], kira: g.kiraP * (1 - l) };
+  };
+  const asa = mk({
+    BPM: 84, vol: 0.71, // 大きさ：12/12 録って集中の曲の +2〜3dB に
+    CH: [[43, 50, 55, 57, 59, 62], [42, 50, 57, 62, 64, 66], [40, 52, 55, 59, 62, 64], [48, 55, 59, 62, 64, 67]],
+    ARP: {
+      s: [[[0, 0], [1, 3], [2, 1], [3, 4]], [[0, 0], [1.5, 2], [2, 3], [3, 4]], [[0, 0], [1, 2], [2, 4], [3, 3]]],
+      m: [[[0, 0], [0.5, 3], [1, 2], [1.5, 4], [2, 1], [2.5, 3], [3, 2], [3.5, 4]], [[0, 0], [0.5, 2], [1, 4], [1.5, 3], [2, 1], [2.5, 5], [3, 3], [3.5, 2]], [[0, 0], [1, 3], [1.5, 4], [2, 1], [3, 2], [3.5, 5]]],
+      f: [[[0, 0], [0.5, 3], [1, 4], [1.5, 5], [2, 1], [2.5, 4], [3, 3], [3.5, 2]]],
+    },
+    CARDS: [
+      [[0, 79, 1], [1, 81, 1], [2, 83, 2], [4, 86, 2], [6, 83, 2]],
+      [[0, 86, 1.5], [1.5, 83, 0.5], [2, 81, 2], [4, 79, 4]],
+      [[0, 76, 1], [1, 79, 1], [2, 81, 1], [3, 83, 1], [4, 81, 2], [6, 79, 2]],
+      [[0, 83, 0.5], [0.5, 86, 0.5], [1, 88, 2], [3, 86, 1], [4, 83, 4]],
+      [[0, 74, 2], [2, 76, 1], [3, 79, 1], [4, 81, 4]],
+      [[0, 79, 0.5], [0.5, 81, 0.5], [1, 79, 1], [2, 76, 2], [4, 74, 4]],
+      [[0, 81, 1], [1, 83, 1], [2, 86, 1], [3, 83, 1], [4, 81, 1], [5, 79, 1], [6, 81, 2]],
+      [[2, 83, 1], [3, 86, 1], [4, 88, 2], [6, 86, 1], [7, 83, 1], [8, 81, 4]],
+      [[0, 86, 2], [2, 83, 2], [4, 79, 2], [6, 81, 2]],
+      [[0, 76, 1.5], [1.5, 79, 0.5], [2, 81, 1], [3, 79, 1], [4, 76, 4]],
+    ],
+    inst: { arp: "nylon", mel: "glock", kira: null },
+    loops: { pad: "pad_asa", rhy: "rhy_asa" },
+    arpLP: 4200, melLP: [3200, 5200],
+    fudan: wave({ pad: 0.42, arp: 0.72, mel: 0.55, kira: 0, rhy: 0.5, kiraP: 0 }, [1, 4, 3, 6]),
+  });
+  const hiru = mk({
+    BPM: 76, swing: 0.11, vol: 0.6,
+    CH: [[46, 58, 62, 65, 69, 72], [45, 57, 60, 64, 67, 72], [43, 55, 58, 62, 65, 69], [48, 55, 58, 62, 65, 70]],
+    ARP: {
+      s: [[[0, 1], [0, 3], [0, 4]], [[0, 2], [0, 4], [0, 5], [2.5, 1], [2.5, 3]], [[0, 1], [0, 3], [0, 4], [3, 2], [3, 5]]],
+      m: [[[0, 1], [0, 3], [0, 4], [1.5, 2], [1.5, 5], [2.5, 1], [2.5, 3], [2.5, 4]], [[0.5, 1], [0.5, 3], [0.5, 4], [2, 2], [2, 5], [3.5, 1], [3.5, 4]], [[0, 2], [0, 4], [0, 5], [1, 1], [1.5, 3], [2.5, 2], [2.5, 4], [3.5, 3]]],
+      f: [[[0, 1], [0.5, 3], [1, 4], [1.5, 5], [2, 3], [2.5, 4], [3, 2], [3.5, 5]]],
+    },
+    CARDS: [
+      [[0, 72, 1], [1, 74, 0.5], [1.5, 72, 0.5], [2, 69, 2], [4, 67, 1], [5, 65, 3]],
+      [[0.5, 69, 0.5], [1, 72, 1], [2, 74, 1.5], [3.5, 72, 0.5], [4, 69, 4]],
+      [[0, 77, 1.5], [1.5, 74, 0.5], [2, 72, 1], [3, 69, 1], [4, 72, 4]],
+      [[0, 65, 1], [1, 67, 1], [2, 69, 1], [3, 72, 1], [4, 74, 2], [6, 72, 2]],
+      [[0, 74, 2], [2, 72, 1], [3, 69, 1], [4, 67, 2], [6, 65, 2]],
+      [[1, 69, 0.5], [1.5, 72, 0.5], [2, 74, 0.5], [2.5, 76, 1.5], [4, 74, 1], [5, 72, 3]],
+      [[0, 72, 0.5], [0.5, 69, 0.5], [1, 67, 1], [2, 65, 2], [4, 62, 4]],
+      [[0, 60, 1], [1, 62, 1], [2, 65, 1.5], [3.5, 67, 0.5], [4, 69, 2], [6, 72, 2], [8, 69, 4]],
+      [[0, 76, 1], [1, 74, 1], [2, 72, 2], [4, 74, 1], [5, 72, 1], [6, 69, 2]],
+      [[2, 65, 1], [3, 69, 1], [4, 72, 1], [5, 74, 1], [6, 72, 2]],
+    ],
+    KIRA: [81, 84, 86, 88, 89, 93],
+    inst: { arp: "piano", mel: "jazzgtr", kira: "vibes" },
+    loops: { pad: "pad_hiru", rhy: "rhy_hiru" },
+    arpLP: 2400, melLP: [2000, 3200],
+    fudan: wave({ pad: 0.5, arp: 0.42, mel: 0.62, kira: 0.3, rhy: 0.55, kiraP: 0.06 }, [2, 4, 4, 6]),
+  });
+  const yoru = mk({
+    BPM: 62, vol: 0.67,
+    CH: [[51, 58, 62, 65, 67, 70], [48, 55, 58, 62, 63, 67], [44, 56, 60, 63, 67, 70], [46, 53, 56, 60, 63, 65]],
+    ARP: {
+      s: [[[0, 0], [2, 2], [2, 3]], [[0, 0], [1, 2], [2, 4], [3, 3]], [[0, 1], [0, 3], [2, 4], [2, 5]]],
+      m: [[[0, 0], [0.5, 2], [1, 3], [2, 4], [2.5, 5], [3, 3]], [[0, 0], [1, 2], [1.5, 4], [2, 3], [3, 5]]],
+      f: [[[0, 0], [0.5, 2], [1, 3], [1.5, 4], [2, 5], [3, 3]]],
+    },
+    CARDS: [
+      [[0, 70, 2], [2, 72, 1], [3, 70, 1], [4, 67, 4]],
+      [[0, 75, 1.5], [1.5, 72, 0.5], [2, 70, 2], [4, 72, 4]],
+      [[0, 67, 1], [1, 70, 1], [2, 72, 2], [4, 75, 2], [6, 74, 2]],
+      [[0, 79, 2], [2, 77, 1], [3, 75, 1], [4, 72, 4]],
+      [[1, 70, 1], [2, 72, 1], [3, 75, 1], [4, 77, 3], [7, 75, 1], [8, 72, 4]],
+      [[0, 72, 3], [3, 70, 1], [4, 67, 2], [6, 65, 2]],
+      [[0, 63, 2], [2, 65, 1], [3, 67, 1], [4, 70, 4]],
+      [[0, 77, 1], [1, 75, 1], [2, 72, 1], [3, 70, 1], [4, 72, 2], [6, 75, 2]],
+    ],
+    KIRA: [82, 84, 87, 89, 91, 94],
+    inst: { arp: "ep", mel: "vib", kira: "celesta" },
+    loops: { pad: "pad_yoru", rhy: null },
+    arpLP: 2600, melLP: [2400, 3800],
+    fudan: wave({ pad: 0.5, arp: 0.55, mel: 0.55, kira: 0.35, rhy: 0, kiraP: 0.08 }, [2, 5, 4, 8]),
+  });
+  return { asa, hiru, yoru };
 })();
 
 // ---- src/bgm.js
@@ -3412,11 +3497,13 @@ OT.Bgm = class {
     this.ctx = null;
     this.buf = {};
     this.loading = {};
-    this.loops = {};
+    this.deck = null; // いま鳴らしている曲（OT.BgmDeck）
+    this.fading = []; // 消えていく曲
     this.hidden = document.hidden;
     this.timer = 0;
     this.every = 0;
-    this.stat = { notes: 0, bars: 0, ahead: 0, card: 0 }; // 点検用（OT.debug.bgm.stat）
+    this.stat = { notes: 0, bars: 0, ahead: 0, card: 0, piece: "" }; // 点検用（OT.debug.bgm.stat）
+    this.force = null; // 点検用：曲を決める（OT.debug.bgm.force = "yoru" など・null で時刻どおり）
     sound.bgm = this; // 音のボタン・音量・見える／見えないは src/sound.js から来る
   }
   get want() { return !!(this.parts && OT.settings.sound && (!this.hidden || OT.settings.bgmBack)); }
@@ -3429,11 +3516,10 @@ OT.Bgm = class {
     if (this.ctx.state !== "running") this.ctx.resume().catch(() => {});
     this.volume();
     if (back) this.replan(); // 裏で先まで予約した分は、次の小節から作りなおす（もどってから変えた事がすぐ効く）
-    this.need();
     this.run();
   }
   setting() {
-    if (this.ctx) this.rhyG.gain.setTargetAtTime(OT.settings.bgmRhythm ? 1 : 0, this.ctx.currentTime, 1.2);
+    if (this.deck) this.deck.rhythm();
     this.sync(document.hidden);
   }
   boot() {
@@ -3448,24 +3534,6 @@ OT.Bgm = class {
     this.out.gain.value = 0;
     this.out.connect(comp);
     comp.connect(c.destination);
-    const lp = (hz) => { const f = c.createBiquadFilter(); f.frequency.value = hz; f.Q.value = 0.5; f.connect(this.out); return f; };
-    this.arpF = lp(3000);
-    this.melF = lp(3000); // 主旋律のこもり具合（カードごとに変える）
-    this.bus = {};
-    this.R = {};
-    for (const k of BGM_LAYERS) {
-      const g = (this.bus[k] = c.createGain());
-      g.gain.value = 0;
-      g.connect(k === "arp" ? this.arpF : k === "mel" ? this.melF : this.out);
-      this.R[k] = [];
-    }
-    this.padG = {};
-    this.padW = {};
-    for (const p of ["day", "night"]) { (this.padG[p] = c.createGain()).gain.value = 0; this.padG[p].connect(this.bus.pad); }
-    this.rhyG = c.createGain();
-    this.rhyG.gain.value = OT.settings.bgmRhythm ? 1 : 0;
-    this.rhyG.connect(this.bus.rhy);
-    Object.assign(this, { t0: null, key: null, P: null, melNext: 2, recent: [], fudanNext: 0, bars: [], nextBar: 0 });
     return true;
   }
   volume() {
@@ -3486,13 +3554,34 @@ OT.Bgm = class {
     const h = OT.nowHours() + (T - Date.now()) / 3.6e6, n = this.daylight.sunAt(h).night;
     return { day: Math.cos((n * Math.PI) / 2), night: Math.sin((n * Math.PI) / 2) };
   }
-  need() {
-    if (!this.ctx || Date.now() - (this.failAt || 0) < 60000) return;
-    const w = this.weights(Date.now()), list = [];
-    for (const p of ["day", "night"]) if (w[p] > 0.03) list.push(BGM_SETS[p].note, BGM_SETS[p].pad, BGM_SETS[p].kira);
-    list.push("break");
-    if (OT.settings.bgmRhythm) list.push("rhythm");
-    for (const n of list) {
+  pieceAt(T) {
+    if (this.force) return this.force;
+    if (this.pomo && this.pomo.run) return "focus";
+    const h = OT.nowHours() + (T - Date.now()) / 3.6e6, hh = ((h % 24) + 24) % 24;
+    return this.daylight.sunAt(h).night >= 0.5 ? "yoru" : hh < 10.5 ? "asa" : "hiru";
+  }
+  partsOf(id) {
+    if (id === "focus") {
+      const w = this.weights(Date.now()), l = [];
+      for (const p of ["day", "night"]) if (w[p] > 0.03) l.push(BGM_SETS[p].note, BGM_SETS[p].pad, BGM_SETS[p].kira);
+      l.push("break");
+      if (OT.settings.bgmRhythm) l.push("rhythm");
+      return l;
+    }
+    const S = OT.BGM_PIECES[id];
+    return [S.inst.arp, S.inst.mel, S.loops.pad, S.inst.kira, S.loops.rhy].filter(Boolean);
+  }
+  ready(id) {
+    if (id === "focus") return !!(this.buf.piano || this.buf.ep);
+    const S = OT.BGM_PIECES[id];
+    return !!(this.buf[S.inst.arp] && this.buf[S.inst.mel]);
+  }
+  need(want) {
+    const ids = [want, ...(this.deck ? [this.deck.id] : []), ...this.fading.map((d) => d.id)];
+    const keep = new Set(ids.flatMap((id) => this.partsOf(id)));
+    for (const n of Object.keys(this.buf)) if (!keep.has(n)) { delete this.buf[n]; this.loading[n] = false; }
+    if (Date.now() - (this.failAt || 0) < 60000) return;
+    for (const n of keep) {
       if (this.loading[n]) continue;
       this.loading[n] = true;
       this.chain = (this.chain || Promise.resolve()).then(() => this.load(n));
@@ -3501,39 +3590,23 @@ OT.Bgm = class {
   async load(name) {
     const P = this.parts, c = this.ctx;
     const get = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(url); return c.decodeAudioData(await r.arrayBuffer()); };
+    if (!this.loading[name]) return; // 待っているあいだに、いらなくなった
+    let b;
     try {
-      this.buf[name] = P.notes[name] ? await Promise.all(P.notes[name].files.map(get)) : await get(P.loops[name].file);
+      b = P.notes[name] ? await Promise.all(P.notes[name].files.map(get)) : await get(P.loops[name].file);
     } catch (e) {
       this.loading[name] = false;
       this.failAt = Date.now();
       console.warn("BGM の部品を読めませんでした", name);
       return;
     }
-    if (P.loops[name] && this.t0 != null) this.startLoop(name);
-    if (this.t0 == null && (name === "piano" || name === "ep")) this.start(); // 1音ずつの音がそろったら始める（ループは読めしだい入る）
-  }
-  start() {
-    this.t0 = this.ctx.currentTime + 0.3;
-    this.nextBar = 0;
-    for (const n of Object.keys(this.buf)) if (this.parts.loops[n]) this.startLoop(n);
-    this.run();
-  }
-  startLoop(name) {
-    if (this.loops[name]) return;
-    const c = this.ctx, L = this.parts.loops[name], pad = this.parts.loopPad, s = c.createBufferSource(), g = c.createGain();
-    const when = Math.max(c.currentTime + 0.1, this.t0);
-    s.buffer = this.buf[name];
-    s.loop = true;
-    s.loopStart = pad;
-    s.loopEnd = pad + L.cycle;
-    g.gain.setValueAtTime(0, when);
-    g.gain.linearRampToValueAtTime(1, when + 3);
-    s.connect(g).connect(name === "pad_day" ? this.padG.day : name === "pad_night" ? this.padG.night : name === "rhythm" ? this.rhyG : this.bus.brk);
-    s.start(when, pad + ((((when - this.t0) % L.cycle) + L.cycle) % L.cycle));
-    this.loops[name] = s;
+    if (!this.loading[name]) return;
+    this.buf[name] = b;
+    if (P.loops[name] && this.deck) this.deck.startLoop(name);
+    this.tick();
   }
   run() {
-    if (this.t0 == null || !this.want) return;
+    if (!this.want) return;
     const every = this.hidden ? 5000 : 1000;
     if (this.every !== every) {
       clearInterval(this.timer);
@@ -3544,28 +3617,146 @@ OT.Bgm = class {
   }
   tick() {
     const c = this.ctx;
-    if (!c || c.state !== "running" || this.t0 == null) return;
-    const S = OT.BGM_SCORE, now = c.currentTime, ahead = this.hidden ? 80 : 4, w = this.weights(Date.now());
-    for (const p of ["day", "night"]) {
-      if (Math.abs((this.padW[p] ?? -1) - w[p]) > 0.004) { this.padG[p].gain.setTargetAtTime(w[p], now, 4); this.padW[p] = w[p]; }
+    if (!c || c.state !== "running") return;
+    const now = c.currentTime, ahead = this.hidden ? 80 : 4, want = this.pieceAt(Date.now());
+    this.need(want);
+    if (!this.deck) {
+      if (!this.ready(want)) return;
+      this.deck = new OT.BgmDeck(this, want, now + 0.3, 2.5);
+    } else if (want !== this.deck.id && this.ready(want)) this.swap(want);
+    this.deck.tick(now, ahead);
+    this.fading = this.fading.filter((d) => !d.gone(now));
+    this.stat.ahead = this.deck.end() - now;
+    this.stat.piece = this.deck.id;
+  }
+  swap(id) {
+    const d = this.deck, t = Math.max(d.end(), this.ctx.currentTime + 0.1);
+    d.fade(t, 6);
+    this.fading.push(d);
+    this.prev = d;
+    this.deck = new OT.BgmDeck(this, id, t, 6);
+  }
+  replan() {
+    if (!this.ctx || !this.deck) return;
+    const now = this.ctx.currentTime, p = this.prev;
+    if (this.deck.t0 > now && p && this.fading.includes(p)) {
+      this.deck.dispose();
+      this.fading = this.fading.filter((d) => d !== p);
+      this.deck = p;
+      p.unfade(now);
     }
-    this.need();
-    const first = Math.ceil((now + 0.05 - this.t0) / S.BAR);
-    if (this.nextBar < first) this.nextBar = first; // 遅れた小節はとばす（まとめて鳴らさない）
-    while (this.t0 + this.nextBar * S.BAR < now + ahead) { this.plan(this.nextBar, this.t0 + this.nextBar * S.BAR); this.nextBar++; }
-    while (this.bars.length && this.bars[0].t < now - 30) this.bars.shift();
-    this.stat.ahead = this.t0 + this.nextBar * S.BAR - now;
+    this.prev = null;
+    this.deck.replan(now);
   }
 };
 
 // ---- src/bgm-play.js
-Object.assign(OT.Bgm.prototype, {
+OT.BgmDeck = class {
+  constructor(bgm, id, t0, fadeIn) {
+    const c = bgm.ctx;
+    this.bgm = bgm;
+    this.id = id;
+    this.S = id === "focus" ? OT.BGM_SCORE : OT.BGM_PIECES[id];
+    this.t0 = t0;
+    this.out = c.createGain();
+    this.out.gain.setValueAtTime(0, c.currentTime);
+    this.out.gain.setValueAtTime(0, t0);
+    this.vol = this.S.vol || 1; // 曲ごとの大きさ（ふだんの曲は層が多いので集中の曲にそろえる）
+    this.out.gain.linearRampToValueAtTime(this.vol, t0 + fadeIn);
+    this.out.connect(bgm.out);
+    const lp = (hz) => { const f = c.createBiquadFilter(); f.frequency.value = hz; f.Q.value = 0.5; f.connect(this.out); return f; };
+    this.arpF = lp(this.S.arpLP || 3000);
+    this.melF = lp(3000); // 主旋律のこもり具合（カードごとに変える）
+    this.bus = {};
+    this.R = {};
+    for (const k of BGM_LAYERS) {
+      const g = (this.bus[k] = c.createGain());
+      g.gain.value = 0;
+      g.connect(k === "arp" ? this.arpF : k === "mel" ? this.melF : this.out);
+      this.R[k] = [];
+    }
+    this.padG = {};
+    this.padW = {};
+    for (const p of ["day", "night"]) { (this.padG[p] = c.createGain()).gain.value = id === "focus" ? 0 : 1; this.padG[p].connect(this.bus.pad); }
+    this.rhyG = c.createGain();
+    this.rhyG.gain.value = this.rhyOn() ? 1 : 0;
+    this.rhyG.connect(this.bus.rhy);
+    Object.assign(this, { key: null, P: null, melNext: 2, recent: [], fudanNext: 0, bars: [], nextBar: 0, loops: {}, endT: null });
+    for (const n of Object.keys(bgm.buf)) if (bgm.parts.loops[n]) this.startLoop(n);
+  }
+  rhyOn() { return this.id !== "focus" || !!OT.settings.bgmRhythm; }
+  rhythm() { this.rhyG.gain.setTargetAtTime(this.rhyOn() ? 1 : 0, this.bgm.ctx.currentTime, 1.2); }
+  loopDest(name) {
+    if (this.id === "focus") return { pad_day: this.padG.day, pad_night: this.padG.night, rhythm: this.rhyG, break: this.bus.brk }[name];
+    return name === this.S.loops.pad ? this.padG.day : name === this.S.loops.rhy ? this.rhyG : null;
+  }
+  startLoop(name) {
+    const dest = this.loopDest(name);
+    if (this.loops[name] || !dest || this.endT != null) return;
+    const c = this.bgm.ctx, L = this.bgm.parts.loops[name], pad = this.bgm.parts.loopPad, s = c.createBufferSource(), g = c.createGain();
+    const when = Math.max(c.currentTime + 0.1, this.t0);
+    s.buffer = this.bgm.buf[name];
+    s.loop = true;
+    s.loopStart = pad;
+    s.loopEnd = pad + L.cycle;
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(1, when + 3);
+    s.connect(g).connect(dest);
+    s.start(when, pad + ((((when - this.t0) % L.cycle) + L.cycle) % L.cycle));
+    this.loops[name] = s;
+  }
+  end() { return this.t0 + this.nextBar * this.S.BAR; } // 予約した小節の終わり
+  tick(now, ahead) {
+    const S = this.S;
+    if (this.id === "focus") {
+      const w = this.bgm.weights(Date.now());
+      for (const p of ["day", "night"]) {
+        if (Math.abs((this.padW[p] ?? -1) - w[p]) > 0.004) { this.padG[p].gain.setTargetAtTime(w[p], now, 4); this.padW[p] = w[p]; }
+      }
+    }
+    const first = Math.ceil((now + 0.05 - this.t0) / S.BAR);
+    if (this.nextBar < first) this.nextBar = first; // 遅れた小節はとばす（まとめて鳴らさない）
+    while (this.t0 + this.nextBar * S.BAR < now + ahead) { this.plan(this.nextBar, this.t0 + this.nextBar * S.BAR); this.nextBar++; }
+    while (this.bars.length && this.bars[0].t < now - 30) this.bars.shift();
+  }
+  fade(t, sec) {
+    const g = this.out.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(this.vol, t);
+    g.linearRampToValueAtTime(0, t + sec);
+    this.endT = t + sec;
+  }
+  unfade(now) {
+    const g = this.out.gain;
+    g.cancelScheduledValues(now);
+    g.setTargetAtTime(this.vol, now, 0.3);
+    this.endT = null;
+  }
+  gone(now) {
+    if (this.endT == null || now < this.endT + 2) return false;
+    this.dispose();
+    return true;
+  }
+  dispose() {
+    for (const s of Object.values(this.loops)) { try { s.stop(0); } catch (e) { /* もう止まっている */ } }
+    for (const r of this.bars) for (const s of r.srcs) { try { s.stop(0); } catch (e) { /* もう止まっている */ } }
+    this.loops = {};
+    this.bars = [];
+    this.out.disconnect();
+  }
+  inst(layer, T) {
+    if (this.id === "focus") {
+      const w = this.bgm.weights(T), k = layer === "kira" ? "kira" : "note";
+      return [[BGM_SETS.day[k], w.day], [BGM_SETS.night[k], w.night]];
+    }
+    return [[this.S.inst[layer], 1]];
+  }
   plan(b, t) {
-    const S = OT.BGM_SCORE, T = Date.now() + (t - this.ctx.currentTime) * 1000;
+    const S = this.S, T = Date.now() + (t - this.bgm.ctx.currentTime) * 1000;
     this.rec = { b, t, srcs: [], before: { melNext: this.melNext, recent: this.recent, key: this.key, P: this.P, fudanNext: this.fudanNext } };
     this.bars.push(this.rec);
-    this.stat.bars++;
-    const key = S.wave(this.pomo, T) || "fudan";
+    this.bgm.stat.bars++;
+    const key = (this.id === "focus" && S.wave(this.bgm.pomo, T)) || "fudan";
     if (key !== this.key || (key === "fudan" && t >= this.fudanNext)) {
       const sec = !this.key ? 2.5 : key === this.key ? 8 : key === "kyukei" || this.key === "kyukei" ? 8 : 12; // 場面が変わるときは 8〜12 秒でまぜる
       this.P = key === "fudan" ? S.fudan() : S.PH[key];
@@ -3574,42 +3765,44 @@ Object.assign(OT.Bgm.prototype, {
       for (const k of BGM_LAYERS) this.rampAt(k, this.P.g[k], t, sec);
       this.key = key;
     }
-    const P = this.P, w = this.weights(T), ch = S.CH[Math.floor(b / 2) % 4];
+    const P = this.P, ch = S.CH[Math.floor(b / 2) % S.CH.length], sw = (bt) => (S.swing && bt % 1 === 0.5 ? S.swing : 0);
     if (P.arp && Math.random() < P.arpP) {
       let d = P.arp;
       if (d === "m" && Math.random() < 0.2) d = "f";
       if (d === "s" && Math.random() < 0.15) d = "m";
-      for (const [bt, i] of bgmPick(S.ARP[d])) this.note("arp", "note", w, ch[i], t + bt * S.BEAT + bgmRnd(-0.008, 0.008), 0.5 + bgmRnd(0, 0.15) - (bt % 1 ? 0.08 : 0), { rel: 2.4 });
+      const list = this.inst("arp", T);
+      for (const [bt, i] of bgmPick(S.ARP[d])) this.note("arp", list, ch[i], t + (bt + sw(bt)) * S.BEAT + bgmRnd(-0.008, 0.008), 0.5 + bgmRnd(0, 0.15) - (bt % 1 ? 0.08 : 0), { rel: 2.4 });
     }
-    if (P.mel && b >= this.melNext && b % 2 === 0) this.card(b, t, w);
-    if (Math.random() < P.kira) {
-      const n = 1 + Math.floor(Math.random() * 3);
-      for (let k = 0; k < n; k++) this.note("kira", "kira", w, bgmPick(S.KIRA), t + Math.floor(Math.random() * 8) * S.BEAT / 2, bgmRnd(0.4, 0.65), { pan: bgmRnd(-0.5, 0.5) });
+    if (P.mel && b >= this.melNext && b % 2 === 0) this.card(b, t, T);
+    if (S.KIRA.length && this.inst("kira", T)[0][0] && Math.random() < P.kira) {
+      const n = 1 + Math.floor(Math.random() * 3), list = this.inst("kira", T);
+      for (let k = 0; k < n; k++) this.note("kira", list, bgmPick(S.KIRA), t + Math.floor(Math.random() * 8) * S.BEAT / 2, bgmRnd(0.4, 0.65), { pan: bgmRnd(-0.5, 0.5) });
     }
-  },
-  card(b, t, w) {
-    const S = OT.BGM_SCORE, c = this.ctx;
+  }
+  card(b, t, T) {
+    const S = this.S, c = this.bgm.ctx, sw = (bt) => (S.swing && bt % 1 === 0.5 ? S.swing : 0);
     let i;
     do { i = Math.floor(Math.random() * S.CARDS.length); } while (this.recent.includes(i));
     this.recent = [...this.recent, i].slice(-3);
-    const cd = S.CARDS[i], len = Math.max(...cd.map((n) => n[0] + n[2])), oct = Math.random() < 0.15 && Math.min(...cd.map((n) => n[1])) >= 66 ? -12 : 0, amp = bgmRnd(0.85, 1.05);
-    this.melF.frequency.setTargetAtTime(bgmRnd(2200, 3800), t, 0.4);
+    const cd = S.CARDS[i], len = Math.max(...cd.map((n) => n[0] + n[2])), oct = Math.random() < S.oct && Math.min(...cd.map((n) => n[1])) >= 66 ? -12 : 0, amp = bgmRnd(0.85, 1.05);
+    const lp = S.melLP || [2200, 3800], list = this.inst("mel", T);
+    this.melF.frequency.setTargetAtTime(bgmRnd(lp[0], lp[1]), t, 0.4);
     let dest = this.bus.mel;
     if (c.createStereoPanner) { dest = c.createStereoPanner(); dest.pan.value = bgmRnd(-0.3, 0.3); dest.connect(this.bus.mel); }
-    cd.forEach(([bt, m, du], j) => this.note("mel", "note", w, m + oct, t + bt * S.BEAT + bgmRnd(-0.012, 0.012), amp * (0.62 + bgmRnd(0, 0.12) - (j === cd.length - 1 ? 0.06 : 0)), { rel: du * S.BEAT + 0.7, dest }));
+    cd.forEach(([bt, m, du], j) => this.note("mel", list, m + oct, t + (bt + sw(bt)) * S.BEAT + bgmRnd(-0.012, 0.012), amp * (0.62 + bgmRnd(0, 0.12) - (j === cd.length - 1 ? 0.06 : 0)), { rel: du * S.BEAT + 0.7, dest }));
     this.melNext = b + Math.ceil(len / 8) * 2 + Math.round(bgmRnd(this.P.mel[0], this.P.mel[1]));
     this.melNext += this.melNext % 2;
-    this.stat.card = i + 1;
-  },
-  note(layer, kind, w, midi, when, vel, opt) {
-    const c = this.ctx;
+    this.bgm.stat.card = i + 1;
+  }
+  note(layer, list, midi, when, vel, opt) {
+    const c = this.bgm.ctx, st = this.bgm.stat;
     when = Math.max(when, c.currentTime);
-    for (const p of ["day", "night"]) {
-      const name = BGM_SETS[p][kind], B = this.buf[name], M = this.parts.notes[name];
-      if (w[p] < 0.03 || !B) continue;
+    for (const [name, wt] of list) {
+      const B = this.bgm.buf[name], M = this.bgm.parts.notes[name];
+      if (!name || wt < 0.03 || !B || !M) continue;
       let bi = 0, bd = 99;
       M.roots.forEach((r, i) => { const d = Math.abs(midi - r); if (d < bd) { bd = d; bi = i; } });
-      const src = c.createBufferSource(), g = c.createGain(), lv = w[p] * vel ** 1.5 * 10 ** (((-21 - M.db[bi]) * 0.6) / 20);
+      const src = c.createBufferSource(), g = c.createGain(), lv = wt * vel ** 1.5 * 10 ** (((-21 - M.db[bi]) * 0.6) / 20);
       src.buffer = B[bi];
       src.playbackRate.value = 2 ** ((midi - M.roots[bi]) / 12);
       g.gain.setValueAtTime(lv, when);
@@ -3620,25 +3813,24 @@ Object.assign(OT.Bgm.prototype, {
       src.start(when);
       if (opt.rel) { g.gain.setValueAtTime(lv, when + opt.rel); g.gain.linearRampToValueAtTime(0, when + opt.rel + 0.9); src.stop(when + opt.rel + 1); }
       this.rec.srcs.push(src);
-      this.stat.notes++;
-      this.stat[name] = (this.stat[name] || 0) + 1;
+      st.notes++;
+      st[name] = (st[name] || 0) + 1;
     }
-  },
+  }
   rampAt(k, to, t, sec) {
     const R = this.R[k], last = R[R.length - 1], t1 = Math.max(t, last ? last.t2 : 0), a = this.gv(k, t1), p = this.bus[k].gain;
     p.setValueAtTime(a, t1);
     p.linearRampToValueAtTime(to, t1 + sec);
     R.push({ a, b: to, t1, t2: t1 + sec, bar: this.rec.b }); // bar＝どの小節で決めたか（作りなおしで消す目印）
-    while (R.length > 1 && R[1].t2 < this.ctx.currentTime) R.shift();
-  },
+    while (R.length > 1 && R[1].t2 < this.bgm.ctx.currentTime) R.shift();
+  }
   gv(k, t) {
     let r = null;
     for (const x of this.R[k]) if (x.t1 <= t) r = x;
     return !r ? 0 : t >= r.t2 ? r.b : r.a + ((r.b - r.a) * (t - r.t1)) / (r.t2 - r.t1);
-  },
-  replan() {
-    if (!this.ctx || this.t0 == null) return;
-    const now = this.ctx.currentTime, keep = Math.floor((now - this.t0) / OT.BGM_SCORE.BAR) + 1, i = this.bars.findIndex((r) => r.b >= keep);
+  }
+  replan(now) {
+    const keep = Math.max(0, Math.floor((now - this.t0) / this.S.BAR) + 1), i = this.bars.findIndex((r) => r.b >= keep);
     if (i < 0) return;
     const cut = this.bars.splice(i);
     for (const r of cut) for (const s of r.srcs) { try { s.stop(0); } catch (e) { /* もう止まっている */ } }
@@ -3650,8 +3842,8 @@ Object.assign(OT.Bgm.prototype, {
       p.setValueAtTime(v, now);
       for (const r of R) if (r.t2 > now) { if (r.t1 > now) p.setValueAtTime(r.a, r.t1); p.linearRampToValueAtTime(r.b, r.t2); }
     }
-  },
-});
+  }
+};
 
 // ---- src/pomodoro.js
 const POMO_KEY = "otomo.pomo.v1";
@@ -4733,7 +4925,7 @@ OT.lifePanel = (panel, lifePane, talkPane, pops) => {
   pops.snd.innerHTML = `
     <label class="row"><span>音を出す</span><input type="checkbox" data-snd></label>
     <div class="row col"><span>BGM</span><input type="range" min="0" max="1" step="0.05" data-v="bgm" aria-label="BGM の大きさ"></div>
-    <label class="row"><span>リズム</span><input type="checkbox" data-bgm="bgmRhythm"></label>`;
+    <label class="row"><span>集中の曲にリズム</span><input type="checkbox" data-bgm="bgmRhythm"></label>`;
   pops.amb.innerHTML = `
     <div class="row col"><span>環境音</span><input type="range" min="0" max="1" step="0.05" data-v="amb" aria-label="環境音の大きさ"></div>
     <div class="row col"><span>生活音</span><input type="range" min="0" max="1" step="0.05" data-v="life" aria-label="生活音の大きさ"></div>`; // クレジットは設定のいちばん下（src/panel.js の about・12/7）
@@ -5040,7 +5232,7 @@ OT.CHARS = {
 "ch02": { name: "こはる", src: "assets/char-ch02.84a78a3e14.js" },
 "ch03": { name: "あおい", src: "assets/char-ch03.777d092d55.js" }
 };
-OT.BGM_PARTS = {"bpm":72,"loopPad":0.5,"notes":{"piano":{"roots":[48,51,54,57,60,63,66,69,72,75,78,81,84,87],"db":[-20.4,-19.7,-20.4,-19.2,-23.1,-23.3,-19.1,-17.1,-23.1,-23.7,-19.9,-23.6,-28.3,-26.7],"files":["assets/n48.fa9b2ba932.mp3","assets/n51.eddd4e23aa.mp3","assets/n54.f4e2fde8d0.mp3","assets/n57.f2e1730534.mp3","assets/n60.13d9348687.mp3","assets/n63.1f07597083.mp3","assets/n66.06f04ac3a9.mp3","assets/n69.888b47e3ec.mp3","assets/n72.30452db0a2.mp3","assets/n75.23ff978a93.mp3","assets/n78.b63a6fc722.mp3","assets/n81.caa231caa9.mp3","assets/n84.af7d21d3aa.mp3","assets/n87.daa39659fd.mp3"]},"ep":{"roots":[48,51,54,57,60,63,66,69,72,75,78,81,84,87],"db":[-19.8,-18,-18.8,-18.7,-19.5,-19,-18.4,-16.8,-21,-21.9,-14.7,-17.6,-22.3,-17.8],"files":["assets/n48.2a61215174.mp3","assets/n51.723b8e9b62.mp3","assets/n54.1f13145fc1.mp3","assets/n57.c5fbda6add.mp3","assets/n60.934d863c79.mp3","assets/n63.969633339a.mp3","assets/n66.52ac441717.mp3","assets/n69.85d0db9791.mp3","assets/n72.14024b0a5c.mp3","assets/n75.38146c29be.mp3","assets/n78.2fb17af0ba.mp3","assets/n81.d298b83a29.mp3","assets/n84.8106608a51.mp3","assets/n87.7b81991039.mp3"]},"celesta":{"roots":[81,83,86,88,90,93],"db":[-18.9,-24.1,-21.1,-21.4,-20.4,-22.1],"files":["assets/n81.c607986183.mp3","assets/n83.d98714a5df.mp3","assets/n86.4f3d8a65ee.mp3","assets/n88.20d6bbf1a3.mp3","assets/n90.d2398d765f.mp3","assets/n93.be0c982587.mp3"]},"vibes":{"roots":[81,83,86,88,90,93],"db":[-20.7,-22.6,-21.3,-22.2,-20.4,-21.9],"files":["assets/n81.ad60a42376.mp3","assets/n83.d4e61100c3.mp3","assets/n86.78470533f6.mp3","assets/n88.419157728f.mp3","assets/n90.51821ea4e6.mp3","assets/n93.2c4da04b5e.mp3"]}},"loops":{"pad_day":{"file":"assets/pad_day.49f10ff50f.mp3","cycle":53.333333333333336},"pad_night":{"file":"assets/pad_night.4a3744caa0.mp3","cycle":53.333333333333336},"break":{"file":"assets/break.3ca90374bf.mp3","cycle":53.333333333333336},"rhythm":{"file":"assets/rhythm.26286bb0ac.mp3","cycle":80}}};
+OT.BGM_PARTS = {"bpm":72,"loopPad":0.5,"notes":{"piano":{"roots":[48,51,54,57,60,63,66,69,72,75,78,81,84,87],"db":[-20.4,-19.7,-20.4,-19.2,-23.1,-23.3,-19.1,-17.1,-23.1,-23.7,-19.9,-23.6,-28.3,-26.7],"files":["assets/n48.fa9b2ba932.mp3","assets/n51.eddd4e23aa.mp3","assets/n54.f4e2fde8d0.mp3","assets/n57.f2e1730534.mp3","assets/n60.13d9348687.mp3","assets/n63.1f07597083.mp3","assets/n66.06f04ac3a9.mp3","assets/n69.888b47e3ec.mp3","assets/n72.30452db0a2.mp3","assets/n75.23ff978a93.mp3","assets/n78.b63a6fc722.mp3","assets/n81.caa231caa9.mp3","assets/n84.af7d21d3aa.mp3","assets/n87.daa39659fd.mp3"]},"ep":{"roots":[48,51,54,57,60,63,66,69,72,75,78,81,84,87],"db":[-19.8,-18,-18.8,-18.7,-19.5,-19,-18.4,-16.8,-21,-21.9,-14.7,-17.6,-22.3,-17.8],"files":["assets/n48.2a61215174.mp3","assets/n51.723b8e9b62.mp3","assets/n54.1f13145fc1.mp3","assets/n57.c5fbda6add.mp3","assets/n60.934d863c79.mp3","assets/n63.969633339a.mp3","assets/n66.52ac441717.mp3","assets/n69.85d0db9791.mp3","assets/n72.14024b0a5c.mp3","assets/n75.38146c29be.mp3","assets/n78.2fb17af0ba.mp3","assets/n81.d298b83a29.mp3","assets/n84.8106608a51.mp3","assets/n87.7b81991039.mp3"]},"celesta":{"roots":[81,83,86,88,90,93],"db":[-18.9,-24.1,-21.1,-21.4,-20.4,-22.1],"files":["assets/n81.c607986183.mp3","assets/n83.d98714a5df.mp3","assets/n86.4f3d8a65ee.mp3","assets/n88.20d6bbf1a3.mp3","assets/n90.d2398d765f.mp3","assets/n93.be0c982587.mp3"]},"vibes":{"roots":[81,83,86,88,90,93],"db":[-20.7,-22.6,-21.3,-22.2,-20.4,-21.9],"files":["assets/n81.ad60a42376.mp3","assets/n83.d4e61100c3.mp3","assets/n86.78470533f6.mp3","assets/n88.419157728f.mp3","assets/n90.51821ea4e6.mp3","assets/n93.2c4da04b5e.mp3"]},"nylon":{"roots":[40,43,46,49,52,55,58,61,64,67,70],"db":[-23.2,-19.5,-18.9,-19.8,-21.6,-19.6,-18.1,-19.9,-24.7,-23.9,-21.5],"files":["assets/n40.f2922a1b15.mp3","assets/n43.24ebe4fb96.mp3","assets/n46.8adc1690ab.mp3","assets/n49.724618fb4e.mp3","assets/n52.399fd097e1.mp3","assets/n55.c3950017b9.mp3","assets/n58.1ca269f509.mp3","assets/n61.e121c5f405.mp3","assets/n64.8da445a73a.mp3","assets/n67.9246eb8a53.mp3","assets/n70.61fdc104db.mp3"]},"glock":{"roots":[72,75,78,81,84,87],"db":[-25.1,-24.9,-24.7,-23.4,-25,-22.3],"files":["assets/n72.cfadbbe043.mp3","assets/n75.03dd9276ea.mp3","assets/n78.887d47abc3.mp3","assets/n81.5d8a675660.mp3","assets/n84.651060f1ef.mp3","assets/n87.f526b15505.mp3"]},"jazzgtr":{"roots":[57,60,63,66,69,72,75,78],"db":[-21.1,-19.8,-19.8,-17.6,-18.7,-20.8,-22.3,-17.4],"files":["assets/n57.ec3ee97552.mp3","assets/n60.4b53b4ec3d.mp3","assets/n63.93008cc6c3.mp3","assets/n66.0d4aa69755.mp3","assets/n69.2d4867d6cf.mp3","assets/n72.e363468ef6.mp3","assets/n75.e0069c4795.mp3","assets/n78.7ebc56521a.mp3"]},"vib":{"roots":[60,63,66,69,72,75,78,81],"db":[-20.7,-18.7,-20.1,-16.3,-19.6,-19.3,-17.4,-19.4],"files":["assets/n60.ead464f94d.mp3","assets/n63.71e0c571c4.mp3","assets/n66.32fb5fd7f4.mp3","assets/n69.e25dc1f34a.mp3","assets/n72.ce8d4baad0.mp3","assets/n75.8805b44994.mp3","assets/n78.296e5f0559.mp3","assets/n81.561c5ddf55.mp3"]}},"loops":{"pad_day":{"file":"assets/pad_day.49f10ff50f.mp3","cycle":53.333333333333336},"pad_night":{"file":"assets/pad_night.4a3744caa0.mp3","cycle":53.333333333333336},"break":{"file":"assets/break.3ca90374bf.mp3","cycle":53.333333333333336},"rhythm":{"file":"assets/rhythm.26286bb0ac.mp3","cycle":80},"pad_asa":{"file":"assets/pad_asa.19ee0a5934.mp3","cycle":22.857142857142858},"rhy_asa":{"file":"assets/rhy_asa.47e1f26109.mp3","cycle":22.857142857142858},"pad_hiru":{"file":"assets/pad_hiru.2b826f3995.mp3","cycle":25.263157894736842},"rhy_hiru":{"file":"assets/rhy_hiru.2df2ecdfc9.mp3","cycle":25.263157894736842},"pad_yoru":{"file":"assets/pad_yoru.74672e29a6.mp3","cycle":30.967741935483872}}};
 // ---- src/main.js
 // はじまり：舞台・粒・時間帯・時計・生活・セリフ・音・ポモドーロ・タスク・設定をつなぐ（中身はデータ OT.SCENE・OT.LIFE・OT.LINES から）
 // キャラ（12/3 しょーくん「設定でいつでも」）：OT.CHARS（絵がそろったキャラだけ・build.mjs）から、設定の char のキャラ。切りかえは設定から（ページを読みなおす）

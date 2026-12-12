@@ -110,7 +110,7 @@ OT.lifePanel = (panel, lifePane, talkPane, pops) => {
   pops.snd.innerHTML = `
     <label class="row"><span>音を出す</span><input type="checkbox" data-snd></label>
     <div class="row col"><span>BGM</span><input type="range" min="0" max="1" step="0.05" data-v="bgm" aria-label="BGM の大きさ"></div>
-    <label class="row"><span>リズム</span><input type="checkbox" data-bgm="bgmRhythm"></label>`;
+    <label class="row"><span>集中の曲にリズム</span><input type="checkbox" data-bgm="bgmRhythm"></label>`;
   pops.amb.innerHTML = `
     <div class="row col"><span>環境音</span><input type="range" min="0" max="1" step="0.05" data-v="amb" aria-label="環境音の大きさ"></div>
     <div class="row col"><span>生活音</span><input type="range" min="0" max="1" step="0.05" data-v="life" aria-label="生活音の大きさ"></div>`; // クレジットは設定のいちばん下（src/panel.js の about・12/7）
