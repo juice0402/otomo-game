@@ -2,9 +2,10 @@
 // 12/10 夜 しょーくん「文字情報が多くて読みづらい」：いまのキャラの行はなくした（左下の札と同じ）
 // 集中中（2枚目のイメージ・しょーくん「ポモドーロが開始したあとは画面を邪魔しないタスクの1行だけ」）：右上の時計の下に1行 → さわると時計（src/ui.js が出し入れ）
 // 12/10 22:05 しょーくん「キャラクターに被るのはなんとかしてほしい・右下に小さく」→ 時計は右下の小さなまとまり。「集中中は変・普通に集中で」
+// 12/12 しょーくん「集中のときの時計も一種類でいい・右下の丸の時計を右上に」→ 集中のあいだは、右上のふだんの時計のかわりに輪の時計（輪が主役・のこり時間・いまの時刻は横に小さく・ずっと出す）。1行と右下の時計はなくした
 // 1秒ごとの書きかえは、変わった所だけ（ボタンの中身を毎秒入れかえると、押したときに外れることがある・12/10 総デバッグ）
 const RR = 94, RLEN = 2 * Math.PI * RR; // 板の輪
-const BR = 45, BLEN = 2 * Math.PI * BR; // 右下の時計の輪（viewBox 100）
+const BR = 45, BLEN = 2 * Math.PI * BR; // 右上の輪の時計（viewBox 100）
 const put = (el, key, html) => { if (el.dataset.k !== key) { el.dataset.k = key; el.innerHTML = html; } }; // 変わったときだけ中身を入れかえる
 const txt = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 const PH = { focus: ["leaf", "集中"], short: ["cup", "休憩"], long: ["sofa", "長い休憩"] };
@@ -45,23 +46,21 @@ OT.Timer = class {
     this.q("[data-to-today]").addEventListener("click", () => menu.open("today"));
     this.q("[data-tnow]").addEventListener("click", (e) => this.taskAct(e));
 
-    // 集中中の1行（右上の時計の下）と、さわると出る時計（右下）
-    this.line = OT.el("button", "fline ui", clock.el);
-    this.line.type = "button";
-    this.line.innerHTML = `<svg class="fl-ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><circle class="fg" cx="10" cy="10" r="8" stroke-dasharray="50.27"/></svg><b class="fl-time"></b><span class="fl-task"></span>`;
-    this.line.addEventListener("click", () => ui.big(true));
+    // 集中のあいだの右上の時計（輪が主役。横に、いまの時刻・タスク・次の区切り・一時停止）
     this.bigEl = OT.el("div", "fbig ui", menu.root);
     this.bigEl.innerHTML = `
       <div class="fb-dial">
         <svg class="fb-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="fb-bg" cx="50" cy="50" r="${BR}"/><circle class="fb-fg" cx="50" cy="50" r="${BR}" stroke-dasharray="${BLEN.toFixed(2)}"/><circle class="fb-head" r="2.8"/></svg>
-        <button type="button" class="fb-in" aria-label="タイマーを開く"><span class="fb-phase"><span class="fb-ic"></span><span class="fb-ph"></span></span><b class="fb-time"></b></button>
+        <button type="button" class="fb-in" aria-label="タイマーを開く"><span class="fb-phase"><span class="fb-ic"></span><span class="fb-ph"></span></span><small class="fb-left">のこり</small><b class="fb-time"></b></button>
       </div>
       <div class="fb-side">
+        <span class="fb-now"><b class="fb-clock"></b><span class="fb-date"></span></span>
         <span class="fb-task">${OT.icon("note")}<span></span></span>
         <span class="fb-next"><span class="fb-nic"></span><span class="fb-nt"></span></span>
         <button type="button" class="fb-go"></button>
       </div>`;
     this.b = (s) => this.bigEl.querySelector(s);
+    clock.add(this.b(".fb-clock"), this.b(".fb-date")); // いまの時刻は小さく（のこり時間と見まちがえないように）
     this.b(".fb-in").addEventListener("click", () => menu.open("timer"));
     this.b(".fb-go").addEventListener("click", () => { if (pomo.run && pomo.run.left != null) pomo.resume(); else pomo.pause(); });
 
@@ -101,15 +100,10 @@ OT.Timer = class {
     const name = paused ? "一時停止" : PH[phase][1]; // 「集中中」はおかしい → 集中・休憩・長い休憩（12/10 22:05）
     const nextL = phase === "focus" ? "次の休憩" : "次の集中";
     const nextA = !r ? `${p.cfg[phase]}<small>分後</small>` : paused ? "<small>止めています</small>" : `${OT.hm(new Date(r.end).getHours() * 60 + new Date(r.end).getMinutes())}<small>ごろ</small>`;
-    // 集中の1行と大きい時計
+    // 右上の輪の時計
     if (r) {
-      this.line.classList.toggle("is-paused", paused);
-      this.line.classList.toggle("is-break", phase !== "focus");
-      this.line.querySelector(".fg").style.strokeDashoffset = (50.27 * (1 - frac)).toFixed(2);
-      txt(this.line.querySelector(".fl-time"), p.text());
-      txt(this.line.querySelector(".fl-task"), phase === "focus" ? (t ? t.name : "") : PH[phase][1]);
-      this.line.setAttribute("aria-label", `${name} のこり ${p.text()}${t && phase === "focus" ? `、${t.name}` : ""}。時計を出す`);
       if (this.ui.isBig) {
+        this.b(".fb-in").setAttribute("aria-label", `${name} のこり ${p.text()}。タイマーを開く`);
         put(this.b(".fb-ic"), phase, OT.icon(PH[phase][0]));
         txt(this.b(".fb-ph"), name);
         txt(this.b(".fb-time"), p.text());

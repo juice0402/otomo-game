@@ -1,7 +1,7 @@
 # Safari と同じエンジン（WebKit）で開いて、とまっていないかを見る（ゲームには入らない）
 # iPad・iPhone・App Store のアプリは WebKit。Chrome では出ないエラー（読む順番のちがいなど）を見つける（12/7：部屋と人が出なかった件）
 # 入れるもの（はじめの1回）: apt-get install -y gir1.2-webkit2-4.1 python3-gi python3-gi-cairo
-# 使い方: xvfb-run -a /usr/bin/python3.12 tools/check/check_webkit.py [?char=ch02] [写真.png]
+# 使い方: [OTOMO_WK_SIZE=956x440] xvfb-run -a /usr/bin/python3.12 tools/check/check_webkit.py [?char=ch02] [写真.png]
 #   出す：コンソールのエラー・舞台が出たか（painted）・焼けていない層・写真
 import sys, threading, http.server, functools, os
 import gi
@@ -15,7 +15,8 @@ http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
-win = Gtk.OffscreenWindow(); win.set_default_size(1180, 820)  # iPad の横くらい
+W, H = map(int, os.environ.get("OTOMO_WK_SIZE", "1180x820").split("x"))  # 12/12 大きさを変えられるように（例 956x440＝iPhone 6.9インチの横・1376x1032＝iPad 13インチの横）
+win = Gtk.OffscreenWindow(); win.set_default_size(W, H)  # はじめは iPad の横くらい
 st = WebKit2.Settings(); st.set_enable_write_console_messages_to_stdout(True); st.set_enable_webgl(True)
 wv = WebKit2.WebView.new_with_settings(st)
 win.add(wv); win.show_all()

@@ -65,11 +65,12 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .ui{font-size:var(--f)}
 
 /* 右上の時計（ふだん・集中中）。板を開いているときは板の上の時計 */
-.clock{position:fixed;z-index:2;right:calc(max(calc(5*var(--vw)),20px) + var(--sar));top:calc(1.2em + var(--sat));display:flex;flex-direction:column;align-items:flex-end;gap:.8em;pointer-events:none;text-shadow:var(--sh);transition:opacity .35s}
+.clock{position:fixed;z-index:2;isolation:isolate;right:calc(max(calc(5*var(--vw)),20px) + var(--sar));top:calc(1.2em + var(--sat));display:flex;flex-direction:column;align-items:flex-end;gap:.8em;pointer-events:none;text-shadow:var(--sh);transition:opacity .35s}
 .clock-row{display:flex;align-items:center;gap:.9em}
+.clock::before{content:"";position:absolute;inset:-1em -1.4em;z-index:-1;background:radial-gradient(ellipse closest-side at 50% 50%,rgba(var(--glass),.4),rgba(var(--glass),.25) 60%,rgba(var(--glass),0) 100%);pointer-events:none} /* 明るい窓の上でも字が読めるように、うすい地（12/12・ふちは 0 まで消す＝四角いへりを出さない） */
 .clock-time{font-family:var(--num);font-weight:400;font-size:2.5em;line-height:1;letter-spacing:.02em;white-space:nowrap}
 .clock-bar{width:1px;height:1.5em;background:rgba(251,244,234,.55)}
-.clock-date{font-size:.95em;letter-spacing:.08em;white-space:nowrap}
+.clock-date{font-size:1em;letter-spacing:.08em;white-space:nowrap;text-shadow:var(--sh),0 0 .6em rgba(26,16,10,.55)} /* 12/12【ios】：明るい窓の上で日付がうすかった */
 .away-note{display:none}
 .ui-open .clock,.ui-setup .clock,.ui-setup .ctag{opacity:0}
 
@@ -84,23 +85,13 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .say{bottom:calc(2.9 * var(--f) + var(--sab));max-width:min(calc(56*var(--vw)),560px);transition:left .45s var(--ease)} /* 左下の札の上（12/10 総デバッグ：字幕が札に重なった） */
 .ui-open .say{left:calc((100 * var(--vw) - var(--menu)) / 2);max-width:calc(100 * var(--vw) - var(--menu) - 32px)}
 
-/* 集中中の1行（右上の時計の下） */
-.fline{pointer-events:auto;display:flex;align-items:center;gap:.55em;max-width:min(calc(42*var(--vw)),24em);padding:.4em 1em .4em .5em;border-radius:999px;border:1px solid var(--edge2);background:rgba(var(--glass),.55);color:inherit;font:inherit;font-size:.95em;letter-spacing:.06em;text-shadow:none;cursor:pointer;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .5s,transform .5s var(--ease),visibility 0s .5s}
-.ui-run:not(.ui-big):not(.ui-open) .fline{opacity:1;visibility:visible;transform:none;transition:opacity .5s,transform .5s var(--ease),visibility 0s}
-.fl-ring{width:1.25em;height:1.25em;flex:none;transform:rotate(-90deg)}
-.fl-ring circle{fill:none;stroke-width:2.4}
-.fl-ring circle:first-child{stroke:rgba(251,244,234,.24)}
-.fl-ring .fg{stroke:var(--accent);stroke-linecap:round}
-.fl-time{font-family:var(--num);font-weight:400;white-space:nowrap}
-.fline.is-paused .fl-time{opacity:.55}
-.fl-task{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:.65em;border-left:1px solid rgba(251,244,234,.3)}
-.fl-task:empty{display:none}
 
 /* 集中中に1行をさわると出る時計（2枚目のイメージを小さく・12/10 22:05 しょーくん「キャラクターに被るのはなんとかして・右下に小さく」）
    右下に、輪の時計（7em）と、作業・次の休憩・一時停止。地の色はうすい影だけ。15 秒さわらないと1行にもどる（src/ui.js） */
-.fbig{position:fixed;z-index:2;right:calc(max(calc(4*var(--vw)),16px) + var(--sar));bottom:calc(1em + var(--sab));display:flex;align-items:center;gap:1em;padding:.8em 1em .8em .8em;border-radius:5em 1.4em 1.4em 5em;background:radial-gradient(ellipse 70% 80% at 40% 50%,rgba(var(--glass),.55),rgba(var(--glass),0) 100%);text-shadow:var(--sh);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .45s,transform .45s var(--ease),visibility 0s .45s}
+.fbig{position:fixed;z-index:2;right:calc(max(calc(4*var(--vw)),16px) + var(--sar));top:calc(.7em + var(--sat));display:flex;flex-direction:row-reverse;align-items:center;gap:.9em;padding:.8em .8em .8em 2em;border-radius:1.4em 5em 5em 1.4em;background:radial-gradient(ellipse closest-side at 50% 50%,rgba(var(--glass),.6),rgba(var(--glass),.42) 55%,rgba(var(--glass),0) 100%);text-shadow:var(--sh);opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .45s,transform .45s var(--ease),visibility 0s .45s} /* 12/12 しょーくん「集中の時計は一種類・右上に」：ふだんの時計のかわりに右上（輪が右・横に小さく字） */
+.ui-big .clock{opacity:0}
 .ui-big .fbig{opacity:1;visibility:visible;transform:none;transition:opacity .45s,transform .45s var(--ease),visibility 0s}
-.fb-dial{position:relative;flex:none;width:7em;height:7em}
+.fb-dial{position:relative;flex:none;width:6.6em;height:6.6em}
 .fb-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible;pointer-events:none}
 .fb-ring circle{fill:none}
 .fb-bg{stroke:rgba(251,244,234,.2);stroke-width:1.3}
@@ -110,9 +101,13 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .fb-phase{display:flex;align-items:center;gap:.3em;font-size:max(10px,.72em);letter-spacing:.14em;white-space:nowrap}
 .fb-ic{display:flex;color:var(--accent)}
 .fb-ic .ic{width:1em;height:1em}
+.fb-left{font-size:max(10px,.62em);letter-spacing:.2em;opacity:.8;line-height:1.2} /* 「のこり」：いまの時刻と見まちがえないように（12/12【ios】） */
 .fb-time{font-family:var(--num);font-weight:400;font-size:1.85em;line-height:1;letter-spacing:.01em}
 .fbig.is-paused .fb-time{opacity:.55}
-.fb-side{display:flex;flex-direction:column;align-items:flex-start;gap:.35em;min-width:0;max-width:12em;font-size:max(11.5px,.9em);letter-spacing:.06em}
+.fb-side{display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:.35em;min-width:0;max-width:12em;font-size:max(11.5px,.9em);letter-spacing:.06em}
+.fb-now{display:flex;align-items:baseline;gap:.5em;white-space:nowrap;opacity:.9}
+.fb-clock{font-family:var(--num);font-weight:400;font-size:1.15em;letter-spacing:.02em}
+.fb-date{font-size:.9em;letter-spacing:.06em}
 .fb-task,.fb-next{display:flex;align-items:center;gap:.4em;max-width:100%;white-space:nowrap}
 .fb-task[hidden]{display:none}
 .fb-task>span,.fb-nt{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -121,7 +116,6 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .fb-next b small{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:max(10px,.85em);color:#fbf4ea}
 .fb-go{display:grid;place-items:center;width:2.5em;height:2.5em;margin-top:.15em;padding:0;border-radius:50%;border:1px solid rgba(251,244,234,.55);background:rgba(251,244,234,.12);color:inherit;font-size:1em;cursor:pointer;transition:transform .2s var(--ease)}
 .fb-go:active{transform:scale(.94)}
-.ui-big .say{left:calc((100 * var(--vw) - 22 * var(--f)) / 2);max-width:calc(100 * var(--vw) - 24 * var(--f))} /* 字幕の em は --f ではない（12/10 総デバッグ：縦持ちの iPad で右下の時計に重なった） */
 
 /* 板（1枚目のイメージ）：右に1枚と、右はしの縦のメニュー。左のはしは部屋にとける */
 .menu{position:fixed;z-index:4;top:0;right:0;bottom:0;width:calc(var(--menu) + var(--sar));display:flex;color:#fbf4ea;line-height:1.5;letter-spacing:.04em;animation:menu-in .5s var(--ease) both}
@@ -376,7 +370,7 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
   .menu,.is-rising>*,.is-new,.with-time .add-time,.todo-acts,.splash .logo,.pop,.setup-card{animation:fade .2s both!important;animation-delay:0s!important}
   .menu.is-closing,.is-leaving{animation:fade-out .12s both!important}
   .splash .logo-steam,.is-paused .ring-time,.todo-add.is-empty{animation:none}
-  .fline,.fbig,.say,.clock{transition:none}
+  .fbig,.say,.clock{transition:none}
   .fbig{transform:none}
 }
 @keyframes fade{from{opacity:0}}
@@ -1886,7 +1880,7 @@ OT.Blink = class {
   }
   schedule() {
     clearTimeout(this.timer);
-    if (document.hidden) return;
+    if (document.hidden || OT.SHOT) return; // ストアのスクショの場面は瞬きしない（12/12【ios】：目を閉じて写った）
     const wait = 2000 + Math.random() * 4000;
     this.timer = setTimeout(() => {
       this.once(() => {
@@ -1952,7 +1946,7 @@ OT.Face = class {
     this.now = this.has(mood) ? mood : "look";
   }
   look(ms = 4200, mood) {
-    if (!this.parts.lookEyes) return;
+    if (!this.parts.lookEyes || OT.SHOT) return; // ストアのスクショの場面は表情を変えない（毎回同じ顔・12/12【ios】）
     this.begin(mood || this.pick());
     const P = OT.pose; // しぐさ（src/pose.js・12/7）：見るとき少し顔を上げる・照れたら少しうつむく・笑うと肩がはずむ
     if (P) P.look();
@@ -1964,6 +1958,7 @@ OT.Face = class {
     this.later(() => this.back(), ms);
   }
   talk(ms = 1800, mood) {
+    if (OT.SHOT) return;
     if (!this.parts.talkMouth) return this.look(undefined, mood);
     this.look(ms + 1600, mood);
     const m = this.now === "shy" ? "shy" : this.now;
@@ -4510,9 +4505,7 @@ OT.UI = class {
       if (e.composedPath().some((n) => n.matches && n.matches(UI_SEL))) return;
       this.tap();
     });
-    root.addEventListener("pointerdown", (e) => { if (this.isBig && e.target.closest(".fbig")) this.arm(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.isBig) this.big(false); });
-    menu.hooks.push((how) => { if (how === "open") this.big(false); if (how !== "close") this.renderStatus(); this.state(); });
+    menu.hooks.push((how) => { if (how !== "close") this.renderStatus(); this.state(); });
     presence.hooks.push(() => { this.renderStatus(); return 0; });
     clock.hooks.push(() => { this.renderStatus(); this.renderSky(); });
     if (OT.world) OT.world.hooks.push(() => this.renderSky());
@@ -4520,20 +4513,12 @@ OT.UI = class {
   }
   tap() {
     if (this.menu.isOpen) return this.menu.close();
-    if (this.pomo.run) return this.big(!this.isBig);
     this.menu.open();
   }
-  big(on) {
-    const want = !!on && !!this.pomo.run && !this.menu.isOpen;
-    clearTimeout(this.bigTm);
-    if (want !== this.isBig) { this.isBig = want; this.root.classList.toggle("ui-big", want); if (want && this.timer) this.timer.render(); }
-    if (want) this.arm();
-  }
-  arm() { clearTimeout(this.bigTm); this.bigTm = setTimeout(() => this.big(false), 15000); }
   state() {
-    const run = !!this.pomo.run;
+    const run = !!this.pomo.run, show = run && !this.menu.isOpen;
     this.root.classList.toggle("ui-run", run);
-    if (!run && this.isBig) this.big(false);
+    if (show !== this.isBig) { this.isBig = show; this.root.classList.toggle("ui-big", show); if (show && this.timer) this.timer.render(); }
   }
   status() {
     const P = this.presence, s = P.cur || P.life.now(), name = P.cfg.name || "";
@@ -4569,7 +4554,7 @@ OT.UI = class {
 
 // ---- src/ui-timer.js
 const RR = 94, RLEN = 2 * Math.PI * RR; // 板の輪
-const BR = 45, BLEN = 2 * Math.PI * BR; // 右下の時計の輪（viewBox 100）
+const BR = 45, BLEN = 2 * Math.PI * BR; // 右上の輪の時計（viewBox 100）
 const put = (el, key, html) => { if (el.dataset.k !== key) { el.dataset.k = key; el.innerHTML = html; } }; // 変わったときだけ中身を入れかえる
 const txt = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 const PH = { focus: ["leaf", "集中"], short: ["cup", "休憩"], long: ["sofa", "長い休憩"] };
@@ -4610,22 +4595,20 @@ OT.Timer = class {
     this.q("[data-to-today]").addEventListener("click", () => menu.open("today"));
     this.q("[data-tnow]").addEventListener("click", (e) => this.taskAct(e));
 
-    this.line = OT.el("button", "fline ui", clock.el);
-    this.line.type = "button";
-    this.line.innerHTML = `<svg class="fl-ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><circle class="fg" cx="10" cy="10" r="8" stroke-dasharray="50.27"/></svg><b class="fl-time"></b><span class="fl-task"></span>`;
-    this.line.addEventListener("click", () => ui.big(true));
     this.bigEl = OT.el("div", "fbig ui", menu.root);
     this.bigEl.innerHTML = `
       <div class="fb-dial">
         <svg class="fb-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="fb-bg" cx="50" cy="50" r="${BR}"/><circle class="fb-fg" cx="50" cy="50" r="${BR}" stroke-dasharray="${BLEN.toFixed(2)}"/><circle class="fb-head" r="2.8"/></svg>
-        <button type="button" class="fb-in" aria-label="タイマーを開く"><span class="fb-phase"><span class="fb-ic"></span><span class="fb-ph"></span></span><b class="fb-time"></b></button>
+        <button type="button" class="fb-in" aria-label="タイマーを開く"><span class="fb-phase"><span class="fb-ic"></span><span class="fb-ph"></span></span><small class="fb-left">のこり</small><b class="fb-time"></b></button>
       </div>
       <div class="fb-side">
+        <span class="fb-now"><b class="fb-clock"></b><span class="fb-date"></span></span>
         <span class="fb-task">${OT.icon("note")}<span></span></span>
         <span class="fb-next"><span class="fb-nic"></span><span class="fb-nt"></span></span>
         <button type="button" class="fb-go"></button>
       </div>`;
     this.b = (s) => this.bigEl.querySelector(s);
+    clock.add(this.b(".fb-clock"), this.b(".fb-date")); // いまの時刻は小さく（のこり時間と見まちがえないように）
     this.b(".fb-in").addEventListener("click", () => menu.open("timer"));
     this.b(".fb-go").addEventListener("click", () => { if (pomo.run && pomo.run.left != null) pomo.resume(); else pomo.pause(); });
 
@@ -4664,13 +4647,8 @@ OT.Timer = class {
     const nextL = phase === "focus" ? "次の休憩" : "次の集中";
     const nextA = !r ? `${p.cfg[phase]}<small>分後</small>` : paused ? "<small>止めています</small>" : `${OT.hm(new Date(r.end).getHours() * 60 + new Date(r.end).getMinutes())}<small>ごろ</small>`;
     if (r) {
-      this.line.classList.toggle("is-paused", paused);
-      this.line.classList.toggle("is-break", phase !== "focus");
-      this.line.querySelector(".fg").style.strokeDashoffset = (50.27 * (1 - frac)).toFixed(2);
-      txt(this.line.querySelector(".fl-time"), p.text());
-      txt(this.line.querySelector(".fl-task"), phase === "focus" ? (t ? t.name : "") : PH[phase][1]);
-      this.line.setAttribute("aria-label", `${name} のこり ${p.text()}${t && phase === "focus" ? `、${t.name}` : ""}。時計を出す`);
       if (this.ui.isBig) {
+        this.b(".fb-in").setAttribute("aria-label", `${name} のこり ${p.text()}。タイマーを開く`);
         put(this.b(".fb-ic"), phase, OT.icon(PH[phase][0]));
         txt(this.b(".fb-ph"), name);
         txt(this.b(".fb-time"), p.text());
@@ -5160,7 +5138,7 @@ OT.setup = (root, cfg, done) => {
 // ---- src/shot.js
 OT.SHOTS = {
   desk: { char: "ch01", at: "2026-10-20T15:10:00", season: "autumn", weather: "clear", say: "そっちは順調？ むりしてない？" },
-  focus: { char: "ch03", at: "2026-12-15T16:20:00", season: "winter", weather: "clear", run: [18, 24], big: true },
+  focus: { char: "ch03", at: "2026-12-15T16:20:00", season: "winter", weather: "clear", run: [18, 24] },
   timer: { char: "ch02", at: "2026-11-12T19:10:00", season: "autumn", weather: "rain", run: [12, 8], open: "timer" },
   today: { char: "ch01", at: "2026-04-08T08:40:00", season: "spring", weather: "clear", open: "today",
     tasks: [["英単語を30こ", "", true], ["資料の見なおし", "10:00"], ["メールの返信", "13:30"], ["夜ごはんの買い物", "18:00"]] },
@@ -5194,7 +5172,6 @@ OT.shotRun = () => {
     }
     setTimeout(() => {
       if (S.open) D.menu.open(S.open);
-      if (S.big) D.ui.big(true);
       if (S.say) D.talk.show(S.say, 60000);
     }, S.run ? 1200 : 0); // 始めたら 0.9 秒で板が閉じるので、そのあとに
   }, OT.SHOT_WAIT));

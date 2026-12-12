@@ -1,7 +1,8 @@
 // 画面のようす（12/10 UI の刷新・しょーくんの2枚のイメージ）
 // ・ふだん：右上の時計と日付・左下のキャラの札（●・名前・いまのこと）だけ。部屋をさわると板（src/ui-panel.js）
 //   12/10 夜 しょーくん「画面左下の顔アイコンはいらない！」→ 顔の丸い絵はなくした
-// ・集中中（ポモドーロが動いている）：右上の時計の下に1行 → さわると大きい時計（src/ui-timer.js）。大きい時計は 15 秒さわらないと1行にもどる
+// ・集中中（ポモドーロが動いている）：右上は、ふだんの時計のかわりに輪の時計（src/ui-timer.js）。ずっと出す・部屋をさわると板
+//   12/12 しょーくん「集中のときの時計も一種類でいい・右下の丸の時計を右上に」→ 1行と右下の時計はなくした。isBig＝輪の時計を出しているか（ui-big）
 // ・色はキャラごと（scene の ui：accent＝線と字・deep＝えらんだ所のぬり・glass＝板の地の色）
 const SHORT = { work: "作業中", read: "読書中", draw: "お絵かき中", code: "開発中", tea: "ひと息中", rest: "ひと休み中" };
 
@@ -16,16 +17,14 @@ OT.UI = class {
     // 左下のキャラの札
     this.tag = OT.el("div", "ctag ui", root);
     this.tag.innerHTML = `<span class="ct-dot" aria-hidden="true"></span><span class="ct-text"><b class="ct-name"></b><span class="ct-sep" aria-hidden="true">•</span><span class="ct-now"></span></span>`;
-    // 部屋をさわる：ふだん＝板・集中中＝大きい時計の出し入れ・板を開いているとき＝閉じる
+    // 部屋をさわる：板を開く（集中中も）・板を開いているとき＝閉じる
     // 押したボタンの中身を書きかえると（一時停止 → つづけるの印）、押した所が外れて部屋をさわったことになる → 押したときの道すじ（composedPath）で見る
     const UI_SEL = "button,a,input,select,label,textarea,.menu,.pop,.setup,.say";
     root.addEventListener("click", (e) => {
       if (e.composedPath().some((n) => n.matches && n.matches(UI_SEL))) return;
       this.tap();
     });
-    root.addEventListener("pointerdown", (e) => { if (this.isBig && e.target.closest(".fbig")) this.arm(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.isBig) this.big(false); });
-    menu.hooks.push((how) => { if (how === "open") this.big(false); if (how !== "close") this.renderStatus(); this.state(); });
+    menu.hooks.push((how) => { if (how !== "close") this.renderStatus(); this.state(); });
     presence.hooks.push(() => { this.renderStatus(); return 0; });
     clock.hooks.push(() => { this.renderStatus(); this.renderSky(); });
     if (OT.world) OT.world.hooks.push(() => this.renderSky());
@@ -33,21 +32,13 @@ OT.UI = class {
   }
   tap() {
     if (this.menu.isOpen) return this.menu.close();
-    if (this.pomo.run) return this.big(!this.isBig);
     this.menu.open();
   }
-  big(on) {
-    const want = !!on && !!this.pomo.run && !this.menu.isOpen;
-    clearTimeout(this.bigTm);
-    if (want !== this.isBig) { this.isBig = want; this.root.classList.toggle("ui-big", want); if (want && this.timer) this.timer.render(); }
-    if (want) this.arm();
-  }
-  arm() { clearTimeout(this.bigTm); this.bigTm = setTimeout(() => this.big(false), 15000); }
-  // ポモドーロが動いているか（集中の1行を出す）
+  // ポモドーロが動いているか：動いていて板が閉じているあいだ、右上に輪の時計（ui-big）
   state() {
-    const run = !!this.pomo.run;
+    const run = !!this.pomo.run, show = run && !this.menu.isOpen;
     this.root.classList.toggle("ui-run", run);
-    if (!run && this.isBig) this.big(false);
+    if (show !== this.isBig) { this.isBig = show; this.root.classList.toggle("ui-big", show); if (show && this.timer) this.timer.render(); }
   }
   // いまのキャラ：札（左下）
   status() {

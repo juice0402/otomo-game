@@ -58,7 +58,7 @@ OT.Face = class {
     this.now = this.has(mood) ? mood : "look";
   }
   look(ms = 4200, mood) {
-    if (!this.parts.lookEyes) return;
+    if (!this.parts.lookEyes || OT.SHOT) return; // ストアのスクショの場面は表情を変えない（毎回同じ顔・12/12【ios】）
     this.begin(mood || this.pick());
     const P = OT.pose; // しぐさ（src/pose.js・12/7）：見るとき少し顔を上げる・照れたら少しうつむく・笑うと肩がはずむ
     if (P) P.look();
@@ -70,6 +70,7 @@ OT.Face = class {
     this.later(() => this.back(), ms);
   }
   talk(ms = 1800, mood) {
+    if (OT.SHOT) return;
     if (!this.parts.talkMouth) return this.look(undefined, mood);
     this.look(ms + 1600, mood);
     const m = this.now === "shy" ? "shy" : this.now;

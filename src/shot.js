@@ -4,7 +4,7 @@
 // 字幕は台本の行をそのまま写す（作った文は出さない）
 OT.SHOTS = {
   desk: { char: "ch01", at: "2026-10-20T15:10:00", season: "autumn", weather: "clear", say: "そっちは順調？ むりしてない？" },
-  focus: { char: "ch03", at: "2026-12-15T16:20:00", season: "winter", weather: "clear", run: [18, 24], big: true },
+  focus: { char: "ch03", at: "2026-12-15T16:20:00", season: "winter", weather: "clear", run: [18, 24] },
   timer: { char: "ch02", at: "2026-11-12T19:10:00", season: "autumn", weather: "rain", run: [12, 8], open: "timer" },
   today: { char: "ch01", at: "2026-04-08T08:40:00", season: "spring", weather: "clear", open: "today",
     tasks: [["英単語を30こ", "", true], ["資料の見なおし", "10:00"], ["メールの返信", "13:30"], ["夜ごはんの買い物", "18:00"]] },
@@ -38,7 +38,6 @@ OT.shotRun = () => {
     }
     setTimeout(() => {
       if (S.open) D.menu.open(S.open);
-      if (S.big) D.ui.big(true);
       if (S.say) D.talk.show(S.say, 60000);
     }, S.run ? 1200 : 0); // 始めたら 0.9 秒で板が閉じるので、そのあとに
   }, OT.SHOT_WAIT));

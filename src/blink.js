@@ -36,7 +36,7 @@ OT.Blink = class {
   }
   schedule() {
     clearTimeout(this.timer);
-    if (document.hidden) return;
+    if (document.hidden || OT.SHOT) return; // ストアのスクショの場面は瞬きしない（12/12【ios】：目を閉じて写った）
     const wait = 2000 + Math.random() * 4000;
     this.timer = setTimeout(() => {
       this.once(() => {

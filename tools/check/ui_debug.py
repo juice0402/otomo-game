@@ -72,12 +72,11 @@ OVER = """() => {
     const r = el.getBoundingClientRect();
     if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push('画面の外 ' + el.className + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round));
   }
-  // 重なり：右下の時計と左下の札と字幕
+  // 重なり：右上の輪の時計（12/12 右下から移した）と左下の札と字幕
   const R = (s) => { const e = document.querySelector(s); return e && vis(e) && getComputedStyle(e).opacity !== '0' ? e.getBoundingClientRect() : null; };
   const hit = (a, b) => a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-  if (hit(R('.fbig'), R('.ctag'))) out.push('右下の時計と左下の札が重なる');
-  if (hit(R('.fbig'), R('.say:not([hidden]) .say-text'))) out.push('右下の時計と字幕が重なる');
-  if (hit(R('.fline'), R('.ctag'))) out.push('1行と札が重なる');
+  if (hit(R('.fbig'), R('.ctag'))) out.push('輪の時計と左下の札が重なる');
+  if (hit(R('.fbig'), R('.say:not([hidden]) .say-text'))) out.push('輪の時計と字幕が重なる');
   return out;
 }"""
 
@@ -233,7 +232,7 @@ async def layout(b, sizes=SIZES, chars=("ch01", "ch02", "ch03")):
                 await p.evaluate("() => OT.debug.menu.pop(null)")
             await p.evaluate("() => { OT.pomo.begin('focus'); OT.debug.menu.close(); }"); await p.wait_for_timeout(600); await chk("集中の1行")
             await p.evaluate("() => { const t = document.querySelector('.say-text'); t.textContent = 'おつかれさま。少し、お茶にしませんか？'; t.parentNode.hidden = false; t.parentNode.style.opacity = '1'; OT.debug.ui.big(true); }"); await chk("右下の時計＋字幕")
-            await p.evaluate("() => { OT.pomo.pause(); OT.debug.ui.big(true); }"); await chk("一時停止")
+            await p.evaluate("() => { OT.pomo.pause(); }"); await chk("一時停止")
             await p.evaluate("() => { OT.pomo.skip(); OT.pomo.resume(); OT.debug.menu.open('timer'); }"); await chk("休憩の板")
             for e in errs: bad(f"表示 {w}x{h} {ch}", "エラー " + e[:200])
             await c.close()
@@ -256,7 +255,7 @@ async def perf(b):
         await busy("ふだん")
         await p.evaluate("() => OT.debug.menu.open('timer')"); await p.wait_for_timeout(800); await busy("板（タイマー）")
         await p.evaluate("() => { OT.pomo.begin('focus'); OT.debug.menu.close(); }"); await p.wait_for_timeout(800); await busy("集中の1行")
-        await p.evaluate("() => OT.debug.ui.big(true)"); await busy("右下の時計", 8)
+        await busy("輪の時計", 8)
         # 開け閉め 60 回のあとのメモリ
         for i in range(60): await p.evaluate(f"() => OT.debug.menu.open(['timer','today','life','set'][{i} % 4])"); await p.evaluate("() => OT.debug.menu.close()")
         await p.wait_for_timeout(1500)
