@@ -1,10 +1,10 @@
-// BGM：層を重ねるコードの曲を鳴らす（楽譜と波は src/bgm-score.js・1小節ずつの予約は src/bgm-play.js・部品は audio/bgm/・出どころは docs/sounds.md）
-// 層：土台の和音（ループ）・ゆれる伴奏・主旋律（カード）・きらめき・リズム（ループ・設定「リズム」・はじめはオフ）・休憩の音（ループ）
+// BGM：層を重ねるコードの曲を鳴らす（集中の楽譜と波は src/bgm-score.js・ふだんの3曲は src/bgm-pieces.js・1曲ぶんの予約は src/bgm-play.js の OT.BgmDeck・部品は audio/bgm/・出どころは docs/sounds.md）
+// 曲（12/12）：ポモドーロ中（休憩もふくむ）＝集中の曲／それ以外＝ふだんの曲（朝・昼・夜）。どれを鳴らすかは pieceAt
+// ・曲が変わるときは、いまの曲の予約の終わり（見えるときは4秒先まで・裏では80秒先まで）から 6 秒でまぜる（2つの OT.BgmDeck）
 // ・Web Audio で先に予約する：見えるときは 4 秒先まで（1 秒ごと）・裏では 80 秒先まで（裏のタイマーは1分に1回まで遅れるため）。requestAnimationFrame は使わない
 // ・自分の AudioContext（latencyHint: playback）。src/sound.js の環境音・生活音は裏で止めるが、BGM は設定「裏でも BGM を鳴らす」（はじめはオン）なら止めない
-// ・場面（ポモドーロの波・休憩・ふだんの波）は小節ごとに、その小節の時刻で決める（先読みしても区切りがずれない）。変わるときはゆっくり
-// ・昼＝ピアノとチェレスタ・夜＝エレピとビブラフォン。夜の濃さ（src/daylight.js の at().night）でまぜる
-// ・部品は音のボタンで入れたときにはじめて読む（fetch → decodeAudioData。いる物から順に）
+// ・集中の曲：昼＝ピアノとチェレスタ・夜＝エレピとビブラフォン。夜の濃さ（src/daylight.js の at().night）でまぜる。リズムは設定「リズム」（はじめはオフ）
+// ・部品は音のボタンで入れたときにはじめて読む（fetch → decodeAudioData。いまの曲の物から順に）。使わない曲の部品は手ばなす（メモリ）
 const BGM_LAYERS = ["pad", "arp", "mel", "kira", "rhy", "brk"];
 const BGM_SETS = { day: { note: "piano", kira: "celesta", pad: "pad_day" }, night: { note: "ep", kira: "vibes", pad: "pad_night" } };
 const BGM_GAIN = 2.5; // 音量のつまみの2乗 × これ（つまみ 0.6 で、ためしのページのはじめより 4dB ほど小さい）
@@ -21,11 +21,13 @@ OT.Bgm = class {
     this.ctx = null;
     this.buf = {};
     this.loading = {};
-    this.loops = {};
+    this.deck = null; // いま鳴らしている曲（OT.BgmDeck）
+    this.fading = []; // 消えていく曲
     this.hidden = document.hidden;
     this.timer = 0;
     this.every = 0;
-    this.stat = { notes: 0, bars: 0, ahead: 0, card: 0 }; // 点検用（OT.debug.bgm.stat）
+    this.stat = { notes: 0, bars: 0, ahead: 0, card: 0, piece: "" }; // 点検用（OT.debug.bgm.stat）
+    this.force = null; // 点検用：曲を決める（OT.debug.bgm.force = "yoru" など・null で時刻どおり）
     sound.bgm = this; // 音のボタン・音量・見える／見えないは src/sound.js から来る
   }
   get want() { return !!(this.parts && OT.settings.sound && (!this.hidden || OT.settings.bgmBack)); }
@@ -38,11 +40,10 @@ OT.Bgm = class {
     if (this.ctx.state !== "running") this.ctx.resume().catch(() => {});
     this.volume();
     if (back) this.replan(); // 裏で先まで予約した分は、次の小節から作りなおす（もどってから変えた事がすぐ効く）
-    this.need();
     this.run();
   }
   setting() {
-    if (this.ctx) this.rhyG.gain.setTargetAtTime(OT.settings.bgmRhythm ? 1 : 0, this.ctx.currentTime, 1.2);
+    if (this.deck) this.deck.rhythm();
     this.sync(document.hidden);
   }
   boot() {
@@ -57,24 +58,6 @@ OT.Bgm = class {
     this.out.gain.value = 0;
     this.out.connect(comp);
     comp.connect(c.destination);
-    const lp = (hz) => { const f = c.createBiquadFilter(); f.frequency.value = hz; f.Q.value = 0.5; f.connect(this.out); return f; };
-    this.arpF = lp(3000);
-    this.melF = lp(3000); // 主旋律のこもり具合（カードごとに変える）
-    this.bus = {};
-    this.R = {};
-    for (const k of BGM_LAYERS) {
-      const g = (this.bus[k] = c.createGain());
-      g.gain.value = 0;
-      g.connect(k === "arp" ? this.arpF : k === "mel" ? this.melF : this.out);
-      this.R[k] = [];
-    }
-    this.padG = {};
-    this.padW = {};
-    for (const p of ["day", "night"]) { (this.padG[p] = c.createGain()).gain.value = 0; this.padG[p].connect(this.bus.pad); }
-    this.rhyG = c.createGain();
-    this.rhyG.gain.value = OT.settings.bgmRhythm ? 1 : 0;
-    this.rhyG.connect(this.bus.rhy);
-    Object.assign(this, { t0: null, key: null, P: null, melNext: 2, recent: [], fudanNext: 0, bars: [], nextBar: 0 });
     return true;
   }
   volume() {
@@ -96,14 +79,38 @@ OT.Bgm = class {
     const h = OT.nowHours() + (T - Date.now()) / 3.6e6, n = this.daylight.sunAt(h).night;
     return { day: Math.cos((n * Math.PI) / 2), night: Math.sin((n * Math.PI) / 2) };
   }
-  // いる部品を読む（いまの時間の楽器 → 休憩の音 → リズム）。読めなかったら1分あけて読みなおす
-  need() {
-    if (!this.ctx || Date.now() - (this.failAt || 0) < 60000) return;
-    const w = this.weights(Date.now()), list = [];
-    for (const p of ["day", "night"]) if (w[p] > 0.03) list.push(BGM_SETS[p].note, BGM_SETS[p].pad, BGM_SETS[p].kira);
-    list.push("break");
-    if (OT.settings.bgmRhythm) list.push("rhythm");
-    for (const n of list) {
+  // 時刻 T（ms）に鳴らす曲：ポモドーロ中（休憩・一時停止もふくむ）＝集中／夜の濃さ 0.5 から＝夜／10:30 まで＝朝／ほか＝昼
+  pieceAt(T) {
+    if (this.force) return this.force;
+    if (this.pomo && this.pomo.run) return "focus";
+    const h = OT.nowHours() + (T - Date.now()) / 3.6e6, hh = ((h % 24) + 24) % 24;
+    return this.daylight.sunAt(h).night >= 0.5 ? "yoru" : hh < 10.5 ? "asa" : "hiru";
+  }
+  // その曲の部品（読む順）
+  partsOf(id) {
+    if (id === "focus") {
+      const w = this.weights(Date.now()), l = [];
+      for (const p of ["day", "night"]) if (w[p] > 0.03) l.push(BGM_SETS[p].note, BGM_SETS[p].pad, BGM_SETS[p].kira);
+      l.push("break");
+      if (OT.settings.bgmRhythm) l.push("rhythm");
+      return l;
+    }
+    const S = OT.BGM_PIECES[id];
+    return [S.inst.arp, S.inst.mel, S.loops.pad, S.inst.kira, S.loops.rhy].filter(Boolean);
+  }
+  // 1音ずつの音がそろったか（そろうまでは前の曲のまま）
+  ready(id) {
+    if (id === "focus") return !!(this.buf.piano || this.buf.ep);
+    const S = OT.BGM_PIECES[id];
+    return !!(this.buf[S.inst.arp] && this.buf[S.inst.mel]);
+  }
+  // いる部品を読む（つぎの曲 → いまの曲）。使わない曲の部品は手ばなす。読めなかったら1分あけて読みなおす
+  need(want) {
+    const ids = [want, ...(this.deck ? [this.deck.id] : []), ...this.fading.map((d) => d.id)];
+    const keep = new Set(ids.flatMap((id) => this.partsOf(id)));
+    for (const n of Object.keys(this.buf)) if (!keep.has(n)) { delete this.buf[n]; this.loading[n] = false; }
+    if (Date.now() - (this.failAt || 0) < 60000) return;
+    for (const n of keep) {
       if (this.loading[n]) continue;
       this.loading[n] = true;
       this.chain = (this.chain || Promise.resolve()).then(() => this.load(n));
@@ -112,40 +119,23 @@ OT.Bgm = class {
   async load(name) {
     const P = this.parts, c = this.ctx;
     const get = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(url); return c.decodeAudioData(await r.arrayBuffer()); };
+    if (!this.loading[name]) return; // 待っているあいだに、いらなくなった
+    let b;
     try {
-      this.buf[name] = P.notes[name] ? await Promise.all(P.notes[name].files.map(get)) : await get(P.loops[name].file);
+      b = P.notes[name] ? await Promise.all(P.notes[name].files.map(get)) : await get(P.loops[name].file);
     } catch (e) {
       this.loading[name] = false;
       this.failAt = Date.now();
       console.warn("BGM の部品を読めませんでした", name);
       return;
     }
-    if (P.loops[name] && this.t0 != null) this.startLoop(name);
-    if (this.t0 == null && (name === "piano" || name === "ep")) this.start(); // 1音ずつの音がそろったら始める（ループは読めしだい入る）
-  }
-  start() {
-    this.t0 = this.ctx.currentTime + 0.3;
-    this.nextBar = 0;
-    for (const n of Object.keys(this.buf)) if (this.parts.loops[n]) this.startLoop(n);
-    this.run();
-  }
-  // ループ：前後に 0.5 秒つきのファイルを loopStart〜loopEnd でくり返す。和音の1周にそろえて途中から入り、3 秒で出てくる
-  startLoop(name) {
-    if (this.loops[name]) return;
-    const c = this.ctx, L = this.parts.loops[name], pad = this.parts.loopPad, s = c.createBufferSource(), g = c.createGain();
-    const when = Math.max(c.currentTime + 0.1, this.t0);
-    s.buffer = this.buf[name];
-    s.loop = true;
-    s.loopStart = pad;
-    s.loopEnd = pad + L.cycle;
-    g.gain.setValueAtTime(0, when);
-    g.gain.linearRampToValueAtTime(1, when + 3);
-    s.connect(g).connect(name === "pad_day" ? this.padG.day : name === "pad_night" ? this.padG.night : name === "rhythm" ? this.rhyG : this.bus.brk);
-    s.start(when, pad + ((((when - this.t0) % L.cycle) + L.cycle) % L.cycle));
-    this.loops[name] = s;
+    if (!this.loading[name]) return;
+    this.buf[name] = b;
+    if (P.loops[name] && this.deck) this.deck.startLoop(name);
+    this.tick();
   }
   run() {
-    if (this.t0 == null || !this.want) return;
+    if (!this.want) return;
     const every = this.hidden ? 5000 : 1000;
     if (this.every !== every) {
       clearInterval(this.timer);
@@ -156,16 +146,37 @@ OT.Bgm = class {
   }
   tick() {
     const c = this.ctx;
-    if (!c || c.state !== "running" || this.t0 == null) return;
-    const S = OT.BGM_SCORE, now = c.currentTime, ahead = this.hidden ? 80 : 4, w = this.weights(Date.now());
-    for (const p of ["day", "night"]) {
-      if (Math.abs((this.padW[p] ?? -1) - w[p]) > 0.004) { this.padG[p].gain.setTargetAtTime(w[p], now, 4); this.padW[p] = w[p]; }
+    if (!c || c.state !== "running") return;
+    const now = c.currentTime, ahead = this.hidden ? 80 : 4, want = this.pieceAt(Date.now());
+    this.need(want);
+    if (!this.deck) {
+      if (!this.ready(want)) return;
+      this.deck = new OT.BgmDeck(this, want, now + 0.3, 2.5);
+    } else if (want !== this.deck.id && this.ready(want)) this.swap(want);
+    this.deck.tick(now, ahead);
+    this.fading = this.fading.filter((d) => !d.gone(now));
+    this.stat.ahead = this.deck.end() - now;
+    this.stat.piece = this.deck.id;
+  }
+  // 曲を変える：いまの曲は予約の終わりから 6 秒で消し、つぎの曲をそこから入れる
+  swap(id) {
+    const d = this.deck, t = Math.max(d.end(), this.ctx.currentTime + 0.1);
+    d.fade(t, 6);
+    this.fading.push(d);
+    this.prev = d;
+    this.deck = new OT.BgmDeck(this, id, t, 6);
+  }
+  // 次の小節から先の予約を消して作りなおす。まだ始まっていない曲がわりは取りやめる（次の tick でまた決める）
+  replan() {
+    if (!this.ctx || !this.deck) return;
+    const now = this.ctx.currentTime, p = this.prev;
+    if (this.deck.t0 > now && p && this.fading.includes(p)) {
+      this.deck.dispose();
+      this.fading = this.fading.filter((d) => d !== p);
+      this.deck = p;
+      p.unfade(now);
     }
-    this.need();
-    const first = Math.ceil((now + 0.05 - this.t0) / S.BAR);
-    if (this.nextBar < first) this.nextBar = first; // 遅れた小節はとばす（まとめて鳴らさない）
-    while (this.t0 + this.nextBar * S.BAR < now + ahead) { this.plan(this.nextBar, this.t0 + this.nextBar * S.BAR); this.nextBar++; }
-    while (this.bars.length && this.bars[0].t < now - 30) this.bars.shift();
-    this.stat.ahead = this.t0 + this.nextBar * S.BAR - now;
+    this.prev = null;
+    this.deck.replan(now);
   }
 };

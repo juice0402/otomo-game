@@ -56,5 +56,5 @@ OT.BGM_SCORE = (() => {
     const len = pomo.len("focus"), m = ((len - (end - T)) / len) * 25;
     return (WAVE.find((w) => m < w[0]) || WAVE[WAVE.length - 1])[1];
   };
-  return { BPM, BEAT, BAR, CH, ARP, CARDS, KIRA, PH, fudan, wave };
+  return { BPM, BEAT, BAR, CH, ARP, CARDS, KIRA, PH, fudan, wave, oct: 0.15 }; // oct＝主旋律を1オクターブ下げる割合
 })();

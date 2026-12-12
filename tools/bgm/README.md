@@ -24,3 +24,14 @@ node tools/build.mjs
 - 楽譜と場面の音量は、ためしのページのまま。場面はポモドーロの25分の波（集中の長さに合わせてのばす）・休憩・ふだんの波。変わるときは 8〜12 秒でまぜる
 - 昼と夜の楽器は、夜の濃さでまぜる（夕方は両方が少しずつ）
 - 先読みは見えるとき 4 秒・裏では 80 秒（設定「裏でも BGM を鳴らす」）
+
+## ふだんの曲（朝・昼・夜・12/12）
+```
+# FluidSynth と FluidR3_GM（apt の fluidsynth・fluid-soundfont-gm）、pip の midiutil numpy scipy soundfile
+python3 -I tools/bgm/make_pieces.py --sf2 /usr/share/sounds/sf2/FluidR3_GM.sf2 --out audio/bgm
+node tools/build.mjs
+```
+- しょーくん「通常時の BGM 朝昼夜くらいは作りたい・差がわからない」→ ポモドーロ中は集中の曲（今まで）・ふだんは楽器から変えた3曲
+- 朝＝G・84 BPM（ナイロンギター・鉄琴・ストリングス・ベース・シェイカー）／昼＝F・76 BPM（ピアノの和音・ジャズギター・ベース・ゆるいドラム・はねる）／夜＝E♭・62 BPM（エレピ・ビブラフォン・パッド・コーラス・ベース）
+- 楽譜は `src/bgm-pieces.js`。ループの和音とベースはこの道具の `PIECES`（同じ並び）。1音は 3〜4 秒・ループは 8 小節（デコードしたあとのメモリをへらす）
+- 大きさは、録って集中の曲の +2〜3dB に（`vol`）。録り方：Playwright で `--autoplay-policy=no-user-gesture-required`・`OT.debug.bgm.force` で曲を決めて `b.out` を MediaRecorder へ
