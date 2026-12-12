@@ -25,6 +25,7 @@ OT.Board = class {
     this.q("[data-clock]").addEventListener("click", () => {
       const on = !form.classList.contains("with-time");
       form.classList.toggle("with-time", on);
+      if (on && OT.keySheet && OT.keySheet.want(time)) return; // 回しているスマホは入力の板で（src/keysheet.js）
       if (on) { time.focus(); try { time.showPicker && time.showPicker(); } catch (e) { /* 出せない端末はそのまま */ } }
       else time.value = "";
     });
