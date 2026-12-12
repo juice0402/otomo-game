@@ -3029,7 +3029,11 @@ OT.Sound = class {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     const c = (this.ctx = new AC());
-    c.onstatechange = () => { if (c.state === "running" && OT.settings.sound && !document.hidden) this.loops(); }; // 電話などで止まって戻ったとき（12/9 総点検）
+    c.onstatechange = () => {
+      if (c.state !== "running") return;
+      if (OT.settings.sound && !document.hidden) this.loops(); // 電話などで止まって戻ったとき（12/9 総点検）
+      else c.suspend().catch(() => {}); // 12/12 音の総点検：切ったあとに、前の「入れる」の resume が間に合ってしまった（すばやく入れる・切る）→ 部屋の空気の音が鳴りつづけた。止めなおす
+    };
     this.master = c.createGain();
     this.master.connect(c.destination);
     for (const k of ["bgm", "amb", "life"]) { this.bus[k] = c.createGain(); this.bus[k].connect(this.master); }
@@ -3054,8 +3058,8 @@ OT.Sound = class {
     if (this.bgm) this.bgm.sync(hidden);
     if (!this.ctx) { if (OT.settings.sound && !hidden) this.ensure(); if (!this.ctx) return; }
     const run = OT.settings.sound && !hidden;
-    if (run && this.ctx.state !== "running") this.ctx.resume().catch(() => {});
-    if (!run && this.ctx.state === "running") this.ctx.suspend().catch(() => {});
+    if (run) this.ctx.resume().catch(() => {}); // 12/12 いつも（止める途中に入れなおしたとき、止まったままにならないように）
+    if (!run && this.ctx.state !== "suspended") this.ctx.suspend().catch(() => {}); // resume を待っているあいだ・iOS の interrupted でも止める
     if (run) this.loops(); else this.quiet();
   }
   loops() {
@@ -3227,7 +3231,7 @@ Object.assign(OT.Sound.prototype, {
     }
     if (this.rainNode) this.rainNode.g.gain.setTargetAtTime(Math.max(0.0001, 0.09 * Math.pow(rain, 0.8)), c.currentTime, 1.2);
     if (this.on && rain > 0.05) this.later("rainTick", 120 + Math.random() * 600 / rain, () => this.rainTick());
-    this.later("weather", 60000, () => this.on && this.weather());
+    if (this.on) this.later("weather", 60000, () => this.on && this.weather()); // 12/12 音なし・裏のときは予約しない（予約が残ると、入れたときに雨粒の音が1分おくれた）
   },
   rainTick() {
     const W = OT.world, rain = W ? W.v.rain : 0;
@@ -3503,7 +3507,7 @@ OT.Bgm = class {
     if (!this.want) return this.pause();
     if (!this.ctx && !this.boot()) return;
     clearTimeout(this.sus);
-    if (this.ctx.state !== "running") this.ctx.resume().catch(() => {});
+    this.ctx.resume().catch(() => {}); // 12/12 いつも（切ったすぐあとに入れると、止める途中で resume しないまま止まった）
     this.volume();
     if (back) this.replan(); // 裏で先まで予約した分は、次の小節から作りなおす（もどってから変えた事がすぐ効く）
     this.run();
@@ -3518,6 +3522,7 @@ OT.Bgm = class {
     let c;
     try { c = new AC({ latencyHint: "playback" }); } catch (e) { c = new AC(); }
     this.ctx = c;
+    c.onstatechange = () => { if (c.state === "running" && !this.want) c.suspend().catch(() => {}); }; // 12/12 切ったあとに前の resume が間に合ったとき（sound.js と同じ）
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.02; comp.release.value = 0.3;
     this.out = c.createGain();
@@ -3535,9 +3540,10 @@ OT.Bgm = class {
     clearInterval(this.timer);
     this.timer = this.every = 0;
     const c = this.ctx;
-    if (!c || c.state !== "running") return;
-    this.out.gain.setTargetAtTime(0, c.currentTime, 0.1);
+    if (!c) return;
+    this.out.gain.setTargetAtTime(0, c.currentTime, 0.1); // 12/12 止まっていても（resume を待っているあいだ・iOS の interrupted）音量は 0 に
     clearTimeout(this.sus);
+    if (c.state !== "running") { c.suspend().catch(() => {}); return; }
     this.sus = setTimeout(() => { if (!this.want) c.suspend().catch(() => {}); }, 600);
   }
   weights(T) {
@@ -3607,7 +3613,7 @@ OT.Bgm = class {
   }
   tick() {
     const c = this.ctx;
-    if (!c || c.state !== "running") return;
+    if (!c || c.state !== "running" || !this.want) return; // 部品を読み終えたときにも来る（音を切ったあとなら何もしない）
     const now = c.currentTime, ahead = this.hidden ? 80 : 4, want = this.pieceAt(Date.now());
     this.need(want);
     if (!this.deck) {
@@ -3620,7 +3626,19 @@ OT.Bgm = class {
     this.stat.piece = this.deck.id;
   }
   swap(id) {
-    const d = this.deck, t = Math.max(d.end(), this.ctx.currentTime + 0.1);
+    const now = this.ctx.currentTime, d = this.deck, p = this.prev;
+    if (d.t0 > now) {
+      d.dispose();
+      if (p && p.id === id && this.fading.includes(p)) {
+        this.fading = this.fading.filter((x) => x !== p);
+        this.deck = p;
+        this.prev = null;
+        p.unfade(now);
+        p.replan(now);
+      } else this.deck = new OT.BgmDeck(this, id, d.t0, 6);
+      return;
+    }
+    const t = Math.max(d.end(), now + 0.1);
     d.fade(t, 6);
     this.fading.push(d);
     this.prev = d;
@@ -3652,6 +3670,7 @@ OT.BgmDeck = class {
     this.out.gain.setValueAtTime(0, c.currentTime);
     this.out.gain.setValueAtTime(0, t0);
     this.vol = this.S.vol || 1; // 曲ごとの大きさ（ふだんの曲は層が多いので集中の曲にそろえる）
+    this.fadeIn = fadeIn;
     this.out.gain.linearRampToValueAtTime(this.vol, t0 + fadeIn);
     this.out.connect(bgm.out);
     const lp = (hz) => { const f = c.createBiquadFilter(); f.frequency.value = hz; f.Q.value = 0.5; f.connect(this.out); return f; };
@@ -3710,15 +3729,16 @@ OT.BgmDeck = class {
     while (this.bars.length && this.bars[0].t < now - 30) this.bars.shift();
   }
   fade(t, sec) {
-    const g = this.out.gain;
+    const g = this.out.gain, v = t < this.t0 + this.fadeIn ? this.vol * Math.max(0, (t - this.t0) / this.fadeIn) : this.vol; // 入ってくる途中なら、その時の大きさから（12/12 総点検：いきなり大きくなった）
     g.cancelScheduledValues(t);
-    g.setValueAtTime(this.vol, t);
+    g.setValueAtTime(v, t);
     g.linearRampToValueAtTime(0, t + sec);
     this.endT = t + sec;
   }
   unfade(now) {
-    const g = this.out.gain;
+    const g = this.out.gain, v = g.value;
     g.cancelScheduledValues(now);
+    g.setValueAtTime(v, now);
     g.setTargetAtTime(this.vol, now, 0.3);
     this.endT = null;
   }
