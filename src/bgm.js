@@ -37,7 +37,7 @@ OT.Bgm = class {
     if (!this.want) return this.pause();
     if (!this.ctx && !this.boot()) return;
     clearTimeout(this.sus);
-    if (this.ctx.state !== "running") this.ctx.resume().catch(() => {});
+    this.ctx.resume().catch(() => {}); // 12/12 いつも（切ったすぐあとに入れると、止める途中で resume しないまま止まった）
     this.volume();
     if (back) this.replan(); // 裏で先まで予約した分は、次の小節から作りなおす（もどってから変えた事がすぐ効く）
     this.run();
@@ -52,6 +52,7 @@ OT.Bgm = class {
     let c;
     try { c = new AC({ latencyHint: "playback" }); } catch (e) { c = new AC(); }
     this.ctx = c;
+    c.onstatechange = () => { if (c.state === "running" && !this.want) c.suspend().catch(() => {}); }; // 12/12 切ったあとに前の resume が間に合ったとき（sound.js と同じ）
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.02; comp.release.value = 0.3;
     this.out = c.createGain();
@@ -69,9 +70,10 @@ OT.Bgm = class {
     clearInterval(this.timer);
     this.timer = this.every = 0;
     const c = this.ctx;
-    if (!c || c.state !== "running") return;
-    this.out.gain.setTargetAtTime(0, c.currentTime, 0.1);
+    if (!c) return;
+    this.out.gain.setTargetAtTime(0, c.currentTime, 0.1); // 12/12 止まっていても（resume を待っているあいだ・iOS の interrupted）音量は 0 に
     clearTimeout(this.sus);
+    if (c.state !== "running") { c.suspend().catch(() => {}); return; }
     this.sus = setTimeout(() => { if (!this.want) c.suspend().catch(() => {}); }, 600);
   }
   // 夜の濃さ → 昼と夜の楽器の重み（足して同じ大きさ）。T＝壁の時計の時刻（ms）
@@ -146,7 +148,7 @@ OT.Bgm = class {
   }
   tick() {
     const c = this.ctx;
-    if (!c || c.state !== "running") return;
+    if (!c || c.state !== "running" || !this.want) return; // 部品を読み終えたときにも来る（音を切ったあとなら何もしない）
     const now = c.currentTime, ahead = this.hidden ? 80 : 4, want = this.pieceAt(Date.now());
     this.need(want);
     if (!this.deck) {
@@ -160,7 +162,20 @@ OT.Bgm = class {
   }
   // 曲を変える：いまの曲は予約の終わりから 6 秒で消し、つぎの曲をそこから入れる
   swap(id) {
-    const d = this.deck, t = Math.max(d.end(), this.ctx.currentTime + 0.1);
+    const now = this.ctx.currentTime, d = this.deck, p = this.prev;
+    // 12/12 音の総点検：まだ鳴りはじめていない曲（ポモドーロを始めてすぐやめた など）は、すぐ捨てる。前の曲にもどるなら、消すのをやめて続ける
+    if (d.t0 > now) {
+      d.dispose();
+      if (p && p.id === id && this.fading.includes(p)) {
+        this.fading = this.fading.filter((x) => x !== p);
+        this.deck = p;
+        this.prev = null;
+        p.unfade(now);
+        p.replan(now);
+      } else this.deck = new OT.BgmDeck(this, id, d.t0, 6);
+      return;
+    }
+    const t = Math.max(d.end(), now + 0.1);
     d.fade(t, 6);
     this.fading.push(d);
     this.prev = d;

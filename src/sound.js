@@ -17,8 +17,14 @@ OT.Sound = class {
     OT.visHooks.push((hidden) => this.sync(hidden));
     // 音を入れたまま開きなおしたときは、さわったときに鳴らしはじめる（ブラウザの決まり）
     // 12/9 総点検：さわるたびに sync していた → タップのたびに鳥が鳴き、ページの音の待ちが毎回やりなおしになった。止まっているときだけ
-    const kick = () => { if (OT.settings.sound && (!this.ctx || this.ctx.state !== "running")) this.sync(false); };
-    window.addEventListener("pointerdown", kick, { passive: true });
+    // 12/12 しょーくん「音を出すにした状態でキャラを変えても音が鳴らない」（キャラを変えると読みなおす）：指でさわる端末では pointerdown は
+    //   「音を出してよい操作」に入らない（iPad・スマホ）→ 指をはなしたとき・クリック・キーでも。BGM の入れ物（別の AudioContext）が止まっているときも
+    const kick = () => {
+      if (!OT.settings.sound) return;
+      const b = this.bgm && this.bgm.ctx;
+      if (!this.ctx || this.ctx.state !== "running" || (b && this.bgm.want && b.state !== "running")) this.sync(false);
+    };
+    for (const ev of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) window.addEventListener(ev, kick, { passive: true, capture: true });
   }
   get on() { return !!(OT.settings.sound && this.ctx && this.ctx.state === "running" && !document.hidden); }
   ensure() {
@@ -26,7 +32,11 @@ OT.Sound = class {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     const c = (this.ctx = new AC());
-    c.onstatechange = () => { if (c.state === "running" && OT.settings.sound && !document.hidden) this.loops(); }; // 電話などで止まって戻ったとき（12/9 総点検）
+    c.onstatechange = () => {
+      if (c.state !== "running") return;
+      if (OT.settings.sound && !document.hidden) this.loops(); // 電話などで止まって戻ったとき（12/9 総点検）
+      else c.suspend().catch(() => {}); // 12/12 音の総点検：切ったあとに、前の「入れる」の resume が間に合ってしまった（すばやく入れる・切る）→ 部屋の空気の音が鳴りつづけた。止めなおす
+    };
     this.master = c.createGain();
     this.master.connect(c.destination);
     for (const k of ["bgm", "amb", "life"]) { this.bus[k] = c.createGain(); this.bus[k].connect(this.master); }
@@ -53,8 +63,8 @@ OT.Sound = class {
     if (this.bgm) this.bgm.sync(hidden);
     if (!this.ctx) { if (OT.settings.sound && !hidden) this.ensure(); if (!this.ctx) return; }
     const run = OT.settings.sound && !hidden;
-    if (run && this.ctx.state !== "running") this.ctx.resume().catch(() => {});
-    if (!run && this.ctx.state === "running") this.ctx.suspend().catch(() => {});
+    if (run) this.ctx.resume().catch(() => {}); // 12/12 いつも（止める途中に入れなおしたとき、止まったままにならないように）
+    if (!run && this.ctx.state !== "suspended") this.ctx.suspend().catch(() => {}); // resume を待っているあいだ・iOS の interrupted でも止める
     if (run) this.loops(); else this.quiet();
   }
   // 音のくり返しを始める：もう回っているものはそのまま（12/9 総点検）。止まっていたもの（音が止まっていて途切れた）だけ

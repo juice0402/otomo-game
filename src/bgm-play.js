@@ -11,6 +11,7 @@ OT.BgmDeck = class {
     this.out.gain.setValueAtTime(0, c.currentTime);
     this.out.gain.setValueAtTime(0, t0);
     this.vol = this.S.vol || 1; // 曲ごとの大きさ（ふだんの曲は層が多いので集中の曲にそろえる）
+    this.fadeIn = fadeIn;
     this.out.gain.linearRampToValueAtTime(this.vol, t0 + fadeIn);
     this.out.connect(bgm.out);
     const lp = (hz) => { const f = c.createBiquadFilter(); f.frequency.value = hz; f.Q.value = 0.5; f.connect(this.out); return f; };
@@ -73,15 +74,16 @@ OT.BgmDeck = class {
   }
   // 消える：時刻 t から sec 秒で。そのあと gone で片づける
   fade(t, sec) {
-    const g = this.out.gain;
+    const g = this.out.gain, v = t < this.t0 + this.fadeIn ? this.vol * Math.max(0, (t - this.t0) / this.fadeIn) : this.vol; // 入ってくる途中なら、その時の大きさから（12/12 総点検：いきなり大きくなった）
     g.cancelScheduledValues(t);
-    g.setValueAtTime(this.vol, t);
+    g.setValueAtTime(v, t);
     g.linearRampToValueAtTime(0, t + sec);
     this.endT = t + sec;
   }
   unfade(now) {
-    const g = this.out.gain;
+    const g = this.out.gain, v = g.value;
     g.cancelScheduledValues(now);
+    g.setValueAtTime(v, now);
     g.setTargetAtTime(this.vol, now, 0.3);
     this.endT = null;
   }

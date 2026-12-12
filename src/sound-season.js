@@ -18,7 +18,7 @@ Object.assign(OT.Sound.prototype, {
     }
     if (this.rainNode) this.rainNode.g.gain.setTargetAtTime(Math.max(0.0001, 0.09 * Math.pow(rain, 0.8)), c.currentTime, 1.2);
     if (this.on && rain > 0.05) this.later("rainTick", 120 + Math.random() * 600 / rain, () => this.rainTick());
-    this.later("weather", 60000, () => this.on && this.weather());
+    if (this.on) this.later("weather", 60000, () => this.on && this.weather()); // 12/12 音なし・裏のときは予約しない（予約が残ると、入れたときに雨粒の音が1分おくれた）
   },
   // 窓にあたる雨粒：短い高い音（左の窓のほう・ばらばらに）
   rainTick() {
