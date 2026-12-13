@@ -42,7 +42,8 @@ OT.Timer = class {
     });
     this.q("[data-go]").addEventListener("click", () => this.go());
     this.q("[data-reset]").addEventListener("click", () => { if (pomo.run && pomo.run.left != null) pomo.stop(); else pomo.reset(); });
-    this.q("[data-skip]").addEventListener("click", () => pomo.skip());
+    this.skipAt = 0; // スキップのダブルタップで2つ進まない（集中 → 休憩 → 集中にもどって数がふえる）：0.7 秒のうちの2回目は受けない（12/13 連打の点検）
+    this.q("[data-skip]").addEventListener("click", () => { const t = Date.now(); if (t - this.skipAt < 700) return; this.skipAt = t; pomo.skip(); });
     this.q("[data-to-today]").addEventListener("click", () => menu.open("today"));
     this.q("[data-tnow]").addEventListener("click", (e) => this.taskAct(e));
 
