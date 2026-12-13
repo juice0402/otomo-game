@@ -6,12 +6,13 @@ const LIFE_KEY = "otomo.life.v1"; // 端末の中だけ（同期は未決定）
 OT.lifeSettings = (() => {
   const R = OT.RHYTHM;
   const s = { setup: false, weekday: { ...R.weekday }, holiday: { ...R.holiday }, off_days: [...R.off_days] };
-  try {
-    const v = JSON.parse(localStorage.getItem(LIFE_KEY) || "{}");
-    Object.assign(s, v);
-    s.weekday = { ...R.weekday, ...(v.weekday || {}) };
-    s.holiday = { ...R.holiday, ...(v.holiday || {}) };
-  } catch (e) { /* 保存できない端末ではそのまま */ }
+  const v = OT.load(LIFE_KEY, {});
+  const times = (def, o) => Object.fromEntries(Object.keys(def).map((k) => [k, OT.isObj(o) && typeof o[k] === "string" && /^\d{1,2}:\d{2}$/.test(o[k]) ? o[k] : def[k]]));
+  Object.assign(s, v);
+  s.setup = v.setup === true;
+  s.weekday = times(R.weekday, v.weekday);
+  s.holiday = times(R.holiday, v.holiday);
+  s.off_days = Array.isArray(v.off_days) ? [...new Set(v.off_days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))] : [...R.off_days]; // 12/13 こわれた保存で止まらない（Codex の報告の1）
   return s;
 })();
 OT.saveLife = () => {

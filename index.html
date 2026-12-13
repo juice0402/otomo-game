@@ -423,11 +423,25 @@ OT.el = (tag, cls, parent) => {
   return e;
 };
 
+OT.isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+OT.shape = (v, def) => {
+  if (Array.isArray(def)) return Array.isArray(v) ? v : def;
+  if (OT.isObj(def)) {
+    if (!OT.isObj(v)) return def;
+    const out = { ...v };
+    for (const k of Object.keys(def)) out[k] = k in v ? OT.shape(v[k], def[k]) : def[k];
+    return out;
+  }
+  if (typeof def === "number") return Number.isFinite(v) ? v : def;
+  if (typeof def === "string" || typeof def === "boolean") return typeof v === typeof def ? v : def;
+  return v === undefined ? def : v;
+};
+OT.pick = (o, ok) => Object.fromEntries(Object.entries(OT.isObj(o) ? o : {}).filter(([, x]) => ok(x)));
+OT.load = (key, def) => { try { return OT.shape(JSON.parse(localStorage.getItem(key) || "null"), def); } catch (e) { return def; } };
+
 const SETTINGS_KEY = "otomo.settings.v1";
 OT.settings = { calm: false, wake: false };
-try {
-  Object.assign(OT.settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"));
-} catch (e) { /* 保存できない端末ではそのまま */ }
+Object.assign(OT.settings, OT.load(SETTINGS_KEY, {})); // 中の音量などは使う所で形を確かめる（12/9）
 OT.CHAR = "ch01";
 OT.ckey = (k) => (OT.CHAR && OT.CHAR !== "ch01" ? `${k}.${OT.CHAR}` : k);
 OT.saveSettings = () => {
@@ -2171,12 +2185,13 @@ const LIFE_KEY = "otomo.life.v1"; // 端末の中だけ（同期は未決定）
 OT.lifeSettings = (() => {
   const R = OT.RHYTHM;
   const s = { setup: false, weekday: { ...R.weekday }, holiday: { ...R.holiday }, off_days: [...R.off_days] };
-  try {
-    const v = JSON.parse(localStorage.getItem(LIFE_KEY) || "{}");
-    Object.assign(s, v);
-    s.weekday = { ...R.weekday, ...(v.weekday || {}) };
-    s.holiday = { ...R.holiday, ...(v.holiday || {}) };
-  } catch (e) { /* 保存できない端末ではそのまま */ }
+  const v = OT.load(LIFE_KEY, {});
+  const times = (def, o) => Object.fromEntries(Object.keys(def).map((k) => [k, OT.isObj(o) && typeof o[k] === "string" && /^\d{1,2}:\d{2}$/.test(o[k]) ? o[k] : def[k]]));
+  Object.assign(s, v);
+  s.setup = v.setup === true;
+  s.weekday = times(R.weekday, v.weekday);
+  s.holiday = times(R.holiday, v.holiday);
+  s.off_days = Array.isArray(v.off_days) ? [...new Set(v.off_days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))] : [...R.off_days]; // 12/13 こわれた保存で止まらない（Codex の報告の1）
   return s;
 })();
 OT.saveLife = () => {
@@ -2569,7 +2584,11 @@ OT.Memory = class {
     this.cfg = cfg;
     this.life = life;
     this.s = { days: {}, total: { focus: 0, tasks: 0 }, said: {}, firsts: {} };
-    try { Object.assign(this.s, JSON.parse(localStorage.getItem(OT.ckey(MEM_KEY)) || "{}")); } catch (e) { /* そのまま */ }
+    Object.assign(this.s, OT.load(OT.ckey(MEM_KEY), this.s)); // 12/13 こわれた保存で止まらない（Codex の報告の1）
+    const DAY0 = { first: 0, last: 0, min: 0, focus: 0, tasks: 0, all: false, done: [] };
+    this.s.days = Object.fromEntries(Object.entries(OT.pick(this.s.days, OT.isObj)).map(([k, d]) => { const x = OT.shape(d, DAY0); x.done = x.done.filter((n) => typeof n === "string"); return [k, x]; }));
+    this.s.said = OT.pick(this.s.said, (x) => typeof x === "string" || Number.isFinite(x));
+    this.s.firsts = OT.pick(this.s.firsts, (x) => typeof x === "string");
     this.timer = 0;
     this.greetTimer = 0;
     OT.memory = this;
@@ -3886,11 +3905,12 @@ OT.Pomodoro = class {
   constructor(clock) {
     this.cfg = { ...OT.POMO };
     this.run = null; // { phase: "focus"|"short"|"long", end, n（終えた集中の数）, left（一時停止の残り ms） }
-    try {
-      const v = JSON.parse(localStorage.getItem(POMO_KEY) || "{}");
-      Object.assign(this.cfg, v.cfg || {});
-      this.run = v.run || null;
-    } catch (e) { /* 何もしない */ }
+    const v = OT.load(POMO_KEY, {}), C = OT.isObj(v.cfg) ? v.cfg : {}, r = v.run;
+    for (const [k, lo, hi] of [["focus", 5, 90], ["short", 1, 30], ["long", 5, 60], ["every", 2, 8]]) if (Number.isInteger(C[k]) && C[k] >= lo && C[k] <= hi) this.cfg[k] = C[k];
+    if (OT.isObj(r) && ["focus", "short", "long"].includes(r.phase) && Number.isInteger(r.n) && r.n >= 0) {
+      if (r.left == null && Number.isFinite(r.end)) this.run = { phase: r.phase, n: r.n, end: r.end };
+      else if (Number.isFinite(r.left) && r.left >= 0) this.run = { phase: r.phase, n: r.n, end: Date.now() + r.left, left: r.left };
+    }
     this.hooks = []; // (how) how＝"start"・"focus_end"・"break_end"・"stop"・"tick"
     this.timer = 0;
     OT.pomo = this;
@@ -4111,7 +4131,11 @@ OT.Bond = class {
     this.cfg = cfg;
     this.root = root;
     this.s = this.fresh();
-    try { Object.assign(this.s, JSON.parse(localStorage.getItem(OT.ckey(BOND_KEY)) || "{}")); } catch (e) { /* そのまま */ }
+    Object.assign(this.s, OT.load(OT.ckey(BOND_KEY), this.s)); // 12/13 こわれた保存で止まらない（Codex の報告の1）
+    this.s.got = OT.pick(this.s.got, Number.isFinite);
+    this.s.said = OT.pick(this.s.said, (x) => typeof x === "string");
+    this.s.since = OT.pick(this.s.since, (x) => typeof x === "string");
+    if (!["work", "friend", "best", "lover"].includes(this.s.stage)) this.s.stage = "work";
     if (this.s.stage === "lover") this.s.stage = "best";
     if (this.s.since && this.s.since.lover && !this.s.since.best) this.s.since.best = this.s.since.lover;
     this.queue = [];
