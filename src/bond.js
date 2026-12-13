@@ -181,9 +181,10 @@ OT.Bond = class {
     const box = OT.el("div", "setup bond-card", this.root);
     box.innerHTML = `<form class="setup-card">${html}</form>`;
     this.card = box;
+    this.root.classList.add("ui-card"); // 縦の画面ではカードのあいだ字幕を出さない（src/ui.css）
     return box.querySelector("form");
   }
-  close() { if (this.card) this.card.remove(); this.card = null; setTimeout(() => this.tryEvent(), 15000); }
+  close() { if (this.card) this.card.remove(); this.card = null; this.root.classList.remove("ui-card"); setTimeout(() => this.tryEvent(), 15000); }
   // ためし（設定の「ためし」から）：1日分ふやす・はじめにもどす
   testDay() { this.s.value += this.cfg.day_cap; this.save(); this.check(); }
   testReset() { this.s = this.fresh(); this.queue = []; this.save(); }

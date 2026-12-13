@@ -10,6 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>むかいの席</title>
+<script>if (window.APP_PLATFORM === "ios") document.documentElement.classList.add("app"); /* App Store のアプリ：縦でも回さない（style.css の横固定） */</script>
 <meta name="claude:search" content="横画面の作業用のおともゲーム。机の向かいの席にキャラがいる部屋で、ポモドーロのタイマーと今日のやることを使って作業や勉強をする。部屋をさわると右にガラスの板と縦のメニューが出て、集中中は小さな1行か大きい時計だけになる。作業通話・Study with me のような集中タイマー。">
 <style>
 /* VOICE occasion, hushed: a quiet room to spend hours in
@@ -33,18 +34,28 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .breath{transform-origin:50% 100%;will-change:transform}
 .rotate{position:fixed;left:16px;right:16px;bottom:calc(16px + var(--sab));display:none;justify-content:center;pointer-events:none}
 .rotate span{padding:8px 14px;border-radius:999px;background:var(--shade);font-size:14px}
-@media (orientation:portrait) and (max-width:820px){.rotate{display:flex}}
+@media (orientation:portrait) and (max-width:820px) and (pointer:fine){.rotate{display:flex}} /* マウスのせまい窓だけ（12/12：タブレットの縦はまっすぐの画面＝出さない） */
 
 .say{position:fixed;z-index:5;left:50%;bottom:calc(max(calc(4*var(--vh)),16px) + var(--sab));transform:translateX(-50%);max-width:min(calc(64*var(--vw)),560px);pointer-events:none}
 .say-text{margin:0;padding:6px 18px 7px;border-radius:12px;background:rgba(43,34,29,.58);font-size:clamp(15px,calc(3.4*var(--vh)),20px);line-height:1.6;letter-spacing:.04em;text-align:center;text-shadow:0 1px 6px rgba(40,24,12,.5)}
 /* 横固定（12/3 しょーくん「自動で横固定とかならんの？」→ 縦のときは回して横で出す）：スマホ・タブレット（指で操作）を縦に持っているときは、画面ごと右に 90 度回して横で出す
-   ブラウザは向きを固定できない（Android は全画面のときだけ・設定の「画面」）ので、絵と字のほうを回す。vw・vh・安全な余白は変数（--vw など）にして、回したときは入れかえる */
-@media (orientation:portrait) and (pointer:coarse){
-:root{--vw:1vh;--vh:1vw;--sat:env(safe-area-inset-right,0px);--sar:env(safe-area-inset-bottom,0px);--sab:env(safe-area-inset-left,0px);--sal:env(safe-area-inset-top,0px)}
-@supports (height:1dvh){:root{--vw:1dvh}}
-#app{inset:auto;left:0;top:0;width:100vh;width:100dvh;height:100vw;transform:translateX(100vw) rotate(90deg);transform-origin:0 0}
+   ブラウザは向きを固定できない（Android は全画面のときだけ・設定の「画面」）ので、絵と字のほうを回す。vw・vh・安全な余白は変数（--vw など）にして、回したときは入れかえる
+   12/12 しょーくん「キーボードの向きがおかしい」→ 回すのはスマホ（縦長 3:5 より細い）のブラウザだけ。タブレットの縦と App Store のアプリ（html.app・
+   iPhone は横に固定・iPad はどの向きも＝Apple の決まり）は回さずに縦の画面で出す（絵は stage.js の cover でキャラが真ん中）。回したときの文字入れは src/keysheet.js */
+@media (orientation:portrait) and (pointer:coarse) and (max-aspect-ratio:3/5){
+:root:not(.app){--vw:1vh;--vh:1vw;--sat:env(safe-area-inset-right,0px);--sar:env(safe-area-inset-bottom,0px);--sab:env(safe-area-inset-left,0px);--sal:env(safe-area-inset-top,0px)}
+@supports (height:1dvh){:root:not(.app){--vw:1dvh}}
+:root:not(.app) #app{inset:auto;left:0;top:0;width:100vh;width:100dvh;height:100vw;transform:translateX(100vw) rotate(90deg);transform-origin:0 0}
 .rotate{display:none!important}
 }
+/* 入力の板（src/keysheet.js・12/12）：回しているときに文字や時刻の欄をさわると出る。#app の外＝回さない（キーボードと同じ向き）・画面の上に */
+.ksheet{position:fixed;inset:0;z-index:40;display:flex;justify-content:center;align-items:flex-start;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 0;background:rgba(26,16,10,.55);font-size:16px;color:var(--ink)}
+.ksheet form{width:min(100%,440px);margin:0;padding:14px 16px 12px;border-radius:16px;background:rgba(36,27,22,.97);border:1px solid rgba(251,244,234,.3);box-shadow:0 18px 44px -14px rgba(8,4,2,.7)}
+.ks-t{margin:0 0 8px;font-size:14px;letter-spacing:.08em;opacity:.85}
+.ks-in{display:block;width:100%;min-height:44px;margin:0;padding:8px 12px;border-radius:10px;border:1px solid rgba(251,244,234,.3);background:rgba(251,244,234,.08);color:inherit;font:inherit;font-size:17px;-webkit-user-select:text;user-select:text}
+.ks-b{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+.ks-b button{min-height:40px;padding:0 18px;border-radius:999px;border:1px solid rgba(251,244,234,.3);background:none;color:inherit;font:inherit;font-size:15px;letter-spacing:.06em;cursor:pointer}
+.ks-b .ks-go{background:var(--accent);border-color:var(--accent);color:#2b221d}
 
 /* 画面の UI（12/10 しょーくん「この並べただけの感じがまずダサいから、根本を刷新」＋2枚のイメージ）
    VOICE 部屋の中の道具。作業通話の向こうの机に、うすいガラスの板を1枚
@@ -53,9 +64,10 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
    TYPE 字は明朝・数字は時計と同じ数字のフォント・ロゴは2つのロゴのフォント
    SIZE 12/10 夜 しょーくん「縦列や大きさがそろっていない・はみ出ている」→ 大きさは1つの物さし --f（画面の高さの 1/31・12〜20px）の何倍（em）かで決める。
         板の中はぜんぶ --f の em。どの画面でも同じ割合になり、タイマーの板は高さ 30em に収まる（スマホの横・iPad・縦持ちで回したときも）
+        12/12 タブレットの縦（回さない）：--f は幅の 1/37.5 より大きくしない（せまい縦の窓でも板が入る。横の画面はいつも高さのほうが小さい＝今までと同じ）
    MOTION 板は右からすべりこみ、中の行が上から順に右から出る（開いたとき1回だけ）。集中の1行・大きい時計はふわっと。動きを減らす端末はうすく出るだけ */
 :root{--latte:#c7b09b;--steam:#b39c88;--roast:#2b221d;--accent:#d2b89c;--accent-deep:#7d6550;--glass:36,27,22;--line:rgba(251,244,234,.13);--fill:rgba(251,244,234,.05);--edge2:rgba(251,244,234,.3);--ease:cubic-bezier(.2,.8,.2,1);
-  --f:clamp(12px,calc(100 * var(--vh) / 31),20px);--menu:min(calc(var(--f) * 31.5),calc(100 * var(--vw) - 24px));--sh:0 1px 12px rgba(26,16,10,.55),0 0 2px rgba(26,16,10,.35);
+  --f:clamp(12px,min(calc(100 * var(--vh) / 31),calc(100 * var(--vw) / 37.5)),20px);--menu:min(calc(var(--f) * 31.5),calc(100 * var(--vw) - 24px));--sh:0 1px 12px rgba(26,16,10,.55),0 0 2px rgba(26,16,10,.35);
   --num:"OtomoDigits","Hiragino Mincho ProN","Yu Mincho",serif}
 @font-face{font-family:"OtomoLogo";src:url("assets/shippori-mincho-500-logo.90308e0e66.woff2") format("woff2");font-display:block}
 @font-face{font-family:"OtomoLogoEn";src:url("assets/eb-garamond-italic-logo.a2ebb9ab25.woff2") format("woff2");font-style:italic;font-display:block}
@@ -131,7 +143,7 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .mh-date{font-size:.95em;letter-spacing:.08em;white-space:nowrap}
 .mh-sky{display:flex;align-items:center;gap:.4em;font-size:max(11px,.75em);opacity:.85;white-space:nowrap}
 .mh-sky:empty{display:none}
-.chips{flex:none;display:flex;justify-content:center;gap:.45em;margin-bottom:.9em}
+.chips{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:.45em;margin-bottom:.9em} /* せまい縦の窓（iPad のアプリの分けた画面）では2段に（12/12） */
 .menu .chip{display:flex;align-items:center;gap:.35em;height:2.75em;min-height:0;padding:0 .95em;border-radius:999px;border:1px solid var(--edge2);background:rgba(251,244,234,.03);font-size:max(11px,.82em);white-space:nowrap}
 .chip-ic{display:flex}
 .chip .caret{width:.95em;height:.95em;opacity:.7;transition:transform .25s var(--ease)}
@@ -330,6 +342,8 @@ body{font:16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Seri
 .card-btns .setup-go{width:auto}
 .card-btns.col{flex-direction:column}
 .bond-card .note{margin:.6em 0 0}
+@media (orientation:portrait) and (min-aspect-ratio:3/5),(orientation:portrait) and (pointer:fine){.ui-card .say,.ui-setup .say,.ui-open .say{display:none}}
+@media (orientation:portrait){.app .ui-card .say,.app .ui-setup .say,.app .ui-open .say{display:none}} /* 縦の画面（12/12）：カードと板が画面のほとんどにかぶるので、そのあいだ字幕は出さない（カードには聞くことが書いてある・板を閉じると出る） */
 .picks{display:flex;gap:.4em}
 .pick{flex:1}
 .pick input{position:absolute;opacity:0}
@@ -4221,9 +4235,10 @@ OT.Bond = class {
     const box = OT.el("div", "setup bond-card", this.root);
     box.innerHTML = `<form class="setup-card">${html}</form>`;
     this.card = box;
+    this.root.classList.add("ui-card"); // 縦の画面ではカードのあいだ字幕を出さない（src/ui.css）
     return box.querySelector("form");
   }
-  close() { if (this.card) this.card.remove(); this.card = null; setTimeout(() => this.tryEvent(), 15000); }
+  close() { if (this.card) this.card.remove(); this.card = null; this.root.classList.remove("ui-card"); setTimeout(() => this.tryEvent(), 15000); }
   testDay() { this.s.value += this.cfg.day_cap; this.save(); this.check(); }
   testReset() { this.s = this.fresh(); this.queue = []; this.save(); }
   label() { return (OT.RELATIONS.find((r) => r[0] === this.s.stage) || [, ""])[1]; }
@@ -4727,6 +4742,7 @@ OT.Board = class {
     this.q("[data-clock]").addEventListener("click", () => {
       const on = !form.classList.contains("with-time");
       form.classList.toggle("with-time", on);
+      if (on && OT.keySheet && OT.keySheet.want(time)) return; // 回しているスマホは入力の板で（src/keysheet.js）
       if (on) { time.focus(); try { time.showPicker && time.showPicker(); } catch (e) { /* 出せない端末はそのまま */ } }
       else time.value = "";
     });
@@ -5133,6 +5149,91 @@ OT.setup = (root, cfg, done) => {
     done();
   });
 };
+
+// ---- src/keysheet.js
+(() => {
+  const SEL = 'input[type="text"],input[type="time"],input:not([type]),textarea';
+  const app = () => document.getElementById("app");
+  const turned = () => { const a = app(); return !!a && getComputedStyle(a).transform !== "none"; };
+  const field = (t) => { // さわった物 → 文字や時刻の欄（ラベルの字をさわったときも）
+    const a = app();
+    if (!a || !t || !t.closest || !a.contains(t)) return null;
+    if (t.matches(SEL)) return t;
+    const lb = t.closest("label");
+    return lb ? lb.querySelector(SEL) : null;
+  };
+  const title = (inp) => {
+    const lb = inp.closest("label"), sp = lb && lb.querySelector("span");
+    return inp.getAttribute("aria-label") || (sp && sp.textContent) || inp.placeholder || "";
+  };
+  let box = null, src = null, lastTouch = 0, sx = 0, sy = 0;
+
+  const close = () => {
+    if (!box) return;
+    const b = box;
+    box = null; src = null;
+    const k = b.querySelector(".ks-in");
+    if (k) k.blur();
+    b.remove();
+  };
+
+  const open = (inp) => {
+    close();
+    src = inp;
+    box = OT.el("div", "ksheet", document.body);
+    const f = OT.el("form", "", box);
+    f.innerHTML = `<p class="ks-t"></p><input class="ks-in"><div class="ks-b"><button type="button" data-no>やめる</button><button type="submit" class="ks-go">決める</button></div>`;
+    const k = f.querySelector(".ks-in");
+    k.type = inp.type === "time" ? "time" : "text";
+    if (inp.maxLength > 0) k.maxLength = inp.maxLength;
+    k.placeholder = inp.placeholder || "";
+    k.setAttribute("enterkeyhint", "done");
+    if (inp.getAttribute("autocomplete")) k.setAttribute("autocomplete", inp.getAttribute("autocomplete"));
+    k.value = inp.value;
+    f.querySelector(".ks-t").textContent = title(inp);
+    f.querySelector("[data-no]").addEventListener("click", close);
+    box.addEventListener("pointerdown", (e) => { if (e.target === box) close(); }); // 板の外をさわると、やめる
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const to = src, v = k.value, enter = !e.submitter; // submitter がない＝キーボードの決定
+      close();
+      if (!to) return;
+      to.value = v;
+      to.dispatchEvent(new Event("input", { bubbles: true }));
+      to.dispatchEvent(new Event("change", { bubbles: true }));
+      const g = to.form;
+      if (enter && to.type !== "time" && g) {
+        if (g.requestSubmit) g.requestSubmit();
+        else g.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      }
+    });
+    k.focus();
+    if (k.type === "time") { try { if (k.showPicker) k.showPicker(); } catch (e) { /* 出せない端末はそのまま */ } }
+  };
+
+  document.addEventListener("touchstart", (e) => {
+    const p = e.changedTouches[0];
+    if (p) { sx = p.clientX; sy = p.clientY; }
+  }, { capture: true, passive: true });
+  document.addEventListener("touchend", (e) => {
+    lastTouch = Date.now();
+    if (box || !turned()) return;
+    const inp = field(e.target);
+    if (!inp || inp.disabled || inp.readOnly) return;
+    const p = e.changedTouches[0];
+    if (p && Math.hypot(p.clientX - sx, p.clientY - sy) > 12) return; // 板を動かしただけ
+    e.preventDefault(); // 元の欄にさわらせない（横むきのキーボードを出さない）
+    open(inp);
+  }, { capture: true, passive: false });
+  document.addEventListener("focusin", (e) => { // ゲームが自分で欄に合わせたとき（足す欄が空・時刻のボタン）
+    if (box && box.contains(e.target)) return;
+    if (field(e.target) !== e.target || !turned()) return;
+    e.target.blur();
+    if (Date.now() - lastTouch < 1000) open(e.target); // さわった流れのときだけ板を出す（あとから出るカードの自動の focus では出さない）
+  }, true);
+
+  OT.keySheet = { want: (inp) => { if (!turned()) return false; open(inp); return true; } };
+})();
 
 // ---- src/shot.js
 OT.SHOTS = {

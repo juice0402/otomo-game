@@ -5,9 +5,10 @@
    TYPE 字は明朝・数字は時計と同じ数字のフォント・ロゴは2つのロゴのフォント
    SIZE 12/10 夜 しょーくん「縦列や大きさがそろっていない・はみ出ている」→ 大きさは1つの物さし --f（画面の高さの 1/31・12〜20px）の何倍（em）かで決める。
         板の中はぜんぶ --f の em。どの画面でも同じ割合になり、タイマーの板は高さ 30em に収まる（スマホの横・iPad・縦持ちで回したときも）
+        12/12 タブレットの縦（回さない）：--f は幅の 1/37.5 より大きくしない（せまい縦の窓でも板が入る。横の画面はいつも高さのほうが小さい＝今までと同じ）
    MOTION 板は右からすべりこみ、中の行が上から順に右から出る（開いたとき1回だけ）。集中の1行・大きい時計はふわっと。動きを減らす端末はうすく出るだけ */
 :root{--latte:#c7b09b;--steam:#b39c88;--roast:#2b221d;--accent:#d2b89c;--accent-deep:#7d6550;--glass:36,27,22;--line:rgba(251,244,234,.13);--fill:rgba(251,244,234,.05);--edge2:rgba(251,244,234,.3);--ease:cubic-bezier(.2,.8,.2,1);
-  --f:clamp(12px,calc(100 * var(--vh) / 31),20px);--menu:min(calc(var(--f) * 31.5),calc(100 * var(--vw) - 24px));--sh:0 1px 12px rgba(26,16,10,.55),0 0 2px rgba(26,16,10,.35);
+  --f:clamp(12px,min(calc(100 * var(--vh) / 31),calc(100 * var(--vw) / 37.5)),20px);--menu:min(calc(var(--f) * 31.5),calc(100 * var(--vw) - 24px));--sh:0 1px 12px rgba(26,16,10,.55),0 0 2px rgba(26,16,10,.35);
   --num:"OtomoDigits","Hiragino Mincho ProN","Yu Mincho",serif}
 @font-face{font-family:"OtomoLogo";src:url("{{LOGO_JA}}") format("woff2");font-display:block}
 @font-face{font-family:"OtomoLogoEn";src:url("{{LOGO_EN}}") format("woff2");font-style:italic;font-display:block}
@@ -83,7 +84,7 @@
 .mh-date{font-size:.95em;letter-spacing:.08em;white-space:nowrap}
 .mh-sky{display:flex;align-items:center;gap:.4em;font-size:max(11px,.75em);opacity:.85;white-space:nowrap}
 .mh-sky:empty{display:none}
-.chips{flex:none;display:flex;justify-content:center;gap:.45em;margin-bottom:.9em}
+.chips{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:.45em;margin-bottom:.9em} /* せまい縦の窓（iPad のアプリの分けた画面）では2段に（12/12） */
 .menu .chip{display:flex;align-items:center;gap:.35em;height:2.75em;min-height:0;padding:0 .95em;border-radius:999px;border:1px solid var(--edge2);background:rgba(251,244,234,.03);font-size:max(11px,.82em);white-space:nowrap}
 .chip-ic{display:flex}
 .chip .caret{width:.95em;height:.95em;opacity:.7;transition:transform .25s var(--ease)}
@@ -282,6 +283,8 @@
 .card-btns .setup-go{width:auto}
 .card-btns.col{flex-direction:column}
 .bond-card .note{margin:.6em 0 0}
+@media (orientation:portrait) and (min-aspect-ratio:3/5),(orientation:portrait) and (pointer:fine){.ui-card .say,.ui-setup .say,.ui-open .say{display:none}}
+@media (orientation:portrait){.app .ui-card .say,.app .ui-setup .say,.app .ui-open .say{display:none}} /* 縦の画面（12/12）：カードと板が画面のほとんどにかぶるので、そのあいだ字幕は出さない（カードには聞くことが書いてある・板を閉じると出る） */
 .picks{display:flex;gap:.4em}
 .pick{flex:1}
 .pick input{position:absolute;opacity:0}
