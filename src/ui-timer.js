@@ -21,7 +21,7 @@ OT.Timer = class {
         <button type="button" class="side" data-reset>${OT.icon("reset")}<span>リセット</span></button>
         <div class="ring-box">
           <svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><circle class="ring-bg" cx="100" cy="100" r="${RR}"/><circle class="ring-fg" cx="100" cy="100" r="${RR}" stroke-dasharray="${RLEN.toFixed(1)}" data-rf/><circle class="ring-head" r="4.6" data-rh/></svg>
-          <div class="ring-text"><span class="ring-ic" data-ric></span><span class="ring-phase"><i></i><span data-rph></span><i></i></span><b class="ring-time" data-rt></b><span class="ring-len" data-rl></span><span class="ring-dots" data-dots></span></div>
+          <div class="ring-text"><span class="ring-ic" data-ric></span><span class="ring-phase"><i></i><span data-rph></span><i></i></span><b class="ring-time" data-rt></b><span class="ring-len" data-rl></span></div>
           <button type="button" class="go" data-go></button>
         </div>
         <button type="button" class="side" data-skip>${OT.icon("skip")}<span>スキップ</span></button>
@@ -99,7 +99,10 @@ OT.Timer = class {
     const t = this.tasks.current();
     this.ui.state(); // 集中の1行・大きい時計を出すか（src/ui.js）
     const name = paused ? "一時停止" : PH[phase][1]; // 「集中中」はおかしい → 集中・休憩・長い休憩（12/10 22:05）
-    const nextL = phase === "focus" ? "次の休憩" : "次の集中";
+    // 次が長い休憩なら字で（12/13 しょーくん：輪の中の4つの点〔長い休憩までの数え〕はなくして、札で知らせる）。集中を終えると n が1ふえ、n が every でわりきれると長い休憩（pomodoro.js）
+    const nextLong = phase === "focus" && ((r ? r.n : 0) + 1) % p.cfg.every === 0;
+    const nextL = phase === "focus" ? (nextLong ? "次の長い休憩" : "次の休憩") : "次の集中";
+    const nextIc = phase === "focus" ? (nextLong ? PH.long[0] : PH.short[0]) : PH.focus[0];
     const nextA = !r ? `${p.cfg[phase]}<small>分後</small>` : paused ? "<small>止めています</small>" : `${OT.hm(new Date(r.end).getHours() * 60 + new Date(r.end).getMinutes())}<small>ごろ</small>`;
     // 右上の輪の時計
     if (r) {
@@ -112,7 +115,7 @@ OT.Timer = class {
         this.b(".fb-task").hidden = phase !== "focus" || !t;
         put(this.b(".fb-go"), paused ? "play" : "pause", OT.icon(paused ? "play" : "pause"));
         this.b(".fb-go").setAttribute("aria-label", paused ? "つづける" : "一時停止");
-        put(this.b(".fb-nic"), phase, OT.icon(phase === "focus" ? "cup" : "leaf"));
+        put(this.b(".fb-nic"), nextIc, OT.icon(nextIc));
         put(this.b(".fb-nt"), paused ? "p" : nextL + nextA, paused ? "止めています" : `${nextL}　<b>${nextA}</b>`); // 止めているときは短く（「止めてい…」と切れた）
         this.bigEl.classList.toggle("is-paused", paused);
         this.b(".fb-fg").style.strokeDashoffset = (BLEN * (1 - frac)).toFixed(2);
@@ -135,9 +138,6 @@ OT.Timer = class {
     const a = frac * 2 * Math.PI;
     this.q("[data-rh]").setAttribute("cx", (100 + RR * Math.sin(a)).toFixed(2));
     this.q("[data-rh]").setAttribute("cy", (100 - RR * Math.cos(a)).toFixed(2));
-    const every = p.cfg.every, done = r ? r.n % every : 0, dots = this.q("[data-dots]");
-    if (dots.childElementCount !== every) dots.innerHTML = "<i></i>".repeat(every);
-    [...dots.children].forEach((d, i) => { d.classList.toggle("on", i < done); d.classList.toggle("cur", i === done && phase === "focus"); });
     const go = this.q("[data-go]");
     put(go, r && !paused ? "pause" : "play", OT.icon(r && !paused ? "pause" : "play"));
     go.setAttribute("aria-label", !r ? "はじめる" : paused ? "つづける" : "一時停止");
@@ -155,7 +155,7 @@ OT.Timer = class {
         : `<button type="button" class="tc-add" data-add>${OT.icon("plus")}<span>やることを足す</span></button>`;
       if (t) now.querySelector(".tc-name").textContent = t.name;
     }
-    put(this.q("[data-nl]"), nextL, `${OT.icon(phase === "focus" ? "cup" : "leaf")}${nextL}`);
+    put(this.q("[data-nl]"), nextL, `${OT.icon(nextIc)}${nextL}`);
     put(this.q("[data-na]"), nextA, nextA);
   }
 };

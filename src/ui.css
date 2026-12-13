@@ -56,7 +56,7 @@
 .fb-left{font-size:max(10px,.62em);letter-spacing:.2em;opacity:.8;line-height:1.2} /* 「のこり」：いまの時刻と見まちがえないように（12/12【ios】） */
 .fb-time{font-family:var(--num);font-weight:400;font-size:1.85em;line-height:1;letter-spacing:.01em}
 .fbig.is-paused .fb-time{opacity:.55}
-.fb-side{display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:.35em;min-width:0;max-width:12em;font-size:max(11.5px,.9em);letter-spacing:.06em}
+.fb-side{display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:.35em;min-width:0;max-width:14em;font-size:max(11.5px,.9em);letter-spacing:.06em}
 .fb-now{display:flex;align-items:baseline;gap:.5em;white-space:nowrap;opacity:.9}
 .fb-clock{font-family:var(--num);font-weight:400;font-size:1.15em;letter-spacing:.02em}
 .fb-date{font-size:.9em;letter-spacing:.06em}
@@ -192,7 +192,7 @@
 .ring-fg{fill:none;stroke:var(--accent);stroke-width:3.2;stroke-linecap:round;transform:rotate(-90deg);transform-origin:100px 100px}
 .ring-head{fill:#fffaf0;stroke:rgba(255,250,240,.28);stroke-width:5}
 .is-idle .ring-fg{opacity:.55}
-.ring-text{position:absolute;inset:0 0 .8em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15em}
+.ring-text{position:absolute;inset:0 0 .8em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15em;padding-bottom:calc(.4em + max(.36em,5px))} /* 12/13 点（長い休憩までの数え）をなくした：数字の位置は前のまま（点の高さのぶん下をあける） */
 .ring-ic{display:flex;color:var(--accent)}
 .ring-phase{display:flex;align-items:center;gap:.6em;font-size:.82em;letter-spacing:.16em;white-space:nowrap}
 .ring-phase i{width:1.3em;height:1px;background:rgba(251,244,234,.4)}
@@ -201,10 +201,6 @@
 @keyframes hush{50%{opacity:.45}}
 .ring-len{font-family:var(--num);font-size:.85em;opacity:.8}
 .is-idle .ring-len{display:none}
-.ring-dots{display:flex;gap:.45em;margin-top:.25em}
-.ring-dots i{width:.36em;height:.36em;min-width:5px;min-height:5px;border-radius:50%;background:rgba(251,244,234,.22);transition:background-color .4s}
-.ring-dots i.on{background:rgba(251,244,234,.7)}
-.ring-dots i.cur{background:var(--accent);box-shadow:0 0 6px var(--accent)}
 .menu .go{position:absolute;left:50%;bottom:0;transform:translate(-50%,50%);z-index:1;display:grid;place-items:center;width:3.8em;height:3.8em;min-height:0;padding:0;border-radius:50%;border:1.5px solid var(--accent);background:var(--accent-deep);font-size:1em;box-shadow:0 0 22px -4px var(--accent),0 8px 22px -8px rgba(8,4,2,.7)}
 .go .ic{width:1.35em;height:1.35em}
 .menu .go:active{transform:translate(-50%,50%) scale(.94)}
