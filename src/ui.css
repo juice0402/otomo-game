@@ -90,6 +90,9 @@
 .chip .caret{width:.95em;height:.95em;opacity:.7;transition:transform .25s var(--ease)}
 .menu .chip.on{border-color:var(--accent);color:var(--accent)}
 .chip[aria-expanded=true] .caret{transform:rotate(180deg)}
+/* 12/13 Codex の報告（art-irai#827 の1）：横の画面は1段のまま（ブラウザは「全画面」もあって4つ。2段になるとタイマーの板が下で切れた）。低い横の画面はすき間をつめ、とても低いときはタイマーを少し小さく */
+@media (orientation:landscape){.chips{flex-wrap:nowrap}}
+@media (orientation:landscape) and (max-height:430px){.chips{gap:.3em}.menu .chip{padding:0 .6em;gap:.3em}}
 .menu-body{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 .3em}
 .menu-body::-webkit-scrollbar{display:none}
 .menu-body{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 .8em,#000 calc(100% - 1.6em),transparent);mask-image:linear-gradient(to bottom,transparent,#000 .8em,#000 calc(100% - 1.6em),transparent)}
@@ -179,6 +182,9 @@
 .menu .dial .side{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15em;width:4em;height:4em;min-height:0;padding:0;border-radius:50%;border:1px solid var(--edge2);background:rgba(251,244,234,.03);font-size:1em}
 .dial .side span{font-size:max(10px,.6em);letter-spacing:0;white-space:nowrap}
 .menu .dial .side:disabled{opacity:.45}
+/* 低い横の画面（12/13 Codex の報告の1・上の .chips のつづき。.phases・.dial より後ろに置く） */
+@media (orientation:landscape) and (max-height:400px){.menu-main{padding-top:calc(.7em + var(--sat))}.chips{margin-bottom:.55em}.phases{margin-bottom:.5em}.dial{margin-bottom:1.6em}}
+@media (orientation:landscape) and (max-height:350px){.menu .pane-timer{font-size:.86em}}
 .ring-box{position:relative;flex:none;width:10.5em;height:10.5em}
 .ring-box::after{content:"";position:absolute;left:-30%;right:-30%;bottom:0;height:1px;background:linear-gradient(to right,rgba(251,244,234,0),rgba(251,244,234,.26) 20%,rgba(251,244,234,.26) 34%,rgba(251,244,234,0) 38%,rgba(251,244,234,0) 62%,rgba(251,244,234,.26) 66%,rgba(251,244,234,.26) 80%,rgba(251,244,234,0));pointer-events:none}
 .ring{width:100%;height:100%;overflow:visible}
@@ -329,3 +335,16 @@
 }
 @keyframes fade{from{opacity:0}}
 @keyframes fade-out{to{opacity:0}}
+
+/* 押せる所を広げる（12/13 Codex の報告 art-irai#827 の2：チェック 18px・足す 26px など、指には小さかった）。見た目はそのまま、透明の ::after で当たりを 44px くらいに。
+   となりの当たりと重ならないように：行の中の物は行の高さまで・並んだ物はすき間の半分まで */
+.menu .todo-check,.menu .todo-more,.menu .add-clock,.menu .add-go,.menu .tc-check,.menu .tc-add,.menu .chip,.menu .step-ctl button,.fb-go,.setup-go,.card-btns button{position:relative}
+.menu .todo-check::after,.menu .todo-more::after,.menu .add-clock::after,.menu .add-go::after,.menu .tc-check::after,.menu .tc-add::after,.menu .chip::after,.menu .phases button::after,.menu .step-ctl button::after,.fb-go::after,.setup-go::after,.card-btns button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+.menu .todo-check::after,.menu .todo-more::after{height:max(100%,2.9em)} /* 行（.todo-item）の高さまで */
+.menu .todo-check::after{left:0;width:calc(100% + .9em);transform:translate(-.3em,-50%)} /* 横は名前のボタン（.todo-text＝押すと操作が開く）とのすき間まで */
+.menu .todo-more::after{width:calc(100% + .6em)}
+.menu .step-ctl button::after{height:max(100%,2.8em)} /* 行（.row）の高さまで */
+.menu .add-clock::after,.menu .add-go::after{width:calc(100% + .3em)} /* 横どうしはすき間の半分まで */
+.menu .chip::after{width:calc(100% + .3em);height:calc(100% + .6em)}
+.menu .phases button::after{width:100%;height:calc(100% + .5em)}
+.setup-go::after,.card-btns button::after,.menu .tc-add::after{width:100%}
