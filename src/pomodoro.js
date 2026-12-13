@@ -8,11 +8,13 @@ OT.Pomodoro = class {
   constructor(clock) {
     this.cfg = { ...OT.POMO };
     this.run = null; // { phase: "focus"|"short"|"long", end, n（終えた集中の数）, left（一時停止の残り ms） }
-    try {
-      const v = JSON.parse(localStorage.getItem(POMO_KEY) || "{}");
-      Object.assign(this.cfg, v.cfg || {});
-      this.run = v.run || null;
-    } catch (e) { /* 何もしない */ }
+    // 12/13 こわれた保存で NaN のタイマーが残らない（Codex の報告の2）：長さは設定の板と同じ範囲の整数・区切りは形がそろったときだけ
+    const v = OT.load(POMO_KEY, {}), C = OT.isObj(v.cfg) ? v.cfg : {}, r = v.run;
+    for (const [k, lo, hi] of [["focus", 5, 90], ["short", 1, 30], ["long", 5, 60], ["every", 2, 8]]) if (Number.isInteger(C[k]) && C[k] >= lo && C[k] <= hi) this.cfg[k] = C[k];
+    if (OT.isObj(r) && ["focus", "short", "long"].includes(r.phase) && Number.isInteger(r.n) && r.n >= 0) {
+      if (r.left == null && Number.isFinite(r.end)) this.run = { phase: r.phase, n: r.n, end: r.end };
+      else if (Number.isFinite(r.left) && r.left >= 0) this.run = { phase: r.phase, n: r.n, end: Date.now() + r.left, left: r.left };
+    }
     this.hooks = []; // (how) how＝"start"・"focus_end"・"break_end"・"stop"・"tick"
     this.timer = 0;
     OT.pomo = this;

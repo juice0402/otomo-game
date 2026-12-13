@@ -13,7 +13,11 @@ OT.Memory = class {
     this.cfg = cfg;
     this.life = life;
     this.s = { days: {}, total: { focus: 0, tasks: 0 }, said: {}, firsts: {} };
-    try { Object.assign(this.s, JSON.parse(localStorage.getItem(OT.ckey(MEM_KEY)) || "{}")); } catch (e) { /* そのまま */ }
+    Object.assign(this.s, OT.load(OT.ckey(MEM_KEY), this.s)); // 12/13 こわれた保存で止まらない（Codex の報告の1）
+    const DAY0 = { first: 0, last: 0, min: 0, focus: 0, tasks: 0, all: false, done: [] };
+    this.s.days = Object.fromEntries(Object.entries(OT.pick(this.s.days, OT.isObj)).map(([k, d]) => { const x = OT.shape(d, DAY0); x.done = x.done.filter((n) => typeof n === "string"); return [k, x]; }));
+    this.s.said = OT.pick(this.s.said, (x) => typeof x === "string" || Number.isFinite(x));
+    this.s.firsts = OT.pick(this.s.firsts, (x) => typeof x === "string");
     this.timer = 0;
     this.greetTimer = 0;
     OT.memory = this;

@@ -10,12 +10,28 @@ OT.el = (tag, cls, parent) => {
   return e;
 };
 
+// 保存データの形をそろえる（12/13 Codex の報告 art-irai#830 の1・2）：JSON として読めても、型のちがう値（null・文字・配列）で起動が止まらないように
+// OT.shape(v, def)：def と同じ型の値だけ残す（辞書は中も・def にないキーはそのまま）。def が空の辞書 {} なら中身は呼ぶ側で OT.pick する
+OT.isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+OT.shape = (v, def) => {
+  if (Array.isArray(def)) return Array.isArray(v) ? v : def;
+  if (OT.isObj(def)) {
+    if (!OT.isObj(v)) return def;
+    const out = { ...v };
+    for (const k of Object.keys(def)) out[k] = k in v ? OT.shape(v[k], def[k]) : def[k];
+    return out;
+  }
+  if (typeof def === "number") return Number.isFinite(v) ? v : def;
+  if (typeof def === "string" || typeof def === "boolean") return typeof v === typeof def ? v : def;
+  return v === undefined ? def : v;
+};
+OT.pick = (o, ok) => Object.fromEntries(Object.entries(OT.isObj(o) ? o : {}).filter(([, x]) => ok(x)));
+OT.load = (key, def) => { try { return OT.shape(JSON.parse(localStorage.getItem(key) || "null"), def); } catch (e) { return def; } };
+
 // 設定は端末の中だけ（同期は未決定）
 const SETTINGS_KEY = "otomo.settings.v1";
 OT.settings = { calm: false, wake: false };
-try {
-  Object.assign(OT.settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"));
-} catch (e) { /* 保存できない端末ではそのまま */ }
+Object.assign(OT.settings, OT.load(SETTINGS_KEY, {})); // 中の音量などは使う所で形を確かめる（12/9）
 // キャラごとの保存（関係・覚えている話・最近のセリフ・好みの服）：しおり（ch01）は前のまま・ほかのキャラは後ろにキャラの記号（12/3 こはる・あおい）
 OT.CHAR = "ch01";
 OT.ckey = (k) => (OT.CHAR && OT.CHAR !== "ch01" ? `${k}.${OT.CHAR}` : k);

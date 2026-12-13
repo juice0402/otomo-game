@@ -28,7 +28,11 @@ OT.Bond = class {
     this.cfg = cfg;
     this.root = root;
     this.s = this.fresh();
-    try { Object.assign(this.s, JSON.parse(localStorage.getItem(OT.ckey(BOND_KEY)) || "{}")); } catch (e) { /* そのまま */ }
+    Object.assign(this.s, OT.load(OT.ckey(BOND_KEY), this.s)); // 12/13 こわれた保存で止まらない（Codex の報告の1）
+    this.s.got = OT.pick(this.s.got, Number.isFinite);
+    this.s.said = OT.pick(this.s.said, (x) => typeof x === "string");
+    this.s.since = OT.pick(this.s.since, (x) => typeof x === "string");
+    if (!["work", "friend", "best", "lover"].includes(this.s.stage)) this.s.stage = "work";
     // 12/12 前のセーブの恋人の段は親友に（日づけもそのまま）。「このままで」は友だちのまま＝特別な一歩の点で親友になる
     if (this.s.stage === "lover") this.s.stage = "best";
     if (this.s.since && this.s.since.lover && !this.s.since.best) this.s.since.best = this.s.since.lover;
