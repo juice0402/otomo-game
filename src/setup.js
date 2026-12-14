@@ -1,6 +1,33 @@
 // はじめて開いたとき：いつもの起きる・寝る時刻だけ聞く（12/2 しょーくん。ほかの時刻はあとで設定から）
 // 関係は聞かない（12/2 8:10 しょーくん：使うほどに関係が育つ＝src/bond.js。最初は敬語の作業仲間）
 // 部屋はうしろに見えたまま。終わったら閉じて、生活を始める
+// 起きる・寝る時刻から、その日のほかの時刻を決める（12/15 しょーくん「バランスが良くなるように」）
+// はじめの時刻（OT.RHYTHM）の「起きてから何分あとか」を、起きている長さに合わせてのばし縮みし、15分にそろえる。
+// 朝食だけは起きて30分あと。起床 7:00・就寝 23:30 なら、はじめの時刻とまったく同じ。夜中をまたいでも順番は同じ
+// （前は昼すぎに起きる人だと作業開始・昼食が寝る時刻のあと＝その日の予定から消えていた）。late＝起きるのをおそくする分
+OT.rhythmFit = (base, wake, sleep, late = 0) => {
+  const min = (v) => { const [h, m] = String(v).split(":").map(Number); return h * 60 + m; };
+  const hm = (t) => { t = ((Math.round(t) % 1440) + 1440) % 1440; return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+  const W = min(wake) + late, S0 = min(sleep), bw = min(base.wake);
+  let S = S0;
+  while (S <= W) S += 1440;
+  const span = S - W >= 360 ? S - W : 960; // 起きている時間がおかしいときは 16 時間（src/life.js と同じ）
+  let bs = min(base.sleep);
+  while (bs <= bw) bs += 1440;
+  const k = span / (bs - bw), out = { wake: hm(W), sleep: hm(S0) };
+  let last = W + 30;
+  out.breakfast = hm(last);
+  for (const key of ["work_start", "lunch", "work_end", "dinner"]) {
+    if (base[key] == null) { out[key] = null; continue; }
+    let b = min(base[key]);
+    while (b < bw) b += 1440;
+    const t = Math.max(last + 15, Math.min(W + span - 60, Math.round((W + (b - bw) * k) / 15) * 15)); // 時計で 15 分ごと
+    out[key] = hm(t);
+    last = t;
+  }
+  return out;
+};
+
 OT.setup = (root, cfg, done) => {
   const S = OT.lifeSettings;
   if (S.setup || OT.CHECK) return done();
@@ -23,16 +50,8 @@ OT.setup = (root, cfg, done) => {
   f.sleep.value = S.weekday.sleep.padStart(5, "0");
   f.addEventListener("submit", (e) => {
     e.preventDefault();
-    const fix = (v) => v.replace(/^0(\d):/, "$1:");
-    // 起きる・寝る時刻は平日と休日の両方に。休日はいつもより1時間ゆっくり起きる
-    const [h, m] = f.wake.value.split(":").map(Number);
-    S.weekday.wake = fix(f.wake.value);
-    S.holiday.wake = `${Math.min(23, h + 1)}:${String(m).padStart(2, "0")}`;
-    S.weekday.sleep = S.holiday.sleep = fix(f.sleep.value);
-    // 朝食は起きて30分あと（起きる時刻を変えたときだけ）
-    const after = (hh, mm) => { const t = hh * 60 + mm + 30; return `${Math.floor(t / 60) % 24}:${String(t % 60).padStart(2, "0")}`; };
-    S.weekday.breakfast = after(h, m);
-    S.holiday.breakfast = after(Math.min(23, h + 1), m);
+    Object.assign(S.weekday, OT.rhythmFit(OT.RHYTHM.weekday, f.wake.value, f.sleep.value, 0));
+    Object.assign(S.holiday, OT.rhythmFit(OT.RHYTHM.holiday, f.wake.value, f.sleep.value, 60)); // 休日は1時間ゆっくり起きる
     S.setup = true;
     OT.saveLife();
     box.remove();

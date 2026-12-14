@@ -5170,6 +5170,29 @@ OT.Panel = class {
 };
 
 // ---- src/setup.js
+OT.rhythmFit = (base, wake, sleep, late = 0) => {
+  const min = (v) => { const [h, m] = String(v).split(":").map(Number); return h * 60 + m; };
+  const hm = (t) => { t = ((Math.round(t) % 1440) + 1440) % 1440; return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+  const W = min(wake) + late, S0 = min(sleep), bw = min(base.wake);
+  let S = S0;
+  while (S <= W) S += 1440;
+  const span = S - W >= 360 ? S - W : 960; // 起きている時間がおかしいときは 16 時間（src/life.js と同じ）
+  let bs = min(base.sleep);
+  while (bs <= bw) bs += 1440;
+  const k = span / (bs - bw), out = { wake: hm(W), sleep: hm(S0) };
+  let last = W + 30;
+  out.breakfast = hm(last);
+  for (const key of ["work_start", "lunch", "work_end", "dinner"]) {
+    if (base[key] == null) { out[key] = null; continue; }
+    let b = min(base[key]);
+    while (b < bw) b += 1440;
+    const t = Math.max(last + 15, Math.min(W + span - 60, Math.round((W + (b - bw) * k) / 15) * 15)); // 時計で 15 分ごと
+    out[key] = hm(t);
+    last = t;
+  }
+  return out;
+};
+
 OT.setup = (root, cfg, done) => {
   const S = OT.lifeSettings;
   if (S.setup || OT.CHECK) return done();
@@ -5192,14 +5215,8 @@ OT.setup = (root, cfg, done) => {
   f.sleep.value = S.weekday.sleep.padStart(5, "0");
   f.addEventListener("submit", (e) => {
     e.preventDefault();
-    const fix = (v) => v.replace(/^0(\d):/, "$1:");
-    const [h, m] = f.wake.value.split(":").map(Number);
-    S.weekday.wake = fix(f.wake.value);
-    S.holiday.wake = `${Math.min(23, h + 1)}:${String(m).padStart(2, "0")}`;
-    S.weekday.sleep = S.holiday.sleep = fix(f.sleep.value);
-    const after = (hh, mm) => { const t = hh * 60 + mm + 30; return `${Math.floor(t / 60) % 24}:${String(t % 60).padStart(2, "0")}`; };
-    S.weekday.breakfast = after(h, m);
-    S.holiday.breakfast = after(Math.min(23, h + 1), m);
+    Object.assign(S.weekday, OT.rhythmFit(OT.RHYTHM.weekday, f.wake.value, f.sleep.value, 0));
+    Object.assign(S.holiday, OT.rhythmFit(OT.RHYTHM.holiday, f.wake.value, f.sleep.value, 60)); // 休日は1時間ゆっくり起きる
     S.setup = true;
     OT.saveLife();
     box.remove();
