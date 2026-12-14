@@ -144,6 +144,7 @@ OT.Panel = class {
     menu.hooks.push((how, tab) => {
       if (how === "close") return;
       if (tab === "set") { this.q('[data-k="hour"]').value = OT.nowHours().toFixed(2); this.showHour(); this.renderSteps(); }
+      if (tab === "life" && this.showLife) this.showLife(); // いまの暮らしの時刻を出しなおす（src/panel-life.js）
       if (this.onChange) this.onChange();
     });
   }
