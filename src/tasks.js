@@ -5,11 +5,30 @@ const TASKS_KEY = "otomo.tasks.v1";
 const pad = (n) => String(n).padStart(2, "0");
 OT.isoDay = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return OT.isoDay(d); };
+// 保存のタスクを1つずつ決まった形に（12/14・型のちがう保存で起動や通知の予定が止まった）。id と名前のない物はすてる
+const tidy = (t) => {
+  if (!OT.isObj(t)) return null;
+  const id = typeof t.id === "string" || Number.isFinite(t.id) ? String(t.id) : "";
+  const name = typeof t.name === "string" ? t.name.trim().slice(0, 60) : "";
+  if (!id || !name) return null;
+  const out = {
+    id, name,
+    time: typeof t.time === "string" && /^([01]?\d|2[0-3]):[0-5]\d$/.test(t.time) ? t.time : "",
+    done: t.done === true,
+    day: typeof t.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(t.day) ? t.day : OT.isoDay(),
+    told: t.told === true,
+    notify: t.notify !== false,
+    made: Number.isFinite(t.made) ? t.made : 0,
+  };
+  if (t.pin === true) out.pin = true;
+  if (t.carried === true) out.carried = true;
+  return out;
+};
 
 OT.Tasks = class {
   constructor() {
     this.list = [];
-    try { const v = JSON.parse(localStorage.getItem(TASKS_KEY) || "[]"); this.list = Array.isArray(v) ? v.filter((t) => t && t.id) : []; } catch (e) { /* 何もしない */ }
+    this.list = OT.load(TASKS_KEY, []).map(tidy).filter(Boolean); // 12/14 こわれた保存で止まらない（Codex の報告 art-irai#842 の 2）
     this.hooks = []; // (how, task) how＝"soon"・"done"・"all_done"・"change"
     this.carry();
     this.timer = 0;
