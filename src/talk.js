@@ -24,7 +24,7 @@ OT.Talk = class {
     this.hideTimer = 0;
     this.due = 0;
     this.left = 0;
-    try { this.seen = JSON.parse(localStorage.getItem(OT.ckey(LINES_KEY)) || "{}"); } catch (e) { this.seen = {}; }
+    this.seen = OT.pick(OT.load(OT.ckey(LINES_KEY), {}), Number.isFinite); // 12/14 こわれた保存で止まらない（Codex の報告 art-irai#842 の 1）：時刻の数だけ残す
     presence.hooks.push((cur, prev, how) => {
       if (how === "leave") return this.say("leave", { away: cur.away });
       if (how === "return") return this.say("return", { away: prev && prev.away });
