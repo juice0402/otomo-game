@@ -4943,6 +4943,10 @@ OT.lifePanel = (panel, lifePane, talkPane, pops) => {
     });
   });
   showDay();
+  panel.showLife = () => {
+    showDay();
+    lifePane.querySelectorAll("[data-off]").forEach((c) => (c.checked = S.off_days.includes(+c.dataset.off)));
+  };
 
   talkPane.innerHTML = `
     <h3 class="pane-head">話す</h3>
@@ -5117,6 +5121,7 @@ OT.Panel = class {
     menu.hooks.push((how, tab) => {
       if (how === "close") return;
       if (tab === "set") { this.q('[data-k="hour"]').value = OT.nowHours().toFixed(2); this.showHour(); this.renderSteps(); }
+      if (tab === "life" && this.showLife) this.showLife(); // いまの暮らしの時刻を出しなおす（src/panel-life.js）
       if (this.onChange) this.onChange();
     });
   }

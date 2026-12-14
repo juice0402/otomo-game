@@ -70,6 +70,12 @@ OT.lifePanel = (panel, lifePane, talkPane, pops) => {
     });
   });
   showDay();
+  // 板の「暮らし」を開くたびに、いまの時刻と休みの曜日を出しなおす（12/15【ios】：板はアプリを開いたときに作るので、
+  // はじめての画面で入れた時刻〔src/setup.js〕が、平日・休日を押すまで出ていなかった＝7:00 のままに見えた）
+  panel.showLife = () => {
+    showDay();
+    lifePane.querySelectorAll("[data-off]").forEach((c) => (c.checked = S.off_days.includes(+c.dataset.off)));
+  };
 
   talkPane.innerHTML = `
     <h3 class="pane-head">話す</h3>
