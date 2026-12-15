@@ -16,7 +16,17 @@
   /* 12/15【ios】：iPad でホーム画面からもどると、CSS の vw・vh だけがアプリの切りかえの小さな絵の大きさのまま残り、
      板と字（--f）が下限まで小さくなった（innerWidth・innerHeight は正しい）。アプリでは --vw・--vh を JS の px にして、
      大きさが変わったとき・見えるようになったとき・pageshow で入れなおす（WebKit のずれに左右されない） */
-  const fit = () => { if (document.hidden) return; de.style.setProperty("--vw", innerWidth / 100 + "px"); de.style.setProperty("--vh", innerHeight / 100 + "px"); };
+  /* 文字を打っているあいだに高さだけが減ったとき（画面のキーボード）は入れなおさない（字が小さくならないように。CSS の vh と同じ動き） */
+  let lw = 0, lh = 0;
+  const fit = () => {
+    if (document.hidden) return;
+    const w = innerWidth, h = innerHeight, a = document.activeElement;
+    const typing = a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+    if (typing && w === lw && h < lh) return;
+    lw = w; lh = h;
+    de.style.setProperty("--vw", w / 100 + "px");
+    de.style.setProperty("--vh", h / 100 + "px");
+  };
   const later = () => { fit(); requestAnimationFrame(fit); setTimeout(fit, 300); };
   fit();
   addEventListener("resize", fit);
@@ -5516,6 +5526,10 @@ OT.start = () => {
   const refit = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => st.fit()); };
   window.addEventListener("resize", refit);
   window.addEventListener("orientationchange", () => { refit(); setTimeout(refit, 250); });
+  // 裏からもどったときも合わせなおす（12/15：裏にいるあいだに向きや窓の大きさが変わり、WebKit がもどったあとで大きさを伝えることがある）
+  const back = () => { refit(); setTimeout(refit, 300); };
+  OT.visHooks.push((hidden) => { if (!hidden) back(); });
+  window.addEventListener("pageshow", back);
   daylight.start();
   clock.start();
   pomo.wake();

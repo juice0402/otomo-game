@@ -136,6 +136,10 @@ OT.start = () => {
   const refit = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => st.fit()); };
   window.addEventListener("resize", refit);
   window.addEventListener("orientationchange", () => { refit(); setTimeout(refit, 250); });
+  // 裏からもどったときも合わせなおす（12/15：裏にいるあいだに向きや窓の大きさが変わり、WebKit がもどったあとで大きさを伝えることがある）
+  const back = () => { refit(); setTimeout(refit, 300); };
+  OT.visHooks.push((hidden) => { if (!hidden) back(); });
+  window.addEventListener("pageshow", back);
   daylight.start();
   clock.start();
   pomo.wake();
