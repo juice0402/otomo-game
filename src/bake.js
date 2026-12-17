@@ -8,6 +8,8 @@
 // 窓の外の絵は小さく書き出して（tools/art/lib.py の lo）、ここで大きさを戻す
 // 層ごとに持つ絵：day（昼）・rim（光のふち）・bk（ふちどりのうしろ）・cl（くもり）・sn（雪）・night（夜）・bkn（夜のふちどりのうしろ）・snn（夜の雪）
 const KEYS = ["day", "rim", "bk", "cl", "sn", "night", "bkn", "snn"];
+// 絵をほどくのは同時に2枚まで（12/17 App Store の審査で「起動のあと落ちた」：いっぺんにほどくとメモリが山になる）。1枚が 20 秒たっても終わらなければ、その枠をあける
+const READ_MAX = 2, READ_WAIT = 20000;
 // すぐ次へ（setTimeout(0) は 4ms ずつ待たされる）。裏にいるときはゆっくり
 const soon = (() => {
   const ch = new MessageChannel(), q = [];
@@ -40,6 +42,8 @@ OT.Bake = class {
     this.want = null; // 次に出す色
     this.busy = false;
     this.waiters = [];
+    this.reading = 0; // いまほどいている絵の数（READ_MAX まで）
+    this.queue = [];  // 枠のあくのを待っている読み
   }
 
   // 層を1枚足す。o: { parent, src, night, anchor（舞台）, fill（入れ物いっぱい）, crop（窓はガラスの所だけ）, glass（外の色と空の色）, group（小物の動かし方）,
@@ -65,8 +69,17 @@ OT.Bake = class {
   }
 
   // 絵を読んで、点の色（Uint8ClampedArray・すけ具合はそのまま）にする。読んだら Image は捨てる
-  read(it, src) {
-    return new Promise((ok) => {
+  // 同時に READ_MAX 枚まで。枠を待つあいだに要らなくなった絵（still が false）は読まずに null
+  read(it, src, still) {
+    return new Promise((go) => (this.reading < READ_MAX ? (this.reading++, go()) : this.queue.push(go)))
+      .then(() => (still && !still() ? null : this.read1(it, src)))
+      .catch(() => null)
+      .then((d) => { const go = this.queue.shift(); if (go) go(); else this.reading--; return d; });
+  }
+  read1(it, src) {
+    return new Promise((ok0) => {
+      const tm = setTimeout(() => ok0(null), READ_WAIT); // ほどき終わらない絵で枠をふさがない（あとで読めても、もう null で返したあと）
+      const ok = (d) => { clearTimeout(tm); ok0(d); };
       const img = new Image();
       img.decoding = "async";
       // 「絵#x,y」＝何枚かをまとめた絵の中の場所（服ごとの目の差分・12/10 tools/art/own_eyes.py）
@@ -107,18 +120,20 @@ OT.Bake = class {
         it.urls[k] = url;
         if (!url) { if (it[k]) { it[k] = null; it.sig++; } continue; }
         it.pend++;
-        this.read(it, url).then((d) => {
+        this.read(it, url, () => it.urls[k] === url && !it.lazy).then((d) => {
           it.pend--;
-          if (it.urls[k] === url) {
-            it[k] = k === "bk" || k === "bkn" ? this.sparse(it, d) : d;
-            if (k === "day" || k === "cl") it.clg = this.gainOf(it);
-            if (k === "day" && d && !it.out) it.out = it.ctx.createImageData(it.w, it.h);
-            if (k === "day" && !d && it.fallback) it.ctx.drawImage(it.fallback, -it.sx - it.fallOff[0], -it.sy - it.fallOff[1]);
-            it.sig++;
-          }
-          if (!d && !it.fallback && it.urls[k] === url && (it.retry = (it.retry || 0) + 1) <= 3) // 読めなかった（ネットが切れた）ら、少しして読みなおす（3回まで・12/9 総点検）
-            setTimeout(() => { if (it.urls[k] === url && !it[k] && !it.lazy) { it.urls[k] = null; this.fill(); } }, 20000 * it.retry);
-          if (!it.pend && !it.day) this.flush(it); // 読めなかった層は待たせない
+          try { // 12/17 ここでこけると、pend と kick が止まったままになる → こけても下の flush と kick までは行く
+            if (it.urls[k] === url) {
+              it[k] = k === "bk" || k === "bkn" ? this.sparse(it, d) : d;
+              if (k === "day" || k === "cl") it.clg = this.gainOf(it);
+              if (k === "day" && d && !it.out) this.makeOut(it, d);
+              if (k === "day" && !d && it.fallback) it.ctx.drawImage(it.fallback, -it.sx - it.fallOff[0], -it.sy - it.fallOff[1]);
+              it.sig++;
+            }
+            if (!d && !it.fallback && it.urls[k] === url && (it.retry = (it.retry || 0) + 1) <= 3) // 読めなかった（ネットが切れた）ら、少しして読みなおす（3回まで・12/9 総点検）
+              setTimeout(() => { if (it.urls[k] === url && !it[k] && !it.lazy) { it.urls[k] = null; this.fill(); } }, 20000 * it.retry);
+          } catch (e) { console.error("bake", e); }
+          if (!it.pend && !it.day) this.flush(it); // 読めなかった・あきらめた層は待たせない
           this.kick();
         });
       }
@@ -145,6 +160,14 @@ OT.Bake = class {
     const t = 1 - P.cloud / P.shade;
     return G.map((g) => 1 + (g - 1) * t);
   }
+  // 焼いた絵の入れ物を作る。作れない（メモリが足りない）ときは、その絵を焼くのはあきらめて、昼の絵をそのまま出して次へ
+  // 12/17 App Store の審査で「起動のあと落ちた」：入れ物なし（day あり・out なし・pend 0）のまま kick → step → kick が止まらずにくり返していた
+  makeOut(it, d) {
+    try { it.out = it.ctx.createImageData(it.w, it.h); return; } catch (e) { console.warn("bake: give up", it.src, e); }
+    for (const k of KEYS) it[k] = null; // 焼かない層の絵は持たない（urls はそのまま＝同じ絵を読みなおさない。季節・天気で絵が変わったら、もう一度ためす）
+    it.out = null; it.clg = null;
+    try { it.ctx.putImageData(new ImageData(d, it.w, it.h), 0, 0); } catch (e) { /* それも無理なら、この層は出さない */ }
+  }
   done(it) { return !it.lazy && !it.pend && !!this.want && !!it.urls.day && (!it.day || it.baked === this.keyOf(it)); }
   flush(it) { it.waits.splice(0).forEach((f) => f()); }
   // 見えなくなった層（着がえた服）の絵を捨てる。また need すれば読みなおす
@@ -167,7 +190,7 @@ OT.Bake = class {
 
   kick() {
     if (this.busy || !this.want) return;
-    const todo = this.items.filter((it) => !it.lazy && it.day && !it.pend && it.baked !== this.keyOf(it)); // 読んでいるとちゅうの層は前の絵のまま
+    const todo = this.items.filter((it) => !it.lazy && it.day && it.out && !it.pend && it.baked !== this.keyOf(it)); // 読んでいるとちゅうの層は前の絵のまま・入れ物のない層は焼かない
     if (!todo.length) return this.settle();
     this.busy = true;
     const { p, key } = this.want;
@@ -176,7 +199,7 @@ OT.Bake = class {
     let i = 0, y = 0;
     const budget = this.painted ? 8 : 40; // はじめて出すまでは大きく区切る（まだ何も動いていない）
     const step = () => {
-      if (this.want.key !== key || todo.some((it, j) => it.lazy || !it.day || !it.out || this.keyOf(it) !== keys[j])) { this.busy = false; return this.kick(); } // とちゅうで色や絵が変わった・着がえて捨てた（drop）ら、やりなおす
+      if (this.want.key !== key || todo.some((it, j) => it.lazy || !it.day || !it.out || this.keyOf(it) !== keys[j])) { this.busy = false; return soon(() => this.kick()); } // とちゅうで色や絵が変わった・着がえて捨てた（drop）ら、やりなおす（12/17 その場でよびなおさない＝止まらないくり返しにしない）
       const t0 = performance.now();
       try {
         while (i < todo.length && performance.now() - t0 < budget) {
