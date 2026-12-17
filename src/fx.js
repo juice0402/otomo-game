@@ -24,8 +24,11 @@ OT.FxCanvas = class {
     const [, , w, h] = this.rect;
     // 細かさ：ぼやけた粒なので、画面の点の細かさまではいらない（毎こま作る絵が小さいほど軽い）。scene の fx の res（端末の点の何倍まで）
     this.k = stageScale * Math.min(window.devicePixelRatio || 1, this.cfg.res || 1);
-    this.canvas.width = Math.max(1, Math.round(w * this.k));
-    this.canvas.height = Math.max(1, Math.round(h * this.k));
+    const W = Math.max(1, Math.round(w * this.k)), H = Math.max(1, Math.round(h * this.k));
+    // 12/17 大きさが同じなら canvas を作りなおさない（裏からもどるたびに何度も合わせなおすので・幅を入れるだけでメモリを取りなおす）。毎こま clear() で k を入れなおす
+    if (this.canvas.width === W && this.canvas.height === H) return;
+    this.canvas.width = W;
+    this.canvas.height = H;
   }
   clear() {
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
